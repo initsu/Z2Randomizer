@@ -239,6 +239,7 @@ public partial class RandomizerProperties
     public partial byte BeepThreshold { get; set; }
     public partial bool JumpAlwaysOn { get; set; }
     public partial bool DashAlwaysOn { get; set; }
+    public partial bool FasterDashFairy { get; set; }
     public partial FluteWarpMode FluteWarpMode { get; set; }
     public partial bool FastCast { get; set; }
 
