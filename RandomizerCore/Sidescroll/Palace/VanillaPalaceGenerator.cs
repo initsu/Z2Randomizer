@@ -64,7 +64,7 @@ public class VanillaPalaceGenerator() : PalaceGenerator
                 palace.AllRooms.Add(linkedRoom);
             }
         }
-        bool removeTbird = (palaceNumber == 7 && props.RemoveTbird);
+        bool removeTbird = palaceNumber == 7 && props.ThunderbirdLogic == ThunderbirdLogic.REMOVE;
         palace.CreateTree(removeTbird);
 
         if (palaceNumber != 7 && props.PalaceItemRoomCounts[palaceNumber - 1] == 0)
@@ -100,7 +100,7 @@ public class VanillaPalaceGenerator() : PalaceGenerator
         }
 
         if (!palace.AllReachable(props)
-            || (palaceNumber == 7 && props.RequireTbird && !palace.RequiresThunderbird())
+            || (palaceNumber == 7 && props.ThunderbirdLogic == ThunderbirdLogic.REQUIRED_ON_PATH && !palace.RequiresThunderbird())
             //Vanilla specifically just does an any exit check because this is just a safety check, it should never trip
             || palace.HasDisallowedDrop(props.BossRoomsExitToPalace[palace.Number - 1], PalaceDropStyle.ANY_EXIT, r))
         {

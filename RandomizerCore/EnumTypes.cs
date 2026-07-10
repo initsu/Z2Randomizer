@@ -427,6 +427,21 @@ public enum BossRoomsExitType
     RANDOM_PER_PALACE
 }
 
+[DefaultValue(REQUIRED_ON_PATH)]
+public enum ThunderbirdLogic
+{
+    [Description("On path to Dark Link")]
+    REQUIRED_ON_PATH,
+    [Description("Can be anywhere")]
+    ANYWHERE,
+    [Description("Unlocks Dark Link")]
+    REQUIRED_UNLOCK,
+    [Description("Removed")]
+    REMOVE,
+    [Description("Random"), Metastyle]
+    RANDOM,
+}
+
 [DefaultValue(KEYS_PER_PALACE_SOLVABLE)]
 public enum KeyLogicOption
 {
@@ -1146,6 +1161,7 @@ public static class Enums
         = ToDescriptions<PalaceStyle>(i => i.NormalPalaceStyle());
     public static IEnumerable<EnumDescription> GpStyleList { get; }
         = ToDescriptions<PalaceStyle>(i => i.IsGpStyle());
+    public static IEnumerable<EnumDescription> ThunderbirdLogicList { get; } = ToDescriptions<ThunderbirdLogic>();
     public static IEnumerable<EnumDescription> BossRoomsExitTypeList { get; } = ToDescriptions<BossRoomsExitType>();
     public static IEnumerable<EnumDescription> PalaceDropStyleList { get; } = ToDescriptions<PalaceDropStyle>();
     public static IEnumerable<EnumDescription> KeyLogicList { get; } = ToDescriptions<KeyLogicOption>();

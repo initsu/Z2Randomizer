@@ -515,7 +515,7 @@ public class Palace(int number, bool palaceItemsAreShufflable)
             allowMiniBossEnterGoingLeft: allowMiniBossEnterGoingLeft,
             allowFinalBossEnterGoingLeft: allowFinalBossEnterGoingLeft,
             dropsMayBypassBosses: props.DropsMayBypassBosses,
-            tBirdRequired: props.RequireTbird))
+            tBirdRequired: props.ThunderbirdLogic is ThunderbirdLogic.REQUIRED_ON_PATH or ThunderbirdLogic.REQUIRED_UNLOCK))
         {
             return false;
         }
@@ -1609,7 +1609,7 @@ public class Palace(int number, bool palaceItemsAreShufflable)
         }
     }
 
-    public byte AssignMapNumbers(byte currentMap, bool isGP, bool isVanilla, int roomCount, bool removeTbird)
+    public byte AssignMapNumbers(byte currentMap, bool isGP, bool isVanilla, int roomCount, ThunderbirdLogic thunderbirdLogic)
     {
         int startingCurrentMap = currentMap;
         if (!AllRooms.Contains(Entrance!))
@@ -1630,7 +1630,7 @@ public class Palace(int number, bool palaceItemsAreShufflable)
             throw new Exception("Palace has an extra boss room");
         }
         BossRoom.Map = currentMap++;
-        if (isGP && !removeTbird)
+        if (isGP && thunderbirdLogic != ThunderbirdLogic.REMOVE)
         {
             if (TbirdRoom == null || !AllRooms.Contains(TbirdRoom))
             {

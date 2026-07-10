@@ -2440,6 +2440,10 @@ SelectHorizontalExitSlot:
         a.Assign("AGGRESSIVE_TBIRD", props.AggressiveTbird ? 1 : 0);
         a.Assign("DARKEN_TBIRD_ROOM", props.DarkenThunderbird ? 1 : 0);
         a.Assign("HORIZONTAL_BOSS_BARS_GP", props.HorizontalBossBarsGP ? 1 : 0);
+        if (props.ThunderbirdLogic == ThunderbirdLogic.REQUIRED_UNLOCK)
+        {
+            a.Assign("ThunderbirdUnlockMap", palaces[6].TbirdRoom!.Map);
+        }
         a.Code(Util.ReadResource($"Z2Randomizer.RandomizerCore.Asm.Bosses.s"), "Bosses.s");
     }
 

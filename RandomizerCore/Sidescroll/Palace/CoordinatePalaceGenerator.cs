@@ -28,6 +28,7 @@ public abstract class CoordinatePalaceGenerator : PalaceGenerator
         palace.ItemRooms ??= [];
 
         int itemRoomTotal = palace.Number < 7 ? props.PalaceItemRoomCounts[palace.Number - 1] : 0;
+        bool includesThunderbird = palace.Number == 7 && props.ThunderbirdLogic != ThunderbirdLogic.REMOVE;
 
         //ItemRoom
         if (palace.Number < 7)
@@ -53,7 +54,7 @@ public abstract class CoordinatePalaceGenerator : PalaceGenerator
             }
         }
         //Tbird Room
-        else if (!props.RemoveTbird)
+        else if (includesThunderbird)
         {
             if (roomPool.TbirdRooms.Count == 0)
             {
@@ -133,7 +134,7 @@ public abstract class CoordinatePalaceGenerator : PalaceGenerator
 
         if (palace.BossRoom == null
             || palace.Entrance == null
-            || (palace.Number == 7 && palace.TbirdRoom == null)
+            || (includesThunderbird && palace.TbirdRoom == null)
             || palace.ItemRooms.Count != itemRoomTotal)
         {
             logger.Debug("Failed to place critical room in palace");
@@ -148,7 +149,7 @@ public abstract class CoordinatePalaceGenerator : PalaceGenerator
         //Maybe we use ShuffleRooms()?
         //So for now we suffer lesser performance (but still way better than Reconstructed so do we care?)
         if (!AllReachable(props, palace)
-            || (palace.Number == 7 && props.RequireTbird && !palace.RequiresThunderbird())
+            || (palace.Number == 7 && props.ThunderbirdLogic == ThunderbirdLogic.REQUIRED_ON_PATH && !palace.RequiresThunderbird())
             || (palace.Number == 7 && !palace.IsBossRoomAtLeastMinDistance(props.DarkLinkMinDistance))
         )
         {

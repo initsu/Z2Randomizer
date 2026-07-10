@@ -110,13 +110,12 @@ public partial class RandomizerProperties
     [NotMapped]
     public partial int[] PalaceLengths { get; set; }
     public partial int StartGems { get; set; }
-    public partial bool RequireTbird { get; set; }
+    public partial ThunderbirdLogic ThunderbirdLogic { get; set; }
     public partial int DarkLinkMinDistance { get; set; }
     public partial bool ShufflePalacePalettes { get; set; }
     public partial bool UpARestartsAtPalaces { get; set; }
     public partial bool Global5050JarDrop { get; set; }
     public partial bool ReduceDripperVariance { get; set; }
-    public partial bool RemoveTbird { get; set; }
     public partial bool BossItem { get; set; }
     public partial KeyLogicOption KeyLogic { get; set; }
     public partial bool BlockersAnywhere { get; set; }

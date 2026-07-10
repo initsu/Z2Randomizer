@@ -51,9 +51,6 @@ public class ResolvedPropertyNormalizationTests
             PalacesCanSwapContinents = null,
             ShuffleGP = true,
             NormalPalaceStyle = PalaceStyle.SEQUENTIAL,
-            GpStyle = PalaceStyle.RECONSTRUCTED,
-            TBirdRequired = null,
-            RemoveTBird = true,
             EastBiome = Biome.VANILLA_SHUFFLE,
             HidePalace = null,
             HideKasuto = null,
@@ -62,7 +59,6 @@ public class ResolvedPropertyNormalizationTests
         var encounterOutcomes = new HashSet<bool>();
         var enemyOutcomes = new HashSet<bool>();
         var palaceSwapOutcomes = new HashSet<bool>();
-        var thunderbirdOutcomes = new HashSet<bool>();
         var hiddenLocationOutcomes = new HashSet<bool>();
 
         for (int seed = 0; seed < 64; seed++)
@@ -74,19 +70,16 @@ public class ResolvedPropertyNormalizationTests
             Assert.AreEqual(props.ShuffleEncounters, props.IncludeLavaInEncounterShuffle);
             Assert.AreEqual(anyEnemiesShuffled, props.MixLargeAndSmallEnemies);
             Assert.AreEqual(props.PalacesCanSwapContinent, props.P7shuffle);
-            Assert.AreEqual(!props.RequireTbird, props.RemoveTbird);
             Assert.AreEqual(anyHiddenLocation, props.ShuffleHidden);
             encounterOutcomes.Add(props.ShuffleEncounters);
             enemyOutcomes.Add(anyEnemiesShuffled);
             palaceSwapOutcomes.Add(props.PalacesCanSwapContinent);
-            thunderbirdOutcomes.Add(props.RequireTbird);
             hiddenLocationOutcomes.Add(anyHiddenLocation);
         }
 
         Assert.HasCount(2, encounterOutcomes);
         Assert.HasCount(2, enemyOutcomes);
         Assert.HasCount(2, palaceSwapOutcomes);
-        Assert.HasCount(2, thunderbirdOutcomes);
         Assert.HasCount(2, hiddenLocationOutcomes);
     }
 
@@ -97,8 +90,7 @@ public class ResolvedPropertyNormalizationTests
         {
             NormalPalaceStyle = PalaceStyle.SEQUENTIAL,
             GpStyle = PalaceStyle.VANILLA,
-            TBirdRequired = false,
-            RemoveTBird = true,
+            ThunderbirdLogic = ThunderbirdLogic.REMOVE,
             EastBiome = Biome.VANILLA,
             HidePalace = true,
             HideKasuto = true,
@@ -111,10 +103,66 @@ public class ResolvedPropertyNormalizationTests
 
         var props = config.Export(new Random(42));
 
-        Assert.IsFalse(props.RemoveTbird);
+        Assert.AreEqual(ThunderbirdLogic.REQUIRED_ON_PATH, props.ThunderbirdLogic);
         Assert.IsFalse(props.ShuffleHidden);
         Assert.IsFalse(props.BagusWoods);
         Assert.IsTrue(props.StartWithSpellItems);
         Assert.IsFalse(props.SpellItemHints);
+    }
+
+    [TestMethod]
+    public void RandomThunderbirdLogicResolvesToEachConcreteOption()
+    {
+        var config = new RandomizerConfiguration
+        {
+            GpStyle = PalaceStyle.RECONSTRUCTED,
+            ThunderbirdLogic = ThunderbirdLogic.RANDOM,
+        };
+        var outcomes = new HashSet<ThunderbirdLogic>();
+
+        for (int seed = 0; seed < 64; seed++)
+        {
+            outcomes.Add(config.Export(new Random(seed)).ThunderbirdLogic);
+        }
+
+        CollectionAssert.AreEquivalent(new[]
+        {
+            ThunderbirdLogic.REQUIRED_ON_PATH, ThunderbirdLogic.ANYWHERE,
+            ThunderbirdLogic.REQUIRED_UNLOCK, ThunderbirdLogic.REMOVE,
+        }, outcomes.ToArray());
+    }
+
+    [TestMethod]
+    [DataRow(ThunderbirdLogic.REQUIRED_ON_PATH)]
+    [DataRow(ThunderbirdLogic.ANYWHERE)]
+    [DataRow(ThunderbirdLogic.REQUIRED_UNLOCK)]
+    [DataRow(ThunderbirdLogic.REMOVE)]
+    [DataRow(ThunderbirdLogic.RANDOM)]
+    public void ThunderbirdLogicRoundTripsWhenGreatPalaceIsShuffled(ThunderbirdLogic logic)
+    {
+        var config = new RandomizerConfiguration { GpStyle = PalaceStyle.SHUFFLED, ThunderbirdLogic = logic };
+
+        var decoded = new RandomizerConfiguration(config.SerializeFlags());
+
+        Assert.AreEqual(logic, decoded.ThunderbirdLogic);
+    }
+
+    [TestMethod]
+    public void VanillaGreatPalaceIgnoresTheHiddenThunderbirdSetting()
+    {
+        var config = new RandomizerConfiguration
+        {
+            NormalPalaceStyle = PalaceStyle.SEQUENTIAL,
+            GpStyle = PalaceStyle.VANILLA,
+            ThunderbirdLogic = ThunderbirdLogic.RANDOM,
+        };
+        var decoded = new RandomizerConfiguration(config.SerializeFlags());
+        var originalRandom = new Random(42);
+        var decodedRandom = new Random(42);
+
+        Assert.AreEqual(ThunderbirdLogic.REQUIRED_ON_PATH, decoded.ThunderbirdLogic);
+        Assert.AreEqual(ThunderbirdLogic.REQUIRED_ON_PATH, config.Export(originalRandom).ThunderbirdLogic);
+        Assert.AreEqual(ThunderbirdLogic.REQUIRED_ON_PATH, decoded.Export(decodedRandom).ThunderbirdLogic);
+        Assert.AreEqual(decodedRandom.Next(), originalRandom.Next());
     }
 }

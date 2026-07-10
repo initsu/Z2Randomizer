@@ -754,6 +754,37 @@ ThunderbirdInit_PresenceBitIsSet := $a349
 ThunderbirdMainRoutineStart := $a359
 ThunderbirdMainRoutine := $a36b
 
+.ifdef ThunderbirdUnlockMap
+    ThunderbirdPresenceByte = ItemPresenceBitsGP + (ThunderbirdUnlockMap >> 1)
+    ; Even maps use the high nibble. Thunderbird uses the page 1 bit.
+    ThunderbirdPresenceBit = $40 >> ((ThunderbirdUnlockMap & 1) * 4)
+
+    .org $948b
+        .word DarkLinkInitIfThunderbirdDefeated
+    .org $94d3
+        .word DarkLinkTriggerIfThunderbirdDefeated
+
+    ; Skip both trigger initialization and the room's per-frame battle setup
+    ; until Thunderbird's death clears the presence bit.
+    .reloc
+    DarkLinkInitIfThunderbirdDefeated:
+        lda ThunderbirdPresenceByte
+        and #ThunderbirdPresenceBit
+        bne @Return
+        jmp DarkLinkInit
+    @Return:
+        rts
+
+    .reloc
+    DarkLinkTriggerIfThunderbirdDefeated:
+        lda ThunderbirdPresenceByte
+        and #ThunderbirdPresenceBit
+        bne @Return
+        jmp DarkLinkTrigger
+    @Return:
+        rts
+.endif
+
 ; Do a much finer scroll position check so we can get into position
 ; when entering from the right as well.
 .org $94d1

@@ -74,10 +74,7 @@
             <TextBlock Text="Great Palace" Classes="SectionHeader" Margin="0,12,0,-7" />
             <z:Z2ComboBox Flag="GpLength" />
             <z:Z2ComboBox Flag="DarkLinkMinDistance" />
-            <StackPanel Margin="0">
-                <z:Z2CheckBox Flag="TBirdRequired" Classes="DisabledMeansChecked" />
-                <z:Z2CheckBox Flag="RemoveTBird" />
-            </StackPanel>
+            <z:Z2ComboBox Flag="ThunderbirdLogic" />
 
             <TextBlock Text="Palace Drops" Classes="SectionHeader" Margin="0,12,0,-7" />
             <StackPanel Margin="0">

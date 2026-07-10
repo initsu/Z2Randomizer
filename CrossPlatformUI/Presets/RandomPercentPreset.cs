@@ -58,7 +58,7 @@ One safety it provides is that you start with at least 3 hearts.
         IncludeVanillaRooms = null,
         Includev4_0Rooms = null,
         Includev5_0Rooms = null,
-        TBirdRequired = null,
+        ThunderbirdLogic = ThunderbirdLogic.RANDOM,
         PalacesToCompleteMin = 0,
         RestartAtPalacesOnGameOver = true,
         Global5050JarDrop = null,

@@ -440,13 +440,8 @@ public sealed partial class RandomizerConfiguration() : INotifyPropertyChanged
 
     [Reactive]
     [ConditionallyIncludeInFlags]
-    private bool? tBirdRequired = true;
-    public bool tBirdRequiredIncluded() => palaceStylesAreNotAllVanilla();
-
-    [Reactive]
-    [ConditionallyIncludeInFlags]
-    private bool removeTBird = false;
-    public bool removeTBirdIncluded() => tBirdRequiredIncluded() && tBirdRequired != true;
+    private ThunderbirdLogic thunderbirdLogic = ThunderbirdLogic.REQUIRED_ON_PATH;
+    public bool thunderbirdLogicIncluded() => gpStyle != PalaceStyle.VANILLA;
 
     [Reactive]
     private bool restartAtPalacesOnGameOver = false;
@@ -1276,12 +1271,21 @@ public sealed partial class RandomizerConfiguration() : INotifyPropertyChanged
         properties.SaneCaves = RestrictConnectionCaveShuffle ?? GetIndeterminateFlagValue(r);
 
         properties.StartGems = r.Next(palacesToCompleteMin, palacesToCompleteMax + 1);
-        properties.RequireTbird = tBirdRequired ?? GetIndeterminateFlagValue(r);
+        // Vanilla Great Palace keeps its original Thunderbird gate, including when its style was randomized.
+        if (properties.PalaceStyles[6] == PalaceStyle.VANILLA)
+        {
+            properties.ThunderbirdLogic = ThunderbirdLogic.REQUIRED_ON_PATH;
+        }
+        else
+        {
+            properties.ThunderbirdLogic = thunderbirdLogic == ThunderbirdLogic.RANDOM
+                ? Enums.GetShufflableList<ThunderbirdLogic>().Sample(r)
+                : thunderbirdLogic;
+        }
         properties.ShufflePalacePalettes = changePalacePallettes;
         properties.UpARestartsAtPalaces = restartAtPalacesOnGameOver;
         properties.Global5050JarDrop = global5050JarDrop ?? GetIndeterminateFlagValue(r);
         properties.ReduceDripperVariance = reduceDripperVariance;
-        properties.RemoveTbird = removeTBird;
         // give BossItem rolling vanilla its chance here
         properties.BossItem = randomizeBossItemDrop
             ? (r.Next(8) == 0 ? false : randomizeBossItemDrop)
@@ -1562,17 +1566,6 @@ public sealed partial class RandomizerConfiguration() : INotifyPropertyChanged
         if (properties is { ShuffleOverworldEnemies: false, ShufflePalaceEnemies: false })
         {
             properties.MixLargeAndSmallEnemies = false;
-        }
-
-        if (properties.RequireTbird)
-        {
-            properties.RemoveTbird = false;
-        }
-
-        //#180 Remove tbird doesn't currently work with vanilla, so make sure even if it comes up on random it works properly.
-        if (properties.PalaceStyles[6] == PalaceStyle.VANILLA)
-        {
-            properties.RemoveTbird = false;
         }
 
         if (!properties.PalacesCanSwapContinent)

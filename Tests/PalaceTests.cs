@@ -58,11 +58,12 @@ public class PalaceTests
         };
     }
 
-    private static RandomizerProperties ReachabilityProps(bool dropsMayBypassBosses = false, bool tBirdRequired = false) => new()
+    private static RandomizerProperties ReachabilityProps(
+        bool dropsMayBypassBosses = false, ThunderbirdLogic thunderbirdLogic = ThunderbirdLogic.ANYWHERE) => new()
     {
         KeyLogic = KeyLogicOption.FAIRY_OR_MAGICKEY,
         DropsMayBypassBosses = dropsMayBypassBosses,
-        RequireTbird = tBirdRequired,
+        ThunderbirdLogic = thunderbirdLogic,
     };
 
     [TestMethod]
@@ -474,14 +475,14 @@ public class PalaceTests
     public void DropBypass_MiniOption_DoesNotRelaxRequiredThunderbird()
     {
         Palace palace = BuildDropBypassPalace(7);
-        palace.AllReachable(ReachabilityProps(dropsMayBypassBosses: true, tBirdRequired: true)).Should().BeFalse();
+        palace.AllReachable(ReachabilityProps(dropsMayBypassBosses: true, thunderbirdLogic: ThunderbirdLogic.REQUIRED_ON_PATH)).Should().BeFalse();
     }
 
     [TestMethod]
     public void DropBypass_OptionalThunderbird_IsRelaxed()
     {
         Palace palace = BuildDropBypassPalace(7);
-        palace.AllReachable(ReachabilityProps(dropsMayBypassBosses: true, tBirdRequired: false)).Should().BeTrue();
+        palace.AllReachable(ReachabilityProps(dropsMayBypassBosses: true)).Should().BeTrue();
     }
 
     [TestMethod]
@@ -508,14 +509,16 @@ public class PalaceTests
     }
 
     [TestMethod]
-    public void AllowMiniBossEnterGoingLeft_RequiredThunderbird_IsNotRelaxed()
+    [DataRow(ThunderbirdLogic.REQUIRED_ON_PATH)]
+    [DataRow(ThunderbirdLogic.REQUIRED_UNLOCK)]
+    public void AllowMiniBossEnterGoingLeft_RequiredThunderbird_IsNotRelaxed(ThunderbirdLogic logic)
     {
         //A Thunderbird that isn't required is a mini boss, so the mini option covers it. A
         //required one is a gate, so the mini option leaves the strict check in place: the drop
         //route reaches the east side without fighting it, which rejects the layout.
         Palace tbird = BuildDropBypassPalace(7);
-        tbird.AllReachable(ReachabilityProps(tBirdRequired: true), allowMiniBossEnterGoingLeft: true).Should().BeFalse();
-        tbird.AllReachable(ReachabilityProps(tBirdRequired: false), allowMiniBossEnterGoingLeft: true).Should().BeTrue();
+        tbird.AllReachable(ReachabilityProps(thunderbirdLogic: logic), allowMiniBossEnterGoingLeft: true).Should().BeFalse();
+        tbird.AllReachable(ReachabilityProps(), allowMiniBossEnterGoingLeft: true).Should().BeTrue();
     }
 
     [TestMethod]
@@ -524,7 +527,7 @@ public class PalaceTests
         //The required Thunderbird is in the final bucket for both leniencies, since it is not a
         //mini boss (see DropBypass_FinalOption_RelaxesRequiredThunderbird).
         Palace tbird = BuildDropBypassPalace(7);
-        tbird.AllReachable(ReachabilityProps(tBirdRequired: true), allowFinalBossEnterGoingLeft: true).Should().BeTrue();
+        tbird.AllReachable(ReachabilityProps(thunderbirdLogic: ThunderbirdLogic.REQUIRED_ON_PATH), allowFinalBossEnterGoingLeft: true).Should().BeTrue();
     }
 
     [TestMethod]

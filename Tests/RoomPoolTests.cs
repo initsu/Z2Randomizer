@@ -758,7 +758,7 @@ public class RoomPoolTests
         {
             props.RoomPoolOption = RoomPoolOption.CUSTOM;
             props.PalaceStyles[6] = PalaceStyle.RECONSTRUCTED_LOOPY;
-            props.RemoveTbird = true;
+            props.ThunderbirdLogic = ThunderbirdLogic.REMOVE;
             props.NoDuplicateRoomsBySideview = preventDuplicates;
         }
         var spec = new RoomPoolSpec

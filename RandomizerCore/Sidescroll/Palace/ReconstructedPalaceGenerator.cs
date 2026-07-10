@@ -118,7 +118,7 @@ public class ReconstructedPalaceGenerator(CancellationToken ct) : PalaceGenerato
             else //GP
             {
                 //thunderbird?
-                if (!props.RemoveTbird)
+                if (props.ThunderbirdLogic != ThunderbirdLogic.REMOVE)
                 {
                     palace.TbirdRoom = new(roomPool.TbirdRooms.SampleByPriority(r)!);
                     // palace.TbirdRoom.PalaceGroup = PalaceGrouping.PalaceGp;
@@ -274,7 +274,7 @@ public class ReconstructedPalaceGenerator(CancellationToken ct) : PalaceGenerato
             }
             while (
                 (!reachable
-                 || (palaceNumber == 7 && props.RequireTbird && !palace.RequiresThunderbird())
+                 || (palaceNumber == 7 && props.ThunderbirdLogic == ThunderbirdLogic.REQUIRED_ON_PATH && !palace.RequiresThunderbird())
                  || (palaceNumber == 7 && !palace.IsBossRoomAtLeastMinDistance(props.DarkLinkMinDistance))
                  || palace.HasDisallowedDrop(props.BossRoomsExitToPalace[palace.Number - 1], props.PalaceDropStyle, r)
                 ) && (tries < ROOM_SHUFFLE_ATTEMPT_LIMIT)
@@ -289,7 +289,7 @@ public class ReconstructedPalaceGenerator(CancellationToken ct) : PalaceGenerato
         int palaceNumber, bool duplicateProtection)
     {
         string palaceName = Palaces.PalaceName(palaceNumber);
-        bool hasThunderbird = palaceNumber == 7 && !props.RemoveTbird;
+        bool hasThunderbird = palaceNumber == 7 && props.ThunderbirdLogic != ThunderbirdLogic.REMOVE;
         if (rooms.Entrances.Count == 0 || rooms.BossRooms.Count == 0 || (hasThunderbird && rooms.TbirdRooms.Count == 0))
         {
             string missingRole = rooms.Entrances.Count == 0 ? "an entrance" :

@@ -49,7 +49,7 @@ Very high variance in difficulty. You may start with anything from 1 Heart Conta
         GpStyle = PalaceStyle.RECONSTRUCTED,
         GpLength = PalaceLengthOption.RANDOM,
         RoomPoolOption = RoomPoolOption.V4_0,
-        TBirdRequired = false,
+        ThunderbirdLogic = ThunderbirdLogic.ANYWHERE,
         PalacesToCompleteMin = 0,
         RestartAtPalacesOnGameOver = true,
         ChangePalacePallettes = true,

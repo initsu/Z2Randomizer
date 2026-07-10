@@ -872,16 +872,14 @@ available. Has no effect on vanilla or vanilla shuffle styles.</value>
 <value>If selected, the second batch of community-designed custom rooms from version 5.0 will be
 available. Has no effect on vanilla or vanilla shuffle styles.</value>
 	</data>
-	<data name="TBirdRequiredToolTip" xml:space="preserve">
-<value>If selected, the path to Dark Link in Great Palace must go through Thunderbird&apos;s room.
-The thunder spell will be required to beat the game. When unselected, Thunderbird still
-appears in GP, and may be required anyway if the palace style or randomized layout
-requires it.</value>
-	</data>
-	<data name="RemoveTBirdToolTip" xml:space="preserve">
-<value>If selected, Thunderbird will not appear in Great Palace. For vanilla styles, his room
-will be removed and bypassed. For generated styles, one additional normal room will appear
-instead.</value>
+	<data name="ThunderbirdLogicToolTip" xml:space="preserve">
+<value>Controls Thunderbird in Great Palace. The Vanilla style keeps the original encounter.
+
+  • On path to Dark Link — Every route to Dark Link goes through Thunderbird.
+  • Can be anywhere — Thunderbird can be on the route to Dark Link or elsewhere in Great Palace.
+  • Unlocks Dark Link — Thunderbird can be anywhere. Defeat it to make Dark Link appear.
+  • Removed — Vanilla Shuffle bypasses Thunderbird&apos;s room. Generated layouts fill its place with a normal room.
+  • Random — Chooses one of these options.</value>
 	</data>
     <data name="RoomPoolOption" xml:space="preserve">
 <value>Room Pool</value>
@@ -1528,9 +1526,6 @@ This is a wildly different gameplay experience, so be warned when setting this f
 	<data name="RemoveSpellItems" xml:space="preserve">
 		<value>Start With Quest Items</value>
 	</data>
-	<data name="RemoveTBird" xml:space="preserve">
-		<value>Remove Thunderbird</value>
-	</data>
 	<data name="RestartAtPalacesOnGameOver" xml:space="preserve">
 		<value>Restart at Palaces on Game Over</value>
 	</data>
@@ -1771,8 +1766,8 @@ This is a wildly different gameplay experience, so be warned when setting this f
 	<data name="SwapUpAndDownStab" xml:space="preserve">
 		<value>Swap Upstab and Downstab Location</value>
 	</data>
-	<data name="TBirdRequired" xml:space="preserve">
-		<value>Thunderbird Required</value>
+	<data name="ThunderbirdLogic" xml:space="preserve">
+		<value>Thunderbird Logic</value>
 	</data>
 	<data name="UpAOnController1" xml:space="preserve">
 		<value>Remap Up+A to Up+Select

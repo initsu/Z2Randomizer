@@ -77,14 +77,10 @@ internal class ChaosPalaceGenerator : PalaceGenerator
             }
         }
 
-        if (palaceNumber == 7)
+        if (palaceNumber == 7 && props.ThunderbirdLogic != ThunderbirdLogic.REMOVE)
         {
-            if (!props.RemoveTbird)
-            {
-                palace.TbirdRoom = new(roomPool.TbirdRooms.SampleByPriority(r)!);
-                // palace.TbirdRoom.PalaceGroup = PalaceGrouping.PalaceGp;
-                palace.AllRooms.Add(palace.TbirdRoom);
-            }
+            palace.TbirdRoom = new(roomPool.TbirdRooms.SampleByPriority(r)!);
+            palace.AllRooms.Add(palace.TbirdRoom);
         }
 
         while (palace.AllRooms.Count < roomCount && roomPool.NormalRooms.Count > 0)
@@ -174,7 +170,8 @@ internal class ChaosPalaceGenerator : PalaceGenerator
             props,
             allowBacktracking: true,
             allowMiniBossEnterGoingLeft: true,
-            allowFinalBossEnterGoingLeft: false);
+            allowFinalBossEnterGoingLeft: false)
+            && (palaceNumber != 7 || props.ThunderbirdLogic != ThunderbirdLogic.REQUIRED_ON_PATH || palace.RequiresThunderbird());
         return palace;
     }
 }
