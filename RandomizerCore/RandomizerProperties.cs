@@ -266,6 +266,7 @@ public partial class RandomizerProperties
     public partial bool UpdatedHud { get; set; }
     public partial bool DisableHUDLag { get; set; }
     public partial bool RandomizeKnockback { get; set; }
+    public bool OptimizeSidecroll { get; set; }
 
     //For Statistics
     [Key]
