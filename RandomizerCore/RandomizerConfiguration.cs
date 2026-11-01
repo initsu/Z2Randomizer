@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
@@ -407,9 +407,12 @@ public sealed partial class RandomizerConfiguration() : INotifyPropertyChanged
     private bool removeMagicKey = false;
 
     [Reactive]
+    private bool? lockedDoorsBlockFairy = false;
+
+    [Reactive]
     [ConditionallyIncludeInFlags]
     private bool blockingRoomsInAnyPalace = false;
-    public bool blockingRoomsInAnyPalaceIncluded() => palaceStylesAreNotAllVanilla();
+    public bool blockingRoomsInAnyPalaceIncluded() => palaceStylesAreNotAllVanilla() && !(lockedDoorsBlockFairy && removeMagicKey);
 
     [Reactive]
     private PalaceDropStyle palaceDropStyle = PalaceDropStyle.ANY_EXIT;
@@ -985,6 +988,8 @@ public sealed partial class RandomizerConfiguration() : INotifyPropertyChanged
 
     public RandomizerProperties Export(Random r, bool includeDifficulty = true)
     {
+        ValidateRemovalOptions();
+
         RandomizerProperties properties = new()
         {
             Flags = SerializeFlags(),
@@ -1289,6 +1294,7 @@ public sealed partial class RandomizerConfiguration() : INotifyPropertyChanged
         }
         properties.RoomPoolOption = roomPoolOption;
         properties.KeyLogic = keyLogicIncluded() ? keyLogic : KeyLogicOption.FAIRY_OR_MAGICKEY;
+        properties.LockedDoorsBlockFairy = lockedDoorsBlockFairy ?? GetIndeterminateFlagValue(r);
         properties.BlockersAnywhere = blockingRoomsInAnyPalaceIncluded() && blockingRoomsInAnyPalace;
         properties.RemoveLongDeadEnds = removeLongDeadEndsIncluded() && removeLongDeadEnds;
         properties.IncludeExpertRooms = includeExpertRoomsIncluded() && includeExpertRooms;
@@ -1818,6 +1824,14 @@ public sealed partial class RandomizerConfiguration() : INotifyPropertyChanged
         }).ToArray();
     }
 
+    private void ValidateRemovalOptions()
+    {
+        if (lockedDoorsBlockFairy && removeMagicKey && (!keyLogicIncluded() || keyLogic != KeyLogicOption.KEYS_PER_PALACE_SOLVABLE))
+        {
+            throw new UserFacingException("Incompatible Removal Flags", "Removing Magic Key while Fairy is blocked by locked doors requires Keys Per Palace Solvable key logic.");
+        }
+    }
+
     /// Let the user know when their combination of flags will not be
     /// possible to achieve.
     /// 
@@ -1825,6 +1839,8 @@ public sealed partial class RandomizerConfiguration() : INotifyPropertyChanged
     /// scenario should work.
     public void CheckForFlagConflicts()
     {
+        ValidateRemovalOptions();
+
         (int overworldMinorItemCount, int palaceMinorItemCount) = CountPossibleMinorItems();
         if (mixOverworldAndPalaceItems == true)
         {
