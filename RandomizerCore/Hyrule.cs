@@ -2591,26 +2591,6 @@ public class Hyrule
             }
         }
 
-        firstRaft = false;
-        //Fix Maze Island Bridge music bug
-        foreach (World w in worlds)
-        {
-            if (w.bridge != null)
-            {
-                if (!firstRaft)
-                {
-                    ROMData.Put(0x565, (byte)w.bridge.Xpos);
-                    ROMData.Put(0x567, (byte)w.bridge.YRaw);
-                    firstRaft = true;
-                }
-                else
-                {
-                    ROMData.Put(0x564, (byte)w.bridge.Xpos);
-                    ROMData.Put(0x566, (byte)w.bridge.YRaw);
-                }
-            }
-        }
-
         //Update world check for p7
         if (westHyrule.locationAtPalace1.Palace!.Number == 7 || westHyrule.locationAtPalace2.Palace!.Number == 7 || westHyrule.locationAtPalace3.Palace!.Number == 7)
         {
@@ -3164,9 +3144,21 @@ PalacePaletteOffset:
     }
     */
 
-    public static void FixContinentTransitions(Assembler asm)
+    public static void FixContinentTransitions(Assembler asm, Direction longBridgeAxis = Direction.NONE)
     {
+        // Match the direction bits in OverworldFacingDirection ($0562).
+        int longBridgeApproachMask = longBridgeAxis switch
+        {
+            Direction.NONE => 0,
+            Direction.HORIZONTAL_PASSTHROUGH => 0x03, // Right or left
+            Direction.VERTICAL_PASSTHROUGH => 0x0C,   // Down or up
+            _ => throw new ArgumentOutOfRangeException(nameof(longBridgeAxis), longBridgeAxis, "Expected a horizontal or vertical long bridge.")
+        };
+
         var a = asm.Module();
+        a.Assign("LONG_BRIDGE_FIRST_ENTRANCE_INDEX", LocationID.WEST_BRIDGE_AFTER_DM_WEST.GetIndex());
+        a.Assign("LONG_BRIDGE_SECOND_ENTRANCE_INDEX", LocationID.WEST_BRIDGE_AFTER_DM_EAST.GetIndex());
+        a.Assign("LONG_BRIDGE_APPROACH_MASK", longBridgeApproachMask);
         a.Code("""
 .include "z2r.inc"
 
@@ -3264,15 +3256,46 @@ World0:
 ; This is currently true for vanilla and Z2R
 RAFT_TILE_INDEX = $29
 
-.org $8528 ; we don't use this data anymore
-FREE_UNTIL $8553 ; remove unused data here
-; bridge connector coordinates are at $8553
+SetVariablesForRaftTravel = $85BD
+StartAreaTransition = $85EB
+EndTileComparisons = $8601
+ContinueLocationScan = $8594
+
+; Roaming encounters and keyed locations use the same transition. Continent
+; bridges use their location records for travel and restart music like caves.
+.org $83FA
+    jmp StartAreaTransition
+
+.org $8528 ; reclaim the vanilla raft and continent bridge coordinates
+.if LONG_BRIDGE_APPROACH_MASK
+; The side a passthrough location is entered from is based on the direction
+; Link was facing in the overworld. A perpendicular approach from the water
+; can put Link at the end that leads to the other room, so skip that match.
+; Keep both directions along the axis so Link still triggers the encounter
+; when approaching from the middle of the bridge after using Fairy Feet.
+CheckLongBridgeApproach:
+    lda RegionNumber
+    bne AcceptLocationMatch           ; Only West Hyrule has the long bridge
+    lda OverworldFacingDirection
+    and #LONG_BRIDGE_APPROACH_MASK
+    beq ContinueLocationScan
+    jmp AcceptLocationMatch
+.endif
+FREE_UNTIL $8558
 
 .org $8599
+.if LONG_BRIDGE_APPROACH_MASK
+.assert LONG_BRIDGE_SECOND_ENTRANCE_INDEX = LONG_BRIDGE_FIRST_ENTRANCE_INDEX + 1
+    cpx #LONG_BRIDGE_FIRST_ENTRANCE_INDEX
+    bcc AcceptLocationMatch
+    cpx #(LONG_BRIDGE_SECOND_ENTRANCE_INDEX + 1)
+    bcc CheckLongBridgeApproach
+.endif
+AcceptLocationMatch:
     stx LocationNumber  ; X stashed away like in the original code
     stx AreaEntranceIndex
     cpx #RAFT_TILE_INDEX
-    bne NotRaftTileProceed
+    bne StartAreaTransition
     lda HaveRaft
     beq EndTileComparisons  ; It's a raft tile and we don't have the raft
     ; Determine raft exit direction from our overworld position instead of the vanilla table
@@ -3283,9 +3306,10 @@ FREE_UNTIL $8553 ; remove unused data here
     ldx #2       ; raft going left
     bpl SetVariablesForRaftTravel
 FREE_UNTIL $85BD
-SetVariablesForRaftTravel = $85BD
-NotRaftTileProceed = $85D5
-EndTileComparisons = $8601
+
+; The old raft scan tail and bridge music-continuity check have no callers.
+.org $85D2
+FREE_UNTIL StartAreaTransition
 
 """, "fix_continent_transitions.s");
     }
@@ -4012,7 +4036,7 @@ FlagHudUpdate:
         rom.ExtendMapSize(engine);
         ExpandedPauseMenu(engine);
         //SetPalacePalettes(engine);
-        FixContinentTransitions(engine);
+        FixContinentTransitions(engine, westHyrule.GetLongBridgeAxis());
         PreventSideviewOutOfBounds(engine);
 
         // things that depend on customize tab options below

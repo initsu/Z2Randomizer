@@ -28,8 +28,8 @@ public sealed class WestHyrule : World
     public Location grassTile;
     public Location heartContainerCave;
 
-    private Location bridge1;
-    private Location bridge2;
+    private Location longBridgeFirstEntrance;
+    private Location longBridgeSecondEntrance;
     public Location pbagCave;
     public Location kingsTomb;
 
@@ -115,8 +115,8 @@ public sealed class WestHyrule : World
         jumpCave2 = GetLocation(LocationID.WEST_CAVE_JUMP_SOUTH); //0x463c
         fairyCave2 = GetLocation(LocationID.WEST_FAIRY_CAVE_EXIT); //0x4641
 
-        bridge1 = GetLocation(LocationID.WEST_BRIDGE_AFTER_DM_WEST); //0x4644
-        bridge2 = GetLocation(LocationID.WEST_BRIDGE_AFTER_DM_EAST); //0x4645
+        longBridgeFirstEntrance = GetLocation(LocationID.WEST_BRIDGE_AFTER_DM_WEST); //0x4644
+        longBridgeSecondEntrance = GetLocation(LocationID.WEST_BRIDGE_AFTER_DM_EAST); //0x4645
 
         caveConnections = []; // left/right (north/south for vertical calderas)
         caveConnections.Add((parapaCave1, parapaCave2));
@@ -230,6 +230,29 @@ public sealed class WestHyrule : World
         ];
     }
 
+    /// <summary>Returns the shared axis of the long bridge's two passthrough entrances.</summary>
+    internal Direction GetLongBridgeAxis()
+    {
+        if (!longBridgeFirstEntrance.IsEnabled() || !longBridgeSecondEntrance.IsEnabled()
+            || !longBridgeFirstEntrance.IsPassthrough || !longBridgeSecondEntrance.IsPassthrough)
+        {
+            return Direction.NONE;
+        }
+
+        // Vanilla and generated placement put the first entrance west or north of the second.
+        if (longBridgeFirstEntrance.Y == longBridgeSecondEntrance.Y && longBridgeFirstEntrance.Xpos < longBridgeSecondEntrance.Xpos)
+        {
+            return Direction.HORIZONTAL_PASSTHROUGH;
+        }
+
+        if (longBridgeFirstEntrance.Xpos == longBridgeSecondEntrance.Xpos && longBridgeFirstEntrance.Y < longBridgeSecondEntrance.Y)
+        {
+            return Direction.VERTICAL_PASSTHROUGH;
+        }
+
+        return Direction.NONE;
+    }
+
     private protected override Action CaptureTerrainScratchState()
     {
         var center = (calderaCenterX, calderaCenterY);
@@ -292,8 +315,8 @@ public sealed class WestHyrule : World
             case Biome.DRY_CANYON:
                 if (biome == Biome.DRY_CANYON)
                 {
-                    bridge1.Disable();
-                    bridge2.Disable();
+                    longBridgeFirstEntrance.Disable();
+                    longBridgeSecondEntrance.Disable();
                 }
                 DrawCanyon(riverTerrain, profile.Climate, profile.CanyonBankTerrains, profile.IsHorizontal);
                 break;
@@ -779,8 +802,8 @@ public sealed class WestHyrule : World
         {
             raft.IsPassthrough = false;
         }
-        bridge1.IsPassthrough = false;
-        bridge2.IsPassthrough = false;
+        longBridgeFirstEntrance.IsPassthrough = false;
+        longBridgeSecondEntrance.IsPassthrough = false;
 
         fairyCave.IsPassthrough = false; //fairy cave
     }
