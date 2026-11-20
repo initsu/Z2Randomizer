@@ -46,6 +46,24 @@
   </ItemGroup>
   <ItemGroup Label="Asm">
     <EmbeddedResource Include="Asm\*.s" />
+    <Z2ftSource Include="Asm\z2ft\z2ft.s" LogicalName="Z2Randomizer.RandomizerCore.Asm.z2ft.z2ft.s" />
+    <Z2ftSource Include="Asm\z2ft\js65.inc" LogicalName="Z2Randomizer.RandomizerCore.Asm.z2ft.js65.inc" />
+    <Z2ftSource Include="Asm\z2ft\bhop\bhop.s" LogicalName="Z2Randomizer.RandomizerCore.Asm.z2ft.bhop.bhop.s" />
+    <Z2ftSource Include="Asm\z2ft\bhop\bhop\config.inc" LogicalName="Z2Randomizer.RandomizerCore.Asm.z2ft.bhop.bhop.config.inc" />
+    <Z2ftSource Include="Asm\z2ft\bhop\bhop\bhop_internal.inc" LogicalName="Z2Randomizer.RandomizerCore.Asm.z2ft.bhop.bhop.bhop_internal.inc" />
+    <Z2ftSource Include="Asm\z2ft\bhop\bhop\longbranch.inc" LogicalName="Z2Randomizer.RandomizerCore.Asm.z2ft.bhop.bhop.longbranch.inc" />
+    <Z2ftSource Include="Asm\z2ft\bhop\bhop\commands.asm" LogicalName="Z2Randomizer.RandomizerCore.Asm.z2ft.bhop.bhop.commands.asm" />
+    <Z2ftSource Include="Asm\z2ft\bhop\bhop\effects.asm" LogicalName="Z2Randomizer.RandomizerCore.Asm.z2ft.bhop.bhop.effects.asm" />
+    <Z2ftSource Include="Asm\z2ft\bhop\bhop\midi_lut.inc" LogicalName="Z2Randomizer.RandomizerCore.Asm.z2ft.bhop.bhop.midi_lut.inc" />
+    <Z2ftSource Include="Asm\z2ft\bhop\bhop\vibrato_lut.inc" LogicalName="Z2Randomizer.RandomizerCore.Asm.z2ft.bhop.bhop.vibrato_lut.inc" />
+    <Z2ftSource Include="Asm\z2ft\bhop\bhop\zsaw.asm" LogicalName="Z2Randomizer.RandomizerCore.Asm.z2ft.bhop.bhop.zsaw.asm" />
+    <Z2ftSource Include="Asm\z2ft\bhop\bhop\zsaw.inc" LogicalName="Z2Randomizer.RandomizerCore.Asm.z2ft.bhop.bhop.zsaw.inc" />
+    <Z2ftSource Include="Asm\z2ft\license.txt" LogicalName="Z2Randomizer.RandomizerCore.Asm.z2ft.license.txt" />
+    <Z2ftSource Include="Asm\z2ft\bhop\LICENSE.md" LogicalName="Z2Randomizer.RandomizerCore.Asm.z2ft.bhop.LICENSE.md" />
+    <EmbeddedResource Include="@(Z2ftSource)" />
+    <None Update="Asm\z2ft\license.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" TargetPath="licenses\z2ft.txt" />
+    <None Update="Asm\z2ft\bhop\LICENSE.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" TargetPath="licenses\bhop.txt" />
+
     <EmbeddedResource Include="Asm\ram.inc" />
     <EmbeddedResource Include="Asm\z2r.inc" />
     <EmbeddedResource Include="Asm\z2rndft.ips" />
@@ -61,6 +79,10 @@
     <EmbeddedResource Include="Asm\z2mario\*.s" />
     <EmbeddedResource Include="Asm\z2mario\*.chr" />
   </ItemGroup>
+  <Target Name="ValidateZ2ftSources" BeforeTargets="PrepareForBuild">
+    <Error Condition="!Exists('%(Z2ftSource.FullPath)')" Text="Missing z2ft source: %(Z2ftSource.Identity). Run git submodule update --init --recursive from the repository root." />
+  </Target>
+
   <ItemGroup Label="Rooms" Condition="'$(MSBuildProjectName)' != 'RandomizerCore.Browser'">
     <None Update="Rooms\README.txt;Rooms\*.json;Rooms\*.yaml;Rooms\*.yml" CopyToOutputDirectory="PreserveNewest"
           CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
@@ -74,3 +96,4 @@
           CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
   </ItemGroup>
 </Project>
+
