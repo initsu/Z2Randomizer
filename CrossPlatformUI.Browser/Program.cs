@@ -47,7 +47,7 @@ internal sealed partial class Program
         var logging = new LoggingConfiguration();
         logging.AddRule(LogLevel.Error, LogLevel.Fatal, new ConsoleTarget("browser")
         {
-            Error = true,
+            StdErr = true,
             Layout = "${level}|${logger}| ${message} ${exception:format=tostring}"
         });
         LogManager.Configuration = logging;
