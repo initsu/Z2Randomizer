@@ -17,13 +17,23 @@ internal static class TestRoomFiles
     private static PalaceRooms LoadBundledSubset(bool vanilla, VanillaRoomData? vanillaRoomData = null)
     {
         using var json = JsonDocument.Parse(ReadBundledJson());
+        var fieldsByName = json.RootElement.EnumerateArray()
+            .ToDictionary(definition => definition.GetProperty("name").GetString()!,
+                RoomDefinitionFields.Read, StringComparer.Ordinal);
         var definitions = json.RootElement.EnumerateArray()
-            .Where(definition => IsVanilla(definition) == vanilla)
+            .Where(definition => RequiresRom(definition.GetProperty("name").GetString()!) == vanilla)
             .Select(definition => definition.GetRawText());
         return new PalaceRooms($"[{string.Join(',', definitions)}]", false, vanillaRoomData);
 
-        static bool IsVanilla(JsonElement definition) =>
-            string.Equals(definition.GetProperty("group").GetString(), nameof(RoomGroup.VANILLA), StringComparison.OrdinalIgnoreCase);
+        bool RequiresRom(string name)
+        {
+            var fields = fieldsByName[name];
+            if (RoomDefinitionFields.IsVanilla(fields)) { return true; }
+            bool hasRoomData = new[] { "author", "palaceNumber", "sideviewData", "enemies", "connections" }
+                .All(fields.ContainsKey);
+            return !hasRoomData && RoomDefinitionFields.OverrideTarget(fields) is { } target &&
+                RequiresRom(target);
+        }
     }
 
     // For tests that use the bundled room names and metadata but do not exercise vanilla geometry.
