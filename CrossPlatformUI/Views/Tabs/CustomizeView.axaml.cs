@@ -1,4 +1,3 @@
-using Avalonia.Markup.Xaml;
 using ReactiveUI;
 using ReactiveUI.Avalonia;
 using ReactiveUI.Primitives.Disposables;
@@ -11,6 +10,6 @@ public partial class CustomizeView : ReactiveUserControl<MainViewModel>
     public CustomizeView()
     {
         this.WhenActivated((MultipleDisposable disposables) => { });
-        AvaloniaXamlLoader.Load(this);
+        InitializeComponent();
     }
 }
