@@ -279,7 +279,6 @@ public class SequentialPlacementCoordinatePalaceGenerator : CoordinatePalaceGene
             throw new Exception("Generated palace has the incorrect number of rooms");
         }
 
-        palace.AllRooms.ForEach(i => i.PalaceNumber = palaceNumber);
         palace.IsValid = true;
         return palace;
     }
