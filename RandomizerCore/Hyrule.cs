@@ -2797,6 +2797,25 @@ public class Hyrule
             //sb.AppendLine();
         }
 
+        if (props.PalaceStyles.Any(style => style.IsCoordinateBased()))
+        {
+            sb.AppendLine("Palace map symbols");
+            sb.AppendLine("  E  Entrance");
+            sb.AppendLine("  B  Palace final boss");
+            sb.AppendLine("  b  Miniboss");
+            sb.AppendLine("  T  Thunderbird");
+            sb.AppendLine("  I  Item room");
+            sb.AppendLine("  i  Segmented item room");
+            sb.AppendLine("  X  Normal room");
+            sb.AppendLine("  x  Segmented normal room");
+            sb.AppendLine("  K  Room with a small key");
+            sb.AppendLine("  -  Horizontal passage");
+            sb.AppendLine("  |  Elevator");
+            sb.AppendLine("  #  A key is required to leave the room on this side");
+            sb.AppendLine("     A single door can block several exits");
+            sb.AppendLine("  v  Drop");
+        }
+
         for (int i = 0; i < 6; i++)
         {
             sb.AppendLine($"\nPalace {i + 1}:\n");
