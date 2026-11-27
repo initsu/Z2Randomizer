@@ -1829,104 +1829,152 @@ public partial class Palace(int number, bool palaceItemsAreShufflable)
 
     public string GetLayoutDebug(PalaceStyle style = PalaceStyle.VANILLA, bool includeCoordinateGrid = true)
     {
+        const int minCoordinate = -20;
+        const int maxCoordinate = 20;
+
         StringBuilder sb = new();
         sb.AppendLine(style.ToString());
-        if (style.IsCoordinateBased())
+        if (!style.IsCoordinateBased())
         {
-            if (includeCoordinateGrid)
+            return sb.ToString();
+        }
+
+        if (includeCoordinateGrid)
+        {
+            sb.Append("   ");
+            for (int x = minCoordinate; x <= maxCoordinate; x++)
             {
-                sb.Append("   ");
-                for (int headerX = -20; headerX <= 20; headerX++)
-                {
-                    sb.Append(headerX.ToString().PadLeft(3, ' '));
-                }
-                sb.Append('\n');
+                sb.Append(x.ToString().PadLeft(3, ' '));
             }
-            for (int y = 20; y >= -20; y--)
+            sb.Append('\n');
+        }
+
+        for (int y = maxCoordinate; y >= minCoordinate; y--)
+        {
+            List<LayoutCell> row = [];
+            for (int x = minCoordinate; x <= maxCoordinate; x++)
             {
-                sb.Append("   ");
-                for (int x = -20; x <= 20; x++)
-                {
-                    RoomExitType room = GetCoordinateRoomShape(x, y);
-                    if (room == RoomExitType.NO_ESCAPE)
-                    {
-                        sb.Append("   ");
-                    }
-                    else
-                    {
-                        sb.Append(" " + (room.ContainsUp() ? "|" : " ") + " ");
-                    }
-                }
-                sb.Append('\n');
-                sb.Append(includeCoordinateGrid ? y.ToString().PadLeft(3, ' ') : "   ");
-                for (int x = -20; x <= 20; x++)
-                {
-                    Room? room = GetMergedCoordinteRoom(x, y);
-                    if (room == null)
-                    {
-                        sb.Append("   ");
-                    }
-                    else
-                    {
-                        sb.Append(room.HasLeftExit ? '-' : ' ');
-                        if (room.IsEntrance)
-                        {
-                            sb.Append('E');
-                        }
-                        else if (room.HasItem)
-                        {
-                            sb.Append(room.LinkedRoomName == null ? 'I' : 'i');
-                        }
-                        else if (room.IsBossRoom)
-                        {
-                            sb.Append('B');
-                        }
-                        else if (room.IsThunderBirdRoom)
-                        {
-                            sb.Append('T');
-                        }
-                        else if (room.HasBoss)
-                        {
-                            sb.Append('b');
-                        }
-                        else
-                        {
-                            sb.Append(room.LinkedRoomName == null ? 'X' : 'x');
-                        }
-                        sb.Append(room.HasRightExit ? '-' : ' ');
-                    }
-                }
-                sb.Append('\n');
-                sb.Append("   ");
-                for (int x = -20; x <= 20; x++)
-                {
-                    RoomExitType room = GetCoordinateRoomShape(x, y);
-                    if (room == RoomExitType.NO_ESCAPE)
-                    {
-                        sb.Append("   ");
-                    }
-                    else
-                    {
-                        sb.Append(" " + (room.ContainsDown() ? "|" : (room.ContainsDrop() ? "v" : " ")) + " ");
-                    }
-                }
-                sb.Append('\n');
+                row.Add(GetLayoutCell(GetMergedCoordinteRoom(x, y)));
             }
 
-            if (!includeCoordinateGrid)
+            sb.Append("   ");
+            foreach (LayoutCell cell in row)
             {
-                StringBuilder condensed = new();
-                foreach (string line in sb.ToString().Split('\n'))
+                sb.Append(' ').Append(cell.Up).Append(' ');
+            }
+            sb.Append('\n');
+
+            sb.Append(includeCoordinateGrid ? y.ToString().PadLeft(3, ' ') : "   ");
+            foreach (LayoutCell cell in row)
+            {
+                sb.Append(cell.Left).Append(cell.Symbol).Append(cell.Right);
+            }
+            sb.Append('\n');
+
+            // A locked drop needs space for both the lock beside the room and
+            // the arrow below it. Keep the other connectors aligned in that row.
+            bool needsDropRow = row.Any(cell => cell.HasDrop && cell.Down == '#');
+            sb.Append("   ");
+            foreach (LayoutCell cell in row)
+            {
+                sb.Append(' ').Append(needsDropRow && cell.Down == 'v' ? '|' : cell.Down).Append(' ');
+            }
+            sb.Append('\n');
+            if (needsDropRow)
+            {
+                sb.Append("   ");
+                foreach (LayoutCell cell in row)
                 {
-                    if (!BlankLine().IsMatch(line))
-                    {
-                        condensed.AppendLine(line);
-                    }
+                    char connector = cell.HasDrop ? 'v' : cell.Down == ' ' ? ' ' : '|';
+                    sb.Append(' ').Append(connector).Append(' ');
                 }
-                return condensed.ToString();
+                sb.Append('\n');
             }
         }
-        return sb.ToString();
+
+        if (includeCoordinateGrid)
+        {
+            return sb.ToString();
+        }
+
+        StringBuilder condensed = new();
+        foreach (string line in sb.ToString().Split('\n'))
+        {
+            if (!BlankLine().IsMatch(line))
+            {
+                condensed.AppendLine(line);
+            }
+        }
+        return condensed.ToString();
+    }
+
+    private readonly record struct LayoutCell(char Symbol, char Left, char Right, char Up, char Down, bool HasDrop);
+
+    private static LayoutCell GetLayoutCell(Room? room)
+    {
+        if (room == null)
+        {
+            return new LayoutCell(' ', ' ', ' ', ' ', ' ', false);
+        }
+
+        // A cell can represent several linked rooms. Use each room's own key
+        // data and requirements for the exits that belong to it.
+        Room[] rooms = GetLayoutRooms(room).ToArray();
+        HashSet<Room> lockedRooms = new(rooms.Where(part => part.LockedDoors() > 0), ReferenceEqualityComparer.Instance);
+
+        char ExitSymbol(Direction exitTo, char openSymbol)
+        {
+            if (!room.HasExitInDirection(exitTo))
+            {
+                return ' ';
+            }
+
+            // A single symbol describes the exit from every entry direction.
+            // An entry-specific gate can still leave this exit free from another side.
+            bool requiresKey = rooms.Where(part => part.HasExitInDirection(exitTo))
+                .All(part => lockedRooms.Contains(part)
+                    && DirectionExtensions.CARDINAL_DIRECTIONS.All(enterFrom =>
+                        part.LinkRequirements.ExitRequiresKey(enterFrom, exitTo)));
+            return requiresKey ? '#' : openSymbol;
+        }
+
+        bool hasDrop = room.HasDownExit && room.HasDrop;
+        char symbol = room switch
+        {
+            { IsEntrance: true } => 'E',
+            { HasItem: true } => room.LinkedRoomName == null ? 'I' : 'i',
+            { IsBossRoom: true } => 'B',
+            { IsThunderBirdRoom: true } => 'T',
+            { HasBoss: true } => 'b',
+            _ when rooms.Any(part => part.CountSmallKeys() > 0) => 'K',
+            _ => room.LinkedRoomName == null ? 'X' : 'x'
+        };
+
+        return new LayoutCell(symbol,
+            ExitSymbol(Direction.WEST, '-'),
+            ExitSymbol(Direction.EAST, '-'),
+            ExitSymbol(Direction.NORTH, '|'),
+            ExitSymbol(Direction.SOUTH, hasDrop ? 'v' : '|'),
+            hasDrop);
+    }
+
+    private static IEnumerable<Room> GetLayoutRooms(Room room)
+    {
+        if (room.MergedPrimary is { } primary && room.MergedSecondary is { } secondary)
+        {
+            foreach (Room part in GetLayoutRooms(primary))
+            {
+                yield return part;
+            }
+            foreach (Room part in GetLayoutRooms(secondary))
+            {
+                yield return part;
+            }
+        }
+        else
+        {
+            yield return room;
+        }
     }
 
     [GeneratedRegex(@"^[ \t\f\r\n]+$")]
