@@ -83,8 +83,6 @@ public abstract class ShapeFirstCoordinatePalaceGenerator() : CoordinatePalaceGe
             return palace;
         }
 
-        palace.AllRooms.ForEach(i => i.PalaceNumber = palaceNumber);
-
         palace.IsValid = true;
         return palace;
     }
@@ -402,7 +400,6 @@ public abstract class ShapeFirstCoordinatePalaceGenerator() : CoordinatePalaceGe
 
                 Room bossRoom = new(bossRoomCandidate);
                 bossRoom.coords = coord;
-                bossRoom.Enemies = (byte[])roomPool.VanillaBossRoom.Enemies.Clone();
                 if (palaceContinues)
                 {
                     bossRoom.HasRightExit = true;

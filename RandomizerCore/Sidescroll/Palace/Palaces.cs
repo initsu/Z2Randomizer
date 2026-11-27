@@ -118,11 +118,16 @@ public class Palaces
                 palace = await palaceGenerator.GeneratePalace(props, roomPool, r, sizes[currentPalace - 1], currentPalace, attempts++);
                 if (palace.IsValid)
                 {
+                    Room bossRoom = palace.BossRoom!;
+                    // Generic elevator layouts copy the destination palace's vanilla boss enemies
+                    if (bossRoom.PalaceNumber != currentPalace)
+                    {
+                        bossRoom.Enemies = (byte[])roomPool.VanillaBossRoom.Enemies.Clone();
+                    }
                     palace.IsValid = palaceGenerator.AddKeysForKeyLogic(props, palace, true, r);
                 }
                 Diag.Retry("palace.generate", attempts, $"event=end palace={currentPalace} valid={palace.IsValid} rooms={palace.AllRooms.Count}");
             } while (!palace.IsValid);
-            palace.BossRoom!.Enemies = (byte[])roomPool.VanillaBossRoom.Enemies.Clone();
             PalaceGenerator.DebugCheckDuplicates(props, palace);
             if (props.UsePalaceItemRoomCountIndicator && currentPalace != 7)
             {
