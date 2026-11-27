@@ -269,19 +269,52 @@ public class KeyLogicTests
         Assert.IsTrue(palace.SolveKeyLogic([RequirementType.GLOVE], bossesDropKeys: true, startingKeys: 0, createKeys: false, r: null));
     }
 
+    //      D  E
+    //      #2 |
+    //      |  |
+    //   W--b--J
+    //   |  |  |
+    //   A--C--F
+    //
+    // The elevator from E leads to J, so b is first entered from the east,
+    // where its key is out of reach. The lower corridor gives access from the
+    // south and west. The two doors in D require one more key than b drops.
     [TestMethod]
-    public void BossKeyReachableFromBothSidesIsCountedOnce()
+    public void BossKeyIsCountedOnceAcrossMultipleEntries()
     {
         var entrance = MakeRoom("E", isEntrance: true);
-        var boss = MakeRoom("Boss", hasBoss: true);
+        var doorRoom = MakeRoom("D", lockedDoors: 2);
+        var west = MakeRoom("W");
+        var boss = MakeRoom("b", hasBoss: true);
         boss.AdjustContinuingBossRoom();
-        var approach = MakeRoom("A");
-        var after = MakeRoom("D", lockedDoors: 2);
-        entrance.Left = boss; // First visit is from the blocked east side.
-        entrance.Right = approach;
-        approach.Right = boss; // A later visit reaches the key from the west.
-        boss.Up = after;
-        var palace = MakePalace(entrance, boss, approach, after);
+        var junction = MakeRoom("J");
+        var lowerWest = MakeRoom("A");
+        var lowerMiddle = MakeRoom("C");
+        var lowerEast = MakeRoom("F");
+
+        entrance.Down = junction;
+        junction.Up = entrance;
+        boss.Up = doorRoom;
+        doorRoom.Down = boss;
+
+        west.Right = boss;
+        boss.Left = west;
+        boss.Right = junction;
+        junction.Left = boss;
+
+        west.Down = lowerWest;
+        lowerWest.Up = west;
+        boss.Down = lowerMiddle;
+        lowerMiddle.Up = boss;
+        junction.Down = lowerEast;
+        lowerEast.Up = junction;
+
+        lowerWest.Right = lowerMiddle;
+        lowerMiddle.Left = lowerWest;
+        lowerMiddle.Right = lowerEast;
+        lowerEast.Left = lowerMiddle;
+
+        var palace = MakePalace(entrance, doorRoom, west, boss, junction, lowerWest, lowerMiddle, lowerEast);
 
         Assert.IsFalse(palace.SolveKeyLogic([], bossesDropKeys: true, startingKeys: 0, createKeys: false, r: null));
         Assert.IsTrue(palace.SolveKeyLogic([], bossesDropKeys: true, startingKeys: 1, createKeys: false, r: null));
@@ -376,6 +409,39 @@ public class KeyLogicTests
         CollectionAssert.AreEqual(originalSideView, sharedSideView);
         CollectionAssert.AreEqual(originalBits, sharedBits);
         Assert.IsTrue(palace.SolveKeyLogic([], false, 0, false, null));
+    }
+
+    //      E
+    //      |
+    //   A#-J-#B
+    //
+    // The player starts with one key, and J has two jars on separate pages.
+    // A costs one key and gives one back. B costs two keys.
+    // The first new key makes B affordable, but opening B first leaves no key for A.
+    [TestMethod]
+    public void CreatedKeysMustAlsoCoverNewlyAffordableDoorOrders()
+    {
+        var entrance = MakeRoom("E", isEntrance: true);
+        var junction = MakeRoom("J");
+        var sideview = new SideviewEditable<PalaceObject>(junction.SideView);
+        sideview.Commands.Add(SideviewMapCommand<PalaceObject>.CreateCollectable(2, 8, Collectable.BLUE_JAR));
+        sideview.Commands.Add(SideviewMapCommand<PalaceObject>.CreateCollectable(18, 8, Collectable.BLUE_JAR));
+        junction.SideView = sideview.Finalize();
+
+        var oneKeyDoor = MakeRoom("A", keys: 1, lockedDoors: 1);
+        var twoKeyDoor = MakeRoom("B", lockedDoors: 2);
+
+        entrance.Down = junction;
+        junction.Up = entrance;
+        junction.Left = oneKeyDoor;
+        oneKeyDoor.Right = junction;
+        junction.Right = twoKeyDoor;
+        twoKeyDoor.Left = junction;
+        var palace = MakePalace(entrance, junction, oneKeyDoor, twoKeyDoor);
+
+        Assert.IsTrue(palace.SolveKeyLogic([], false, 1, true, new Random(0)));
+        Assert.AreEqual(2, junction.Keys([], bossesDropKeys: false));
+        Assert.IsTrue(palace.SolveKeyLogic([], false, 1, false, null));
     }
 
     [TestMethod]
@@ -606,25 +672,92 @@ public class KeyLogicTests
         Assert.IsTrue(palace.KeyLogicSolved);
     }
 
+    //   North entry          East entry
+    //
+    //      E                   E
+    //      |                   |
+    //   A--D#-X          A--D#-X
+    //
+    // # marks the locked door on D's east side. From the north, the player
+    // can reach the key in A through D's west exit and then open the door.
     [TestMethod]
-    public void ComplexKeyRequirementFreesUnkeyedExits()
+    [DataRow(Direction.NORTH, true)]
+    [DataRow(Direction.EAST, false)]
+    public void LockedRoomFreeExitDependsOnEntryDirection(Direction enterFrom, bool expected)
     {
-        // The door room's complex requirements gate only its EAST exit with a KEY requirement in
-        // some capacity (a small key). Its WEST exit has no KEY requirement, so the treasure
-        // behind it can be reached without spending any of the door's small keys; the keys are
-        // then used to open the door's EAST exit.
-        var entrance = MakeRoom("E", keys: 0, isEntrance: true);
-        var d = MakeRoom("D", keys: 0, lockedDoors: 1);
-        d.LinkRequirements = EastGateComplexRequirements(RequirementType.KEY);
-        var treasure = MakeRoom("T", keys: 2);
-        var x = MakeRoom("X");
-        entrance.Right = d;
-        d.Left = treasure;
-        d.Right = x;
-        var palace = MakePalace(entrance, d, treasure, x);
+        var entrance = MakeRoom("E", isEntrance: true);
+        var doorRoom = MakeRoom("D", lockedDoors: 1);
+        doorRoom.LinkRequirements = EastGateComplexRequirements(RequirementType.KEY);
+        var keyRoom = MakeRoom("A", keys: 1);
+        var eastRoom = MakeRoom("X");
 
-        palace.SolveKeyLogic([], bossesDropKeys: false, startingKeys: 0, createKeys: true, new Random(0));
-        Assert.IsTrue(palace.KeyLogicSolved);
+        Room elevatorExit = enterFrom == Direction.EAST ? eastRoom : doorRoom;
+        entrance.Down = elevatorExit;
+        elevatorExit.Up = entrance;
+        doorRoom.Left = keyRoom;
+        keyRoom.Right = doorRoom;
+        doorRoom.Right = eastRoom;
+        eastRoom.Left = doorRoom;
+        var palace = MakePalace(entrance, doorRoom, keyRoom, eastRoom);
+
+        Assert.AreEqual(expected, palace.SolveKeyLogic([], bossesDropKeys: false, startingKeys: 0, createKeys: false, r: null));
+    }
+
+    [TestMethod]
+    public void PalaceLayoutShowsKeysAndLocksOnTheExitingRoomsSide()
+    {
+        var entrance = PlaceRoom(MakeRoom("E", isEntrance: true), 3, 1, Direction.SOUTH);
+        var upperRoom = PlaceRoom(MakeRoom("G", lockedDoors: 1), 0, 1, Direction.SOUTH);
+        var corridorStart = PlaceRoom(MakeRoom("H", lockedDoors: 1), 0, 0, Direction.NORTH, Direction.EAST);
+        corridorStart.LinkRequirements = KeyGatedExits(Direction.NORTH);
+        var keyRoom = PlaceRoom(MakeRoom("A", keys: 1, lockedDoors: 1), 1, 0, Direction.WEST, Direction.EAST);
+        keyRoom.LinkRequirements = EastGateComplexRequirements(RequirementType.KEY);
+        var corridor = PlaceRoom(MakeRoom("C", keys: 1), 2, 0, Direction.WEST, Direction.EAST);
+        corridor.ItemPresenceBits = [0];
+        var dropRoom = PlaceRoom(MakeRoom("D", lockedDoors: 1), 3, 0, Direction.NORTH, Direction.WEST, Direction.SOUTH);
+        dropRoom.LinkRequirements = KeyGatedExits(Direction.WEST, Direction.SOUTH);
+        dropRoom.HasDrop = true;
+        var landing = PlaceRoom(MakeRoom("L"), 3, -1, Direction.EAST);
+        var boss = PlaceRoom(MakeRoom("B", keys: 1, hasBoss: true), 4, -1, Direction.WEST);
+        boss.IsBossRoom = true;
+        var palace = MakePalace(entrance, upperRoom, corridorStart, keyRoom, corridor, dropRoom, landing, boss);
+
+        string[] map = palace.GetLayoutDebug(PalaceStyle.TOWER, includeCoordinateGrid: false)
+            .Split('\n', StringSplitOptions.RemoveEmptyEntries)
+            .Skip(1)
+            .Select(line => line.TrimEnd())
+            .Where(line => line.Length > 0)
+            .ToArray();
+        int margin = map.Min(line => line.Length - line.TrimStart().Length);
+
+        CollectionAssert.AreEqual(
+            new[]
+            {
+                "X        E",
+                "#        |",
+                "#        |",
+                "X--K#-X-#X",
+                "         #",
+                "         v",
+                "         X--B",
+            },
+            map.Select(line => line[margin..]).ToArray());
+
+        static Room PlaceRoom(Room room, int x, int y, params Direction[] exits)
+        {
+            room.coords = new(x, y);
+            room.SetConnections([
+                exits.Contains(Direction.WEST) ? (byte)0 : (byte)0xFC,
+                exits.Contains(Direction.SOUTH) ? (byte)0 : (byte)0xFC,
+                exits.Contains(Direction.NORTH) ? (byte)0 : (byte)0xFC,
+                exits.Contains(Direction.EAST) ? (byte)0 : (byte)0xFC,
+            ]);
+            return room;
+        }
+
+        static Requirements KeyGatedExits(params Direction[] exits) => new([], [],
+            [new ComplexRequirement(RequirementTarget.EXIT, [RequirementType.KEY], [],
+                [new RequirementRoute(null, exits)])]);
     }
 
     [TestMethod]

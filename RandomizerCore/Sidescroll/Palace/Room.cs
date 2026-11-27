@@ -485,18 +485,18 @@ public class Room : IJsonOnDeserialized, IDeterministicHash
             return 0;
         }
 
-        // probably add this to rooms file for optimization?
-        SideviewEditable<PalaceObject> sv = new(SideView);
-        int keys = sv.Commands
-            .Count(cmd => cmd.IsItem(RandomizerCore.Collectable.KEY) &&
-                          GetItemBit(cmd.Page));
-
+        int keys = CountSmallKeys();
         if (bossesDropKeys && HasBoss)
         {
             keys++;
         }
-
         return keys;
+    }
+
+    internal int CountSmallKeys()
+    {
+        SideviewEditable<PalaceObject> sideview = new(SideView);
+        return sideview.Commands.Count(cmd => cmd.IsItem(RandomizerCore.Collectable.KEY) && GetItemBit(cmd.Page));
     }
 
     public int LockedDoors()
