@@ -333,39 +333,28 @@ public class PalaceTests
         return palace;
     }
 
-    // Palace 7 only. When tbirdGates, the Thunderbird room sits between the entrance and the
-    // final boss; otherwise it hangs off a side branch and the boss is reachable without it.
-    // The miniboss hangs above the final boss in both cases, past the Thunderbird either way.
+    //   Thunderbird gates Dark Link     Thunderbird not required
     //
-    // tbirdGates:
-    //
-    //        b
-    //        |
-    //   E--T--B
-    //
-    // side branch:
-    //
-    //     b
-    //     |
-    //   E--B
-    //   |
-    //   T
+    //   E                               E
+    //   |                               |
+    //   A--T--B                         A--B
+    //                                   |
+    //                                   C--T
     private static Palace BuildThunderbirdGatePalace(bool tbirdGates)
     {
         Palace palace = new(7, false);
+        AddRoom(palace, 0, 0, "Entrance", isEntrance: true, hasDownExit: true);
+        AddRoom(palace, 0, -1, "A", hasUpExit: true, hasRightExit: true, hasDownExit: !tbirdGates);
         if (tbirdGates)
         {
-            AddRoom(palace, 0, 1, "Entrance", isEntrance: true, hasRightExit: true);
-            AddRoom(palace, 1, 1, "T", isThunderBirdRoom: true, hasLeftExit: true, hasRightExit: true);
-            AddRoom(palace, 2, 1, "B", hasBoss: true, isBossRoom: true, hasLeftExit: true, hasUpExit: true);
-            AddRoom(palace, 2, 2, "b", hasBoss: true, hasDownExit: true);
+            AddRoom(palace, 1, -1, "T", isThunderBirdRoom: true, hasLeftExit: true, hasRightExit: true);
+            AddRoom(palace, 2, -1, "B", hasBoss: true, isBossRoom: true, hasLeftExit: true);
         }
         else
         {
-            AddRoom(palace, 0, 1, "Entrance", isEntrance: true, hasRightExit: true, hasDownExit: true);
-            AddRoom(palace, 1, 1, "B", hasBoss: true, isBossRoom: true, hasLeftExit: true, hasUpExit: true);
-            AddRoom(palace, 1, 2, "b", hasBoss: true, hasDownExit: true);
-            AddRoom(palace, 0, 0, "T", isThunderBirdRoom: true, hasUpExit: true);
+            AddRoom(palace, 1, -1, "B", hasBoss: true, isBossRoom: true, hasLeftExit: true);
+            AddRoom(palace, 0, -2, "C", hasUpExit: true, hasRightExit: true);
+            AddRoom(palace, 1, -2, "T", isThunderBirdRoom: true, hasLeftExit: true);
         }
         ShapeFirstCoordinatePalaceGenerator.ConnectRooms(palace).Wait();
         return palace;
