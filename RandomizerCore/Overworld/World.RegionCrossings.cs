@@ -25,7 +25,7 @@ public abstract partial class World
         ResetCrossingFeatureLocations(requestedFeatures);
         var search = new RegionCrossingSearch(this, options);
         var crossingTerrains = search.CrossingTerrains;
-        var simpleCrossing = new SimpleCrossingPainter(this, options, crossingTerrains);
+        var simpleCrossing = new SimpleCrossingPainter(this, options);
         int remainingCrossings = options.MaximumCrossings;
 
         for (int attempt = 0; remainingCrossings > 0 && attempt < search.MaximumAttempts; attempt++)
@@ -33,7 +33,7 @@ public abstract partial class World
             var pendingFeatures = requestedFeatures & ~(placedFeatures | unavailableFeatures);
             var feature = NextCrossingFeature(pendingFeatures);
             var candidate = search.Sample();
-            if (search.TryMeasure(candidate, feature == CrossingFeatures.Saria, out var span))
+            if (search.TryMeasure(candidate, feature, out var span))
             {
                 if (feature == CrossingFeatures.None && !simpleCrossing.TryPaint(span, RNG))
                 {

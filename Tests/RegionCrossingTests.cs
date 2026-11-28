@@ -121,6 +121,37 @@ public class RegionCrossingTests
     }
 
     [TestMethod]
+    [DataRow(Biome.COASTAL_ISLANDS, Terrain.PREPLACED_WATER_WALKABLE, false)]
+    [DataRow(Biome.COASTAL_ISLANDS, Terrain.PREPLACED_WATER_WALKABLE, true)]
+    [DataRow(Biome.MOUNTAINOUS, Terrain.MOUNTAIN, false)]
+    [DataRow(Biome.MOUNTAINOUS, Terrain.MOUNTAIN, true)]
+    [DataRow(Biome.DRY_CANYON, Terrain.DESERT, false)]
+    public void SimpleCrossingRequiresCrossedTerrainAlongsideBothEnds(Biome biome, Terrain band, bool vertical)
+    {
+        var world = new TestWorld(vertical ? 13 : 9, vertical ? 9 : 13);
+        IntVector2 Cell(int along, int across) => vertical ? new(across, along) : new(along, across);
+        Terrain outsideBand = band == Terrain.MOUNTAIN ? Terrain.GRASS : Terrain.MOUNTAIN;
+        for (int along = 1; along < 12; along++)
+        {
+            world.map[Cell(along, 4)] = along is >= 4 and <= 8 ? band : Terrain.GRASS;
+            if (along is < 3 or > 8) continue;
+            Terrain flank = along < 5 ? outsideBand : band;
+            world.map[Cell(along, 3)] = flank;
+            world.map[Cell(along, 5)] = flank;
+        }
+        var options = SimpleCrossingTests.Options(biome, band, boots: true, maximum: 1);
+        var before = Snapshot(world.map);
+
+        world.PlaceCrossings(options).PlacedCrossings.Should().Be(0);
+        Snapshot(world.map).Should().Equal(before);
+
+        // One flank in the band is enough, even if the other is land or a cliff.
+        world.map[Cell(4, 3)] = band;
+        world.PlaceCrossings(options).PlacedCrossings.Should().Be(1);
+        world.map[Cell(4, 4)].Should().NotBe(band);
+    }
+
+    [TestMethod]
     public void SariaCrossing_PlacesBothEntrancesOnOppositeBanks()
     {
         var world = River();
