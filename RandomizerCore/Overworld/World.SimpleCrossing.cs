@@ -1,5 +1,4 @@
 using System;
-using System.Linq;
 
 namespace Z2Randomizer.RandomizerCore.Overworld;
 
@@ -14,16 +13,14 @@ public abstract partial class World
     {
         private readonly World world;
         private readonly RegionCrossingOptions options;
-        private readonly Terrain[] crossingTerrains;
         private bool pendingRiverDevil;
         private bool pendingRock;
         private int terrainCycle;
 
-        internal SimpleCrossingPainter(World world, RegionCrossingOptions options, Terrain[] crossingTerrains)
+        internal SimpleCrossingPainter(World world, RegionCrossingOptions options)
         {
             this.world = world;
             this.options = options;
-            this.crossingTerrains = crossingTerrains;
             pendingRiverDevil = options.RiverDevilBlocker;
             pendingRock = options.RockBlocker;
         }
@@ -62,8 +59,7 @@ public abstract partial class World
             }
 
             var position = span.End - span.Forward;
-            int tileIndex = 0;
-            while (crossingTerrains.Contains(world.map[position]))
+            for (int tileIndex = 0; tileIndex < span.Length; tileIndex++, position -= span.Forward)
             {
                 if (ShouldPaintLandTile(tileIndex, span.Length))
                 {
@@ -80,8 +76,6 @@ public abstract partial class World
                 {
                     PlaceMidpoint(position, terrain);
                 }
-                tileIndex++;
-                position -= span.Forward;
             }
             return true;
         }
@@ -188,12 +182,11 @@ public abstract partial class World
         {
             var position = span.End - span.Forward;
             world.map[span.End] = Terrain.ROAD;
-            while (crossingTerrains.Contains(world.map[position]))
+            for (int tileIndex = 0; tileIndex < span.Length; tileIndex++, position -= span.Forward)
             {
                 world.map[position] = Terrain.WALKABLEWATER;
-                position -= span.Forward;
             }
-            world.map[position] = Terrain.ROAD;
+            world.map[span.Start] = Terrain.ROAD;
         }
     }
 }
