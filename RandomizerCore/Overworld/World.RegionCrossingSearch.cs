@@ -83,7 +83,7 @@ public abstract partial class World
             connectedRegions.Add((span.EndRegion, span.StartRegion));
         }
 
-        internal bool TryMeasure((IntVector2 Pos, Direction) candidate, bool placeSaria, out RegionCrossingSpan span)
+        internal bool TryMeasure((IntVector2 Pos, Direction) candidate, CrossingFeatures feature, out RegionCrossingSpan span)
         {
             var (pos, crossingDirection) = candidate;
             var biome = options.Biome;
@@ -128,7 +128,21 @@ public abstract partial class World
                 bool isFirstStep = !crossingTerrains.Contains(world.map[pos - forward]);
                 Terrain forwardTerrain = world.map[pos + forward];
                 bool isLastStep = !crossingTerrains.Contains(forwardTerrain);
-                Terrain[] effectiveCrossingTerrain = isFirstStep || isLastStep ? edgeCrossingTerrains : crossingTerrains;
+                bool isEndStep = isFirstStep || isLastStep;
+                Terrain rightTerrain = world.map[pos + side];
+                Terrain leftTerrain = world.map[pos - side];
+
+                // A simple crossing needs at least one flank in the band at each end.
+                // Otherwise it would start or end on a protrusion into an approach.
+                if (feature == CrossingFeatures.None && isEndStep
+                    && !crossingTerrains.Contains(leftTerrain)
+                    && !crossingTerrains.Contains(rightTerrain))
+                {
+                    span = default;
+                    return false;
+                }
+
+                Terrain[] effectiveCrossingTerrain = isEndStep ? edgeCrossingTerrains : crossingTerrains;
 
                 //Check forward
                 if (effectiveCrossingTerrain.Contains(forwardTerrain) || forwardTerrain == Terrain.MOUNTAIN)
@@ -136,21 +150,13 @@ public abstract partial class World
                     adjacentRiverTerrainDirectionCount++;
                 }
                 //Check perpendicular tiles. This is allowed to be any walkable terrain on the first/last tiles of the bridge
-                if (world.WithinMapBounds(pos + side))
+                if (effectiveCrossingTerrain.Contains(rightTerrain) || rightTerrain == Terrain.MOUNTAIN)
                 {
-                    var rightTerrain = world.map[pos + side];
-                    if (effectiveCrossingTerrain.Contains(rightTerrain) || rightTerrain == Terrain.MOUNTAIN)
-                    {
-                        adjacentRiverTerrainDirectionCount++;
-                    }
+                    adjacentRiverTerrainDirectionCount++;
                 }
-                if (world.WithinMapBounds(pos - side))
+                if (effectiveCrossingTerrain.Contains(leftTerrain) || leftTerrain == Terrain.MOUNTAIN)
                 {
-                    var leftTerrain = world.map[pos - side];
-                    if (effectiveCrossingTerrain.Contains(leftTerrain) || leftTerrain == Terrain.MOUNTAIN)
-                    {
-                        adjacentRiverTerrainDirectionCount++;
-                    }
+                    adjacentRiverTerrainDirectionCount++;
                 }
 
                 //if all 3 tiles adjacent to the new tile aren't the passing terrain, give up
@@ -192,7 +198,7 @@ public abstract partial class World
             }
 
             span = new(start, pos, forward, length, startRegion, endRegion);
-            return (placeSaria && length < maximumLength || (length < maximumLength && length > MINIMUM_BRIDGE_LENGTH))
+            return length < maximumLength && (feature == CrossingFeatures.Saria || length > MINIMUM_BRIDGE_LENGTH)
                 && world.WithinMapBounds(pos, 1)
                 && world.walkableTerrains.Contains(world.map[pos])
                 && world.map[pos] != riverTerrain;
