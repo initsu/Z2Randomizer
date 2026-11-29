@@ -6,6 +6,8 @@ namespace Z2Randomizer.RandomizerCore.Overworld;
 
 public abstract partial class World
 {
+    private const int REGION_CROSSING_ATTEMPT_LIMIT = 4000;
+
     /// <summary>Places within-continent passages using this call's quota; reports termination and successful feature placement.</summary>
     /// <remarks>
     /// Clears requested feature locations before searching. A blocked encounter entrance
@@ -28,7 +30,7 @@ public abstract partial class World
         var simpleCrossing = new SimpleCrossingPainter(this, options);
         int remainingCrossings = options.MaximumCrossings;
 
-        for (int attempt = 0; remainingCrossings > 0 && attempt < search.MaximumAttempts; attempt++)
+        for (int attempt = 0; remainingCrossings > 0 && attempt < REGION_CROSSING_ATTEMPT_LIMIT; attempt++)
         {
             var pendingFeatures = requestedFeatures & ~(placedFeatures | unavailableFeatures);
             var feature = NextCrossingFeature(pendingFeatures);
