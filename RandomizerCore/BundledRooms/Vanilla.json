@@ -725,7 +725,7 @@
     "palaceNumber": 5,
     "map": 45,
     "connections": "B3FFFFFC",
-    "tags": ["LongDeadEnd", "NotSGL"],
+    "tags": ["LongDeadEnd"],
     "duplicateGroup": "P1 Right Deadend Key"
   },
   {
@@ -765,7 +765,7 @@
     "palaceNumber": 5,
     "map": 49,
     "connections": "C3FFFFC8",
-    "tags": ["NotSGL"]
+    "tags": []
   },
   {
     "name": "P5 3-way With Waste-of-time P-bag",
@@ -934,7 +934,7 @@
     "group": "vanilla",
     "palaceNumber": 6,
     "map": 38,
-    "tags": ["Expert", "NotSGL", "NoKeyTransform"],
+    "tags": ["Expert", "NoKeyTransform"],
     "elevatorScreen": 2
   },
   {
@@ -944,7 +944,7 @@
     "palaceNumber": 6,
     "map": 37,
     "connections": "FCFFFF98",
-    "tags": ["LongDeadEnd", "NoKeyTransform", "NotSGL"],
+    "tags": ["LongDeadEnd", "NoKeyTransform"],
     "duplicateGroup": "P3 Dig Stairs In Breakable Blocks For Key"
   },
   {
@@ -1042,7 +1042,7 @@
     "palaceNumber": 6,
     "map": 49,
     "connections": "C3FFFFC8",
-    "tags": ["NotSGL"],
+    "tags": [],
     "duplicateGroup": "P3 Walled-off Jumps Over Lava Room",
     "marioRequirements": [
       ["GLOVE", "HAMMER"],
@@ -1349,7 +1349,7 @@
     "palaceNumber": 7,
     "map": 11,
     "connections": "2BFF92FC",
-    "tags": ["WalkthroughWall", "NotSGL"],
+    "tags": ["WalkthroughWall"],
     "hasDrop": true,
     "isUpDownReversed": true,
     "requirements": ["GLOVE"]
@@ -1434,7 +1434,7 @@
     "group": "vanilla",
     "palaceNumber": 7,
     "map": 18,
-    "tags": ["WalkthroughWall", "NotSGL"],
+    "tags": ["WalkthroughWall"],
     "duplicateGroup": "GP Elevator With Hidden Wall",
     "elevatorScreen": 3
   },
@@ -1589,7 +1589,7 @@
     "palaceNumber": 7,
     "map": 45,
     "connections": "FCFCC2B8",
-    "tags": ["WalkthroughWall", "NotSGL"],
+    "tags": ["WalkthroughWall"],
     "hasDrop": true,
     "isUpDownReversed": true,
     "requirements": ["GLOVE"]
@@ -1602,7 +1602,7 @@
     "palaceNumber": 7,
     "map": 45,
     "connections": "B3FCFCFC",
-    "tags": ["NotSGL"],
+    "tags": [],
     "isDropZone": true,
     "isUpDownReversed": true,
     "suppressWarning": ["DropTilesInNonDropRoom", "WalkthroughWall"]
@@ -1677,7 +1677,7 @@
     "palaceNumber": 7,
     "map": 49,
     "connections": "C3FFD2C8",
-    "tags": ["NotSGL"],
+    "tags": [],
     "hasDrop": true,
     "isUpDownReversed": true
   },
@@ -1746,7 +1746,7 @@
     "palaceNumber": 7,
     "map": 41,
     "connections": "A3FCB6FC",
-    "tags": ["WalkthroughWall", "NotSGL"],
+    "tags": ["WalkthroughWall"],
     "hasDrop": true,
     "isUpDownReversed": true,
     "requirements": [
@@ -1762,7 +1762,7 @@
     "palaceNumber": 7,
     "map": 41,
     "connections": "FCFCFCA8",
-    "tags": ["WalkthroughWall", "NotSGL"],
+    "tags": ["WalkthroughWall"],
     "isUpDownReversed": true,
     "suppressWarning": ["DropTilesInNonDropRoom"]
   },

@@ -489,7 +489,7 @@
     "sideviewData": "1F600F08D2043001600F08DA00F01F739C2600F71FA246799CF51A2000DB04",
     "enemies": "0906233344618441C4",
     "connections": "FCFFFF74",
-    "tags": ["LongDeadEnd", "NotSGL"]
+    "tags": ["LongDeadEnd"]
   },
   {
     "name": "winterSolstice 1 M5",
@@ -620,7 +620,6 @@
     "sideviewData": "35601D08A02FD9086032510F0CD20DA42DF75000E901E9D38880827381907652847074F513538D702DF11F81C289C2568670769076",
     "enemies": "054A923C99",
     "connections": "63FFB869",
-    "tags": ["NotSGL"],
     "elevatorScreen": 1,
     "suppressWarning": ["BackgroundPalette"]
   },
@@ -686,7 +685,7 @@
     "enemies": "0F50527F837ADA7183749208480C23",
     "connections": "5BFFFCFC",
     "bitmask": "0E",
-    "tags": ["LongDeadEnd", "NotSGL"],
+    "tags": ["LongDeadEnd"],
     "duplicateGroup": "winterSolstice 1 M2"
   },
   {
@@ -697,7 +696,7 @@
     "sideviewData": "20600308D810F01F822BD20BD810F41F812CD20BDA10F31F812CD30BD800D403",
     "enemies": "0509CF060F",
     "connections": "9FFFFFA4",
-    "tags": ["NotSGL"]
+    "tags": []
   },
   {
     "name": "winterSolstice M51",
@@ -913,7 +912,7 @@
     "sideviewData": "20600C08A027F81FA23CD508D10CF81FA13ED708D10CF71FA23BD608D10CA777",
     "enemies": "05174F194F",
     "connections": "A3FFFF04",
-    "tags": ["NotSGL"],
+    "tags": [],
     "duplicateGroup": "winterSolstice 2 M3"
   },
   {
@@ -1018,7 +1017,7 @@
     "sideviewData": "2F600E10D20983239073F41F9152D4089026D7099152F31081239073D70EF65000F1B071D7087027610F0C7737D80E",
     "enemies": "0921633946460615CE",
     "connections": "23FC20A0",
-    "tags": ["NotSGL", "NoKeyTransform"],
+    "tags": ["NoKeyTransform"],
     "elevatorScreen": 2
   },
   {
@@ -1039,7 +1038,7 @@
     "enemies": "09480447C4078D0B4D",
     "connections": "69FFFF34",
     "bitmask": "0D",
-    "tags": ["NotSGL"]
+    "tags": []
   },
   {
     "name": "dusterRoomJam M1",
@@ -1145,7 +1144,7 @@
     "sideviewData": "54600D08D200509F709FE10052B370B3D40DD20BD209D200A2339133813371336133A00651339006413780067106610651065106513360066133700671338006813390069133A006A133D609D20BD20D7291D20F",
     "enemies": "05215D319D",
     "connections": "A3FF92FC",
-    "tags": ["WalkthroughWall", "NotSGL"],
+    "tags": ["WalkthroughWall"],
     "hasDrop": true,
     "isUpDownReversed": true,
     "requirements": ["GLOVE"]
@@ -1208,7 +1207,7 @@
     "sideviewData": "18600F08E200DC0B560A7021D20F90B171B1F25000060106",
     "enemies": "033C97",
     "connections": "FC5A43FC",
-    "tags": ["WalkthroughWall", "NotSGL"],
+    "tags": ["WalkthroughWall"],
     "duplicateGroup": "link7777RoomJam M16",
     "elevatorScreen": 3
   },
@@ -1371,7 +1370,7 @@
     "sideviewData": "5E600A0870939093D208F2115122619080909090F114642271909090F114742281909090F11484229190F1149422A120F112A32BD20EF35000060106D408F11F90318131413C70315131603A913971C175C15231713181319131F110D10F",
     "enemies": "0D25043C04424457446F4455C0",
     "connections": "A7BA8BFC",
-    "tags": ["Expert", "NotSGL"],
+    "tags": ["Expert"],
     "elevatorScreen": 2
   },
   {
@@ -1440,7 +1439,7 @@
     "sideviewData": "28600E08D50860D082D0519470969098AC318431A5318531A5318531A531D50EF15080068106D10F",
     "enemies": "05339A1A15",
     "connections": "C7B7FCFC",
-    "tags": ["NotSGL"],
+    "tags": [],
     "elevatorScreen": 3
   },
   {
@@ -1493,7 +1492,7 @@
     "sideviewData": "3C600008D08000971097202670979097F81D72890393109331D431D40796809FA02B0794D50890958421D280F01D7289D30931D431D4D280D5041099",
     "enemies": "05840F8BCF",
     "connections": "D7FCFFA4",
-    "tags": ["NotSGL"],
+    "tags": [],
     "requirements": ["GLOVE", "FAIRY"]
   },
   {
@@ -1885,7 +1884,7 @@
     "sideviewData": "28600E08D980E1009C95B606B106B1068175B006B106B106B106B106B106B106B106B1069193D90E",
     "enemies": "0764596F846F44",
     "connections": "A3FFB6A8",
-    "tags": ["NotSGL"],
+    "tags": [],
     "hasDrop": true,
     "isUpDownReversed": true
   },
@@ -2031,7 +2030,7 @@
     "sideviewData": "2A600E0886D2D20D7001D40B5001D409D70BD40DD30E8205D30DD30BD409D70B5302D10D7302D10E81D2",
     "enemies": "03595A",
     "connections": "9BFFFFBC",
-    "tags": ["NotSGL"],
+    "tags": [],
     "requirements": [
       ["KEY", "GLOVE"]
     ]
@@ -2227,7 +2226,7 @@
     "sideviewData": "0E6008C8AA4BFC13A44BFC13A44B",
     "enemies": "0933476F2360A36FA3",
     "connections": "3FFFFF44",
-    "tags": ["NotSGL"],
+    "tags": [],
     "requirements": ["JUMP", "FAIRY"]
   },
   {
@@ -2248,7 +2247,7 @@
     "sideviewData": "1E600EC8D20895537553F41F625B7E539553D90E8105A67182F1F050D20F",
     "enemies": "07394737077E99",
     "connections": "9BB2FFFC",
-    "tags": ["NotSGL"],
+    "tags": [],
     "duplicateGroup": "triforceOfCourage M39",
     "elevatorScreen": 3
   },
@@ -2343,7 +2342,7 @@
     "sideviewData": "1A6081086B29F51F6B29FA1465255B02D10E8106F0508106D10F",
     "enemies": "0362DD",
     "connections": "1F30FFFC",
-    "tags": ["NotSGL"],
+    "tags": [],
     "elevatorScreen": 3,
     "requirements": ["FAIRY", "DASH"]
   },
@@ -2355,7 +2354,7 @@
     "sideviewData": "22600F08D20E0506B090F0500106B090D80010AF9994F51312AF929BFC1312AF9294",
     "enemies": "095246449853D83A94",
     "connections": "FCFF4750",
-    "tags": ["Expert", "NotSGL"],
+    "tags": ["Expert"],
     "duplicateGroup": "triforceOfCourageGP M31",
     "elevatorScreen": 0
   },
@@ -2367,7 +2366,7 @@
     "sideviewData": "22600F08D20E0506B090F0500106B090D80010AF9994F51312AF929BFC1312AF9294",
     "enemies": "071854489A10D4",
     "connections": "FCFF6B78",
-    "tags": ["Expert", "NotSGL"],
+    "tags": ["Expert"],
     "duplicateGroup": "triforceOfCourageGP M31",
     "elevatorScreen": 0
   },
@@ -2379,7 +2378,7 @@
     "sideviewData": "22600F08D20E0506B090F0500106B090D80010AF9994F51312AF929BFC1312AF9294",
     "enemies": "051497589A",
     "connections": "FCFF7380",
-    "tags": ["Expert", "NotSGL"],
+    "tags": ["Expert"],
     "duplicateGroup": "triforceOfCourageGP M31",
     "elevatorScreen": 0
   },
@@ -2391,7 +2390,7 @@
     "sideviewData": "22600F08D20E0506B090F0500106B090D80010AF9994F51312AF929BFC1312AF9294",
     "enemies": "0B23C630966B515A983496",
     "connections": "FCFF87A4",
-    "tags": ["Expert", "NotSGL"],
+    "tags": ["Expert"],
     "duplicateGroup": "triforceOfCourageGP M31",
     "elevatorScreen": 0
   },
@@ -2520,7 +2519,7 @@
     "enemies": "07035F795E2D03",
     "connections": "FFFC2714",
     "bitmask": "0E",
-    "tags": ["NotSGL"],
+    "tags": [],
     "elevatorScreen": 3,
     "hasItem": true
   },
@@ -2735,7 +2734,7 @@
     "enemies": "091806124E1C461686",
     "connections": "47FFFF40",
     "bitmask": "09",
-    "tags": ["NotSGL"]
+    "tags": []
   },
   {
     "name": "benthicKing M17",
@@ -2745,7 +2744,7 @@
     "sideviewData": "22600E08F75080F1E1008705D9084001A43394978433749B909B64335493D4060073",
     "enemies": "0D209673847584778469845D84",
     "connections": "433AFF3C",
-    "tags": ["NotSGL"],
+    "tags": [],
     "duplicateGroup": "benthicKing M17",
     "elevatorScreen": 0
   },
@@ -2758,7 +2757,7 @@
     "enemies": "0D7F0B58445D445C043A8470CB",
     "connections": "1330FC10",
     "bitmask": "09",
-    "tags": ["NotSGL"],
+    "tags": [],
     "elevatorScreen": 2
   },
   {
@@ -2769,7 +2768,7 @@
     "sideviewData": "33600010809DA03D37008773A02312C6D180819FA03F3600A00F0DD700D60EF25000F1B071D4008373A07311C6839DA03D3600",
     "enemies": "095C045F44459E54C4",
     "connections": "0BFC3808",
-    "tags": ["NotSGL", "NoKeyTransform"],
+    "tags": ["NoKeyTransform"],
     "elevatorScreen": 2
   },
   {
@@ -2811,7 +2810,7 @@
     "sideviewData": "26600E1080F1B071D20983259075D90DD60983259075D90DA22BF55070F1D90984259075DA0E",
     "enemies": "073906384636CE",
     "connections": "44D6FE9C",
-    "tags": ["NotSGL"],
+    "tags": [],
     "elevatorScreen": 2
   },
   {
@@ -2877,7 +2876,7 @@
     "enemies": "097A84758472915900",
     "connections": "FF2B1AFC",
     "bitmask": "0B",
-    "tags": ["Expert", "NotSGL"],
+    "tags": ["Expert"],
     "elevatorScreen": 2
   },
   {
@@ -2889,7 +2888,7 @@
     "enemies": "0D6704490446C468C448914751",
     "connections": "2FFCFC18",
     "bitmask": "0D",
-    "tags": ["NotSGL"]
+    "tags": []
   },
   {
     "name": "easternShadow M10",
@@ -3106,7 +3105,7 @@
     "sideviewData": "2C600008102F24F8D40124F7D402102F24F6D40324F5D50162297225F250000601068797112F22F5D50224F6",
     "enemies": "01",
     "connections": "1769041C",
-    "tags": ["Easy", "NotSGL"],
+    "tags": ["Easy"],
     "duplicateGroup": "eunosGpRooms M2",
     "elevatorScreen": 2
   },
@@ -3140,7 +3139,7 @@
     "sideviewData": "30600E088423D408203030308070112D6170D107DC08F01F50717072907FD50CD3800091F81F5074907F0B91D20CD302",
     "enemies": "051805199A",
     "connections": "AFFFFFB4",
-    "tags": ["NotSGL"]
+    "tags": []
   },
   {
     "name": "flippedGp M1",
@@ -3282,7 +3281,7 @@
     "sideviewData": "42600F08D40ED70CD20A9133A033723F8031D208B006B106B106B106B106B106B106B106B106B106B106B106D10A80319033A033D40CD20DD60050B3549FE300DE0D",
     "enemies": "0508D42E9D",
     "connections": "FF22FFD4",
-    "tags": ["WalkthroughWall", "NotSGL"],
+    "tags": ["WalkthroughWall"],
     "hasDrop": true,
     "requirements": ["GLOVE"]
   },
@@ -3367,7 +3366,7 @@
     "sideviewData": "1A600F08F7500006010671BC91BBDC0D6921D108400AE300D00F",
     "enemies": "037D99",
     "connections": "FC595CFC",
-    "tags": ["WalkthroughWall", "NotSGL"],
+    "tags": ["WalkthroughWall"],
     "duplicateGroup": "flippedGp M16",
     "elevatorScreen": 0
   },
@@ -3607,7 +3606,7 @@
     "sideviewData": "4B600E08D408980F12D20FD40860C7B006B106B1064100B006B106B106B1064100B00661B3B006B106B1064100B006619380239095430061C94300440063B34100639B410044004400D30E",
     "enemies": "0717D9334432C4",
     "connections": "FF00FF00",
-    "tags": ["WalkthroughWall", "NotSGL"],
+    "tags": ["WalkthroughWall"],
     "duplicateGroup": "flippedGp 1 M41",
     "hasDrop": true,
     "requirements": [
@@ -3624,7 +3623,7 @@
     "sideviewData": "4B600E08D408980F12D20FD40860C7B006B106B1064100B006B106B106B1064100B00661B3B006B106B1064100B006619380239095430061C94300440063B34100639B410044004400D30E",
     "enemies": "0717D9334432C4",
     "connections": "00FFFFFF",
-    "tags": ["WalkthroughWall", "NotSGL"],
+    "tags": ["WalkthroughWall"],
     "duplicateGroup": "flippedGp 1 M41",
     "suppressWarning": ["DropTilesInNonDropRoom"]
   },
@@ -3669,7 +3668,7 @@
     "sideviewData": "18600E08E100D080609CA03FBAB1639FD3086D9EDF051023",
     "enemies": "050B560496",
     "connections": "FCFCFC74",
-    "tags": ["LongDeadEnd", "NotSGL"],
+    "tags": ["LongDeadEnd"],
     "isDropZone": true,
     "suppressWarning": ["DropTilesInNonDropRoom", "WalkthroughWall"]
   },
@@ -3683,7 +3682,7 @@
     "sideviewData": "18600E08E100D080609CA03FBAB1639FD3086D9EDF051023",
     "enemies": "050B560496",
     "connections": "B391FCFC",
-    "tags": ["WalkthroughWall", "NotSGL"],
+    "tags": ["WalkthroughWall"],
     "hasDrop": true,
     "requirements": ["GLOVE"]
   },
@@ -3728,7 +3727,7 @@
     "sideviewData": "1C608608D680F011507EF21F5D7F93929106F21E5A7FF51F5B74D586",
     "enemies": "0964CB2C4321831B84",
     "connections": "9FD5FF98",
-    "tags": ["NotSGL"],
+    "tags": [],
     "hasDrop": true
   },
   {

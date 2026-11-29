@@ -259,14 +259,22 @@
     "suppressWarning": ["DropTilesInNonDropRoom"]
   },
   {
+    "name": "winterSolstice 1 M3 DISABLE",
+    "overrides": "winterSolstice 1 M3",
+    "enabled": false,
+    "tags": ["SGL"]
+  },
+  {
     "name": "winterSolstice M30 (Indoors/No Curtains)",
+    "overrides": "winterSolstice M30",
     "author": "winterSolstice",
     "palaceNumber": null,
     "sideviewData": "2B600D08A824D1086032510F0CD20DAA23F15100E901E9D38893767274F513732DF11F81C289C276769076",
     "enemies": "053C9E3F9A",
     "connections": "00FF0000",
     "tags": ["SGL", "NoKeyTransform"],
-    "elevatorScreen": 1
+    "elevatorScreen": 1,
+    "suppressWarning": []
   },
   {
     "name": "Top-Bottom Segmented Item Room A1",
@@ -318,6 +326,8 @@
   },
   {
     "name": "rightOpenItemRooms M102 (Remix)",
+    "overrides": "rightOpenItemRooms M102",
+    "bitmask": "0F",
     "author": "Unknown / MiRai",
     "palaceNumber": null,
     "sideviewData": "39600E08D00FD210F01C317050284245310F00602261C622C14363F31C5126622261C6446455937097909BE2005E097021D20EF75000F1B071",
@@ -360,6 +370,7 @@
   },
   {
     "name": "maxRoomJam 1 (Remix)",
+    "overrides": "maxRoomJam 1",
     "author": "ScorpionMax / MiRai",
     "palaceNumber": null,
     "sideviewData": "27600E10D2099373F41F922CD308D709F4109173D70EF65000F1B071D7087027610F0C7737D80E",
@@ -370,6 +381,8 @@
   },
   {
     "name": "aaronRoomJam M9 (Remix)",
+    "overrides": "aaronRoomJam M9",
+    "bitmask": "0F",
     "author": "aaron2u2 / MiRai",
     "palaceNumber": null,
     "sideviewData": "23600E08D20094757273F41E72581920715FF31E640F0A19207158F1197A739075DA0E",
@@ -379,6 +392,8 @@
   },
   {
     "name": "Vanilla P5 M49 (Remix)",
+    "overrides": "Vanilla P5 M49",
+    "bitmask": "0F",
     "author": "palace5vanilla / MiRai",
     "palaceNumber": null,
     "sideviewData": "22600E08D200A423F41F823F5735F71F523780309233853F5435F31B8930A323D80E",
@@ -388,6 +403,8 @@
   },
   {
     "name": "benthicKing M2 (Remix)",
+    "overrides": "benthicKing M2",
+    "bitmask": "0F",
     "author": "benthicKing / MiRai",
     "palaceNumber": null,
     "sideviewData": "2E6000101022809DA03D37008773A02311C6839FA03F36006C7BF350300080F18773A07311C4839DA03D36001522",
@@ -398,6 +415,7 @@
   },
   {
     "name": "benthicKing M38 (Remix)",
+    "overrides": "benthicKing M38",
     "author": "benthicKing / MiRai",
     "palaceNumber": null,
     "sideviewData": "20600E1080F1B071D2089475D90DD5089375D90DA22BF55070F1D9089475DA0E",
@@ -408,6 +426,8 @@
   },
   {
     "name": "Vanilla P6 M38 (Remix)",
+    "overrides": "Vanilla P6 M38",
+    "bitmask": "0F",
     "author": "palace6vanilla / MiRai",
     "palaceNumber": null,
     "sideviewData": "1F600E10D208937F767A9A77DB0EA229F55000F1D708600F0B70277837D80F",
@@ -418,6 +438,8 @@
   },
   {
     "name": "easternShadow M9 (Remix)",
+    "overrides": "easternShadow M9",
+    "bitmask": "0F",
     "author": "easternShadow / MiRai",
     "palaceNumber": null,
     "sideviewData": "24600E08D200957572735271F21D50257625965DF21D7C25F2195425567170739075DB0E",
@@ -427,6 +449,7 @@
   },
   {
     "name": "4-Tile Wide Lava with Steel Bricks (Remix)",
+    "overrides": "4-Tile Wide Lava with Steel Bricks",
     "author": "ultimaweapon / MiRai",
     "palaceNumber": null,
     "sideviewData": "1C600E08D0037A4BDC00F013A141D303704BDC00F013A141D303704B",
@@ -437,6 +460,7 @@
   },
   {
     "name": "benthicKing M17 (Edit)",
+    "overrides": "benthicKing M17",
     "author": "benthicKing / MiRai",
     "palaceNumber": null,
     "sideviewData": "22600E08F75080F1E1008705D9084001A43394978433749B909B64335493D4060073",
@@ -448,6 +472,7 @@
   },
   {
     "name": "benthicKing M4 (Edit)",
+    "overrides": "benthicKing M4",
     "author": "benthicKing / MiRai",
     "palaceNumber": null,
     "sideviewData": "33600010809DA03D37008773A02312C6D180819FA03F3600A00F0DD700D60EF25000F1B073D4008373A07311C6839DA03D3600",
@@ -459,6 +484,8 @@
   },
   {
     "name": "benthicKing M15 (Clarification)",
+    "overrides": "benthicKing M15",
+    "bitmask": "0F",
     "author": "benthicKing / MiRai",
     "palaceNumber": null,
     "sideviewData": "1C600E08D208202070357A357A357A357A33D40ED308704C5609D70E",
@@ -614,6 +641,7 @@
   },
   {
     "name": "GP Forced Key or Jump Glove Block",
+    "overrides": "GP Forced Key Required",
     "author": "MiRai",
     "palaceNumber": 7,
     "sideviewData": "2C600E0886D2D20D7001D40B5001D4093001D708642A232470248205DA093602D10B5302D10D7302D10E81D2",
@@ -735,6 +763,7 @@
   },
   {
     "name": "eunosGpRooms M44 (Remix)",
+    "overrides": "eunosGpRooms M44",
     "author": "Eunos / MiRai",
     "palaceNumber": 7,
     "sideviewData": "36600E088621D2082030303080706270D107102BDB08509170939093F41D808DD20CD300109158249192F31B808B1791D20CD3023400",
@@ -744,6 +773,7 @@
   },
   {
     "name": "link7777RoomJam M42 (Remix)",
+    "overrides": "link7777RoomJam M42",
     "author": "link_7777 / MiRai",
     "palaceNumber": 7,
     "sideviewData": "5C600A0870939093D208F212622271909090F113632271909090F114742281209090F11484229190F1149422A120F112A32BD20EF35000060106D408F11F90318131413C70315131603A913971C175C15231713181319131F110D10F",
@@ -754,6 +784,7 @@
   },
   {
     "name": "gtmNewgpRooms M4 (Clarification)",
+    "overrides": "gtmNewgpRooms M4",
     "author": "gtm / MiRai",
     "palaceNumber": 7,
     "sideviewData": "2A600E08D50860D082D0519470969098AC318431A5318531A5318531A5312490D10EF15080068106D10F",
@@ -764,6 +795,7 @@
   },
   {
     "name": "MaybeBrokenElevatorRoom #1 (Remix)",
+    "overrides": "MaybeBrokenElevatorRoom #1",
     "author": "ultimaweapon / MiRai",
     "palaceNumber": 7,
     "sideviewData": "24600F08D20EF5500006B0900106B090D80010AF9994F51112AF909FE300F01110AF9294",
@@ -775,6 +807,7 @@
   },
   {
     "name": "MaybeBrokenElevatorRoom #2 (Remix)",
+    "overrides": "MaybeBrokenElevatorRoom #2",
     "author": "ultimaweapon / MiRai",
     "palaceNumber": 7,
     "sideviewData": "24600F08D20EF5500006B0900106B090D80010AF9994F51112AF909FE300F01110AF9294",
@@ -786,6 +819,7 @@
   },
   {
     "name": "Triforce of Courage M31 (Remix)",
+    "overrides": "triforceOfCourageGP M31",
     "author": "ultimaweapon / MiRai",
     "palaceNumber": 7,
     "sideviewData": "24600F08D20EF5500006B0900106B090D80010AF9994F51112AF909FE300F01110AF9294",
@@ -797,6 +831,7 @@
   },
   {
     "name": "Triforce of Courage M40 (Remix)",
+    "overrides": "triforceOfCourageGP M40",
     "author": "ultimaweapon / MiRai",
     "palaceNumber": 7,
     "sideviewData": "24600F08D20EF5500006B0900106B090D80010AF9994F51112AF909FE300F01110AF9294",
@@ -882,6 +917,7 @@
   },
   {
     "name": "gtmNewgpRooms M11 v1 (Remix)",
+    "overrides": "gtmNewgpRooms M11",
     "author": "gtm / MiRai",
     "palaceNumber": 7,
     "sideviewData": "30600008D0041097D880F01D7289D30931D431D4D280D503102FE2001622D380F01D7289D30931D431D4D280D5041098",
@@ -893,6 +929,7 @@
   },
   {
     "name": "gtmNewgpRooms M11 v2 (Remix)",
+    "overrides": "gtmNewgpRooms M11",
     "author": "gtm / MiRai",
     "palaceNumber": 7,
     "sideviewData": "30600008D0041097D880F01D7289D30931D431D4D280D503102FE2001622D380F01D7289D30931D431D4D280D5041098",
@@ -904,6 +941,10 @@
   },
   {
     "name": "Vanilla P7 M49 (Remix)",
+    "overrides": "Vanilla P7 M49",
+    "hasDrop": false,
+    "isUpDownReversed": false,
+    "bitmask": "0F",
     "author": "palace7vanilla / MiRai",
     "palaceNumber": 7,
     "sideviewData": "23608608D680F01F507E5F7FF11E5F7F60D3A02261C0900F1261D3F11F5D74F311D286",
@@ -913,6 +954,11 @@
   },
   {
     "name": "Vanilla GP L7 Dead-End Top (Fairy)",
+    "overrides": "L7 Top Side",
+    "suppressWarning": [],
+    "isDropZone": false,
+    "isUpDownReversed": false,
+    "bitmask": "0F",
     "author": "palace7vanilla / MiRai",
     "linkedRoomName": "Vanilla GP L7 Dead-End Bottom (Jar)",
     "palaceNumber": 7,
@@ -923,6 +969,11 @@
   },
   {
     "name": "Vanilla GP L7 Dead-End Bottom (Jar)",
+    "overrides": "L7 Bottom Side",
+    "requirements": [],
+    "hasDrop": false,
+    "isUpDownReversed": false,
+    "bitmask": "0F",
     "author": "palace7vanilla / MiRai",
     "linkedRoomName": "Vanilla GP L7 Dead-End Top (Fairy)",
     "enabled": false,
@@ -934,6 +985,9 @@
   },
   {
     "name": "Vanilla GP Reverse L7 Dead-End Top (Fairy)",
+    "overrides": "Reverse L7 Top Side",
+    "suppressWarning": [],
+    "isDropZone": false,
     "author": "flippedGP / MiRai",
     "linkedRoomName": "Vanilla GP Reverse L7 Dead-End Bottom (Jar)",
     "palaceNumber": 7,
@@ -944,6 +998,9 @@
   },
   {
     "name": "Vanilla GP Reverse L7 Dead-End Bottom (Jar)",
+    "overrides": "Reverse L7 Bottom Side",
+    "requirements": [],
+    "hasDrop": false,
     "author": "flippedGP / MiRai",
     "linkedRoomName": "Vanilla GP Reverse L7 Dead-End Top (Fairy)",
     "enabled": false,
@@ -952,5 +1009,184 @@
     "enemies": "090B56718508400496",
     "connections": "00FFFFFF",
     "tags": ["SGL"]
+  },
+  {
+    "name": "winterSolstice 1 M45 DISABLE",
+    "overrides": "winterSolstice 1 M45",
+    "enabled": false,
+    "tags": [
+      "SGL"
+    ]
+  },
+  {
+    "name": "winterSolstice M49 DISABLE",
+    "overrides": "winterSolstice M49",
+    "enabled": false,
+    "tags": [
+      "SGL"
+    ]
+  },
+  {
+    "name": "winterSolstice M27 DISABLE",
+    "overrides": "winterSolstice M27",
+    "enabled": false,
+    "tags": [
+      "SGL"
+    ]
+  },
+  {
+    "name": "link7777RoomJam M11 DISABLE",
+    "overrides": "link7777RoomJam M11",
+    "enabled": false,
+    "tags": [
+      "SGL"
+    ]
+  },
+  {
+    "name": "link7777RoomJam M18 DISABLE",
+    "overrides": "link7777RoomJam M18",
+    "enabled": false,
+    "tags": [
+      "SGL"
+    ]
+  },
+  {
+    "name": "gtmOldgpRooms M41 DISABLE",
+    "overrides": "gtmOldgpRooms M41",
+    "enabled": false,
+    "tags": [
+      "SGL"
+    ]
+  },
+  {
+    "name": "triforceOfCourage M39 DISABLE",
+    "overrides": "triforceOfCourage M39",
+    "enabled": false,
+    "tags": [
+      "SGL"
+    ]
+  },
+  {
+    "name": "triforceOfCourageGP M8 DISABLE",
+    "overrides": "triforceOfCourageGP M8",
+    "enabled": false,
+    "tags": [
+      "SGL"
+    ]
+  },
+  {
+    "name": "easternShadow M7 DISABLE",
+    "overrides": "easternShadow M7",
+    "enabled": false,
+    "tags": [
+      "SGL"
+    ]
+  },
+  {
+    "name": "eunosGpRooms M6 DISABLE",
+    "overrides": "eunosGpRooms M6",
+    "enabled": false,
+    "tags": [
+      "SGL"
+    ]
+  },
+  {
+    "name": "flippedGp M11 DISABLE",
+    "overrides": "flippedGp M11",
+    "enabled": false,
+    "tags": [
+      "SGL"
+    ]
+  },
+  {
+    "name": "flippedGp M18 DISABLE",
+    "overrides": "flippedGp M18",
+    "enabled": false,
+    "tags": [
+      "SGL"
+    ]
+  },
+  {
+    "name": "flippedGp M41 segmented room right side DISABLE",
+    "overrides": "flippedGp M41 segmented room right side",
+    "enabled": false,
+    "tags": [
+      "SGL"
+    ]
+  },
+  {
+    "name": "flippedGp M41 segmented room left side DISABLE",
+    "overrides": "flippedGp M41 segmented room left side",
+    "enabled": false,
+    "tags": [
+      "SGL"
+    ]
+  },
+  {
+    "name": "Reverse EON drop? DISABLE",
+    "overrides": "Reverse EON drop?",
+    "enabled": false,
+    "tags": [
+      "SGL"
+    ]
+  },
+  {
+    "name": "Vanilla P5 M45 DISABLE",
+    "overrides": "Vanilla P5 M45",
+    "palaceNumber": null,
+    "enabled": false,
+    "tags": [
+      "SGL"
+    ]
+  },
+  {
+    "name": "Vanilla P6 M37 DISABLE",
+    "overrides": "Vanilla P6 M37",
+    "palaceNumber": null,
+    "enabled": false,
+    "tags": [
+      "SGL"
+    ]
+  },
+  {
+    "name": "Vanilla P6 M49 DISABLE",
+    "overrides": "Vanilla P6 M49",
+    "palaceNumber": null,
+    "enabled": false,
+    "tags": [
+      "SGL"
+    ]
+  },
+  {
+    "name": "Vanilla P7 M11 DISABLE",
+    "overrides": "Vanilla P7 M11",
+    "enabled": false,
+    "tags": [
+      "SGL"
+    ]
+  },
+  {
+    "name": "Vanilla P7 M18 DISABLE",
+    "overrides": "Vanilla P7 M18",
+    "enabled": false,
+    "tags": [
+      "SGL"
+    ]
+  },
+  {
+    "name": "GP segmented drop/1up room left side DISABLE",
+    "overrides": "GP segmented drop/1up room left side",
+    "enabled": false,
+    "tags": [
+      "SGL"
+    ]
+  },
+  {
+    "name": "GP segmented drop/1up room right side DISABLE",
+    "overrides": "GP segmented drop/1up room right side",
+    "enabled": false,
+    "tags": [
+      "SGL"
+    ]
   }
 ]

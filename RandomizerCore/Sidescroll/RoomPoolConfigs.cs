@@ -35,7 +35,6 @@ public static class RoomPoolConfigs
         Description = "Room pool for SGL 2026",
         GroupsInclude = ["VANILLA", "V4_0"],
         TagsInclude = ["SGL"],
-        TagsExclude = ["NotSGL"],
         Rooms =
         [
             // Remove doors too close to the entrance.
