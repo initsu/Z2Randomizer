@@ -28,6 +28,7 @@ public static class CustomRoomLoader
         string folder, Func<Task<IEnumerable<string>>> listFiles, Func<string, Task<string>> readFile,
         CancellationToken cancellationToken = default, VanillaRoomData? vanillaRoomData = null)
     {
+        var files = new List<RoomFileInput>();
         var inputs = new List<RoomValidationInput>();
         var diagnostics = new List<RoomDiagnostic>();
         string[] filenames;
@@ -46,7 +47,7 @@ public static class CustomRoomLoader
             cancellationToken.ThrowIfCancellationRequested();
             try
             {
-                RoomFileReader.Read(filename, await readFile(filename), inputs, diagnostics, vanillaRoomData, defaultGroup: RoomGroup.CUSTOM);
+                files.Add(new(filename, await readFile(filename), vanillaRoomData, RoomGroup.CUSTOM));
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
@@ -55,7 +56,28 @@ public static class CustomRoomLoader
         }
         cancellationToken.ThrowIfCancellationRequested();
 
-        var originalDiagnostics = RoomValidator.Validate(inputs, bundledRooms.RoomsInInputOrder);
+        if (bundledRooms.UnresolvedBundledFile is { } bundledFile)
+        {
+            var reloadedBundledInputs = new List<RoomValidationInput>();
+            RoomFileReader.Read(files.Prepend(bundledFile), inputs, diagnostics, bundledRooms: reloadedBundledInputs);
+            // Recheck names because an override may have been skipped when the bundled file was loaded on its own.
+            foreach (var duplicate in reloadedBundledInputs.GroupBy(input => input.Room.Name, StringComparer.Ordinal)
+                .Where(group => group.Skip(1).Any()))
+            {
+                diagnostics.Add(new("DuplicateRoomName", RoomDiagnosticSeverity.Error, bundledFile.Filename,
+                    null, duplicate.Key, false, "Room name is used more than once."));
+            }
+            if (diagnostics.Any(diagnostic => diagnostic.Severity == RoomDiagnosticSeverity.Error))
+            {
+                return new(null, diagnostics.AsReadOnly());
+            }
+            bundledRooms = new PalaceRooms(reloadedBundledInputs.Select(input => input.Room));
+        }
+        else
+        {
+            RoomFileReader.Read(files, inputs, diagnostics, bundledRooms.RoomsInInputOrder);
+        }
+        var originalDiagnostics = RoomValidator.Validate(inputs, bundledRooms.RoomsInInputOrder, checkReplacements: false);
         var invalidNames = originalDiagnostics.Where(d => d.Severity == RoomDiagnosticSeverity.Error)
             .Select(d => d.RoomName).ToHashSet(StringComparer.Ordinal);
         var external = inputs.OrderBy(input => input.Room.Name, StringComparer.Ordinal).ToArray();
@@ -87,7 +109,8 @@ public static class CustomRoomLoader
         diagnostics.AddRange(originalDiagnostics.Where(d => d.Severity == RoomDiagnosticSeverity.Error || d.RoomName == null || !effectiveNames.Contains(d.RoomName)));
         var originalSuggestions = originalDiagnostics.Where(d => d.SuggestedField != null)
             .Select(d => (d.Source, d.RoomIndex, d.RoomName, d.Id, d.SuggestedField)).ToHashSet();
-        diagnostics.AddRange(RoomValidator.Validate(effectiveInputs, unambiguous.Values.Where(room => !effectiveNames.Contains(room.Name)))
+        diagnostics.AddRange(RoomValidator.Validate(effectiveInputs,
+                unambiguous.Values.Where(room => !effectiveNames.Contains(room.Name)), checkReplacements: false)
             .Where(d => d.Severity == RoomDiagnosticSeverity.Error || d.RoomName == null || !bundledCompanions.Contains(d.RoomName))
             .Select(d =>
             {
@@ -101,6 +124,11 @@ public static class CustomRoomLoader
                     ? d.SuggestedField : null;
                 return d with { Source = source.Source, RoomIndex = source.RoomIndex, SuggestedField = suggestion };
             }));
+        // Pool overrides change eligibility, while replacement references resolve against all loaded names.
+        var definitionsByName = definitions.ToLookup(room => room.Name, StringComparer.Ordinal);
+        var bundledInputs = bundledRooms.RoomsInInputOrder.Select(room => new RoomValidationInput(room, "PalaceRooms.json"));
+        diagnostics.AddRange(RoomValidator.ValidateOverrideReferences(bundledInputs.Concat(external),
+            name => definitionsByName[name].FirstOrDefault()));
         AddSuppressionLines(diagnostics, external);
 
         PalaceRooms? result = diagnostics.Any(d => d.Severity == RoomDiagnosticSeverity.Error)

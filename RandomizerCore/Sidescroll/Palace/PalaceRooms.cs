@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
+using NLog;
 
 namespace Z2Randomizer.RandomizerCore.Sidescroll.Palace;
 
@@ -17,11 +18,24 @@ namespace Z2Randomizer.RandomizerCore.Sidescroll.Palace;
 /// </remarks>
 public partial class PalaceRooms
 {
+    private static readonly Logger logger = LogManager.GetCurrentClassLogger();
     private readonly Dictionary<RoomGroup, List<Room>> roomsByGroup = new();
     public IReadOnlyList<Room> RoomsByGroup(RoomGroup group) => roomsByGroup.GetValueOrDefault(group, []);
     private readonly Dictionary<string, List<Room>> roomsByTag = new();
     public IReadOnlyList<Room> RoomsByTag(string tag) => roomsByTag.GetValueOrDefault(tag, []);
     private readonly Dictionary<string, Room> roomsByName = new();
+
+    /// <summary>Definitions available to the pool's group and tag selectors.</summary>
+    /// <remarks>
+    /// Pool construction removes the bases of selected overrides before filtering out disabled rooms.
+    /// </remarks>
+    private IEnumerable<Room> PoolEntries => RoomsInInputOrder.Where(room => room.Enabled || room.Overrides != null);
+
+    internal IEnumerable<Room> PoolEntriesByGroup(RoomGroup group) =>
+        PoolEntries.Where(room => room.Group == group);
+
+    internal IEnumerable<Room> PoolEntriesByTag(string tag) =>
+        PoolEntries.Where(room => room.HasTag(tag));
 
     /// <summary>
     /// All definitions in input order, including disabled rooms. This sequence
@@ -44,12 +58,28 @@ public partial class PalaceRooms
 
     public static readonly string roomsMD5 = "JCa3OsnJhIe/fZ5yrx/+mA==";
 
+    internal RoomFileInput? UnresolvedBundledFile { get; }
+    private readonly IReadOnlyList<RoomDiagnostic> bundledReadWarnings = [];
+
+    private sealed record BundledDefinitions(RoomFileInput File, Room[] Rooms, List<RoomDiagnostic> Diagnostics);
+
     public PalaceRooms(string palaceJson, bool doValidation, VanillaRoomData? vanillaRoomData = null)
         : this(ReadDefinitions(doValidation ? "CustomRooms.json" : "PalaceRooms.json", palaceJson, doValidation, vanillaRoomData))
     {
     }
 
-    private static IEnumerable<Room> ReadDefinitions(string filename, string json, bool validateChecksum, VanillaRoomData? vanillaRoomData)
+    private PalaceRooms(BundledDefinitions definitions) : this(definitions.Rooms)
+    {
+        bundledReadWarnings = definitions.Diagnostics;
+        // Loose room files may supply a target absent from the bundled catalogue.
+        if (bundledReadWarnings.Count != 0 || definitions.Rooms.Any(room =>
+            room.Overrides is { } name && GetRoomByName(name) == null))
+        {
+            UnresolvedBundledFile = definitions.File;
+        }
+    }
+
+    private static BundledDefinitions ReadDefinitions(string filename, string json, bool validateChecksum, VanillaRoomData? vanillaRoomData)
     {
         if (validateChecksum)
         {
@@ -62,12 +92,19 @@ public partial class PalaceRooms
 
         var inputs = new List<RoomValidationInput>();
         var diagnostics = new List<RoomDiagnostic>();
-        RoomFileReader.Read(filename, json, inputs, diagnostics, vanillaRoomData);
-        if (diagnostics.Count != 0)
+        var file = new RoomFileInput(filename, json, vanillaRoomData, IsBundled: true);
+        RoomFileReader.Read([file], inputs, diagnostics);
+        if (diagnostics.Any(diagnostic => diagnostic.Severity == RoomDiagnosticSeverity.Error))
         {
             throw new UserFacingException("Invalid room file", string.Join(Environment.NewLine, diagnostics));
         }
-        return inputs.Select(input => input.Room);
+        // The checksum pins the legacy CustomRooms.json, which contains duplicate names.
+        if (!validateChecksum && inputs.GroupBy(input => input.Room.Name, StringComparer.Ordinal)
+            .FirstOrDefault(group => group.Skip(1).Any()) is { } duplicate)
+        {
+            throw new UserFacingException("Invalid room file", $"Room name \"{duplicate.Key}\" is used more than once.");
+        }
+        return new(file, inputs.Select(input => input.Room).ToArray(), diagnostics);
     }
 
     public PalaceRooms(IEnumerable<Room> rooms) : this(null, rooms) { }
@@ -102,6 +139,24 @@ public partial class PalaceRooms
         }
 
         Hash = DeterministicHash.Combine(DeterministicHash.Seed, RoomsInInputOrder).ToString("X8").ToLower();
+    }
+
+    internal void ValidateBundledOverrides()
+    {
+        // CustomRoomLoader already reports diagnostics against the merged catalogue.
+        if (bundledRooms != null) { return; }
+
+        foreach (var warning in bundledReadWarnings) { logger.Warn(warning.ToString()); }
+
+        var inputs = RoomsInInputOrder.Select(room => new RoomValidationInput(room, "PalaceRooms.json"));
+        foreach (var diagnostic in RoomValidator.ValidateOverrideReferences(inputs, GetRoomByName))
+        {
+            if (diagnostic.Severity == RoomDiagnosticSeverity.Error)
+            {
+                throw new UserFacingException("Invalid room file", diagnostic.ToString());
+            }
+            logger.Warn(diagnostic.ToString());
+        }
     }
 
     internal PalaceRooms CopyForRoomPool(int palaceNumber)
@@ -187,8 +242,7 @@ public partial class PalaceRooms
         var roomgroup = roomsByGroup[RoomGroup.VANILLA];
 
         return roomgroup.Where(
-            i => //i.Group == RoomGroup.VANILLA &&
-                 i.VanillaPalaceGroup == palaceGroup
+            i => i.VanillaPalaceGroup == palaceGroup
                  && i.Map >= mapMin
                  && i.Map <= mapMax
                  && i is { IsEntrance: false, IsBossRoom: false, HasItem: false, IsThunderBirdRoom: false }

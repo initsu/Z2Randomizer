@@ -111,6 +111,179 @@ public class CustomRoomLoaderTests
     }
 
     [TestMethod]
+    public async Task DisabledOverrideRemovesTargetWheneverItIsSelected()
+    {
+        const string target = "winterSolstice 1 M3";
+        const string exclusion = "External M3 exclusion";
+        var spec = RoomPoolSpecDeserializer.FromString("""
+            groups_include: [VANILLA, V4_0, CUSTOM]
+            """);
+        var result = await Load(Bundled(), spec, new()
+        {
+            ["exclusion.yaml"] = """
+                name: External M3 exclusion
+                overrides: winterSolstice 1 M3
+                enabled: false
+                """,
+        });
+        var catalogue = result.RequireRooms();
+        var room = catalogue.GetRoomByName(exclusion)!;
+        Assert.IsFalse(room.Enabled);
+        CollectionAssert.AreEqual(catalogue.GetRoomByName(target)!.SideView, room.SideView);
+        Assert.AreEqual(room.GetDeterministicHash(), new Room(room.Serialize()).GetDeterministicHash());
+        Assert.IsFalse(result.Diagnostics.Any(d => d.RoomName == exclusion));
+
+        var props = new RandomizerProperties
+        {
+            PalaceStyles = Enumerable.Repeat(PalaceStyle.RECONSTRUCTED, 7).ToArray(),
+            BlockersAnywhere = true,
+            ReplaceFireWithDash = true,
+            RemoveItems = [],
+            KeyLogic = KeyLogicOption.FAIRY_OR_MAGICKEY,
+            MarioMode = false,
+        };
+        bool PoolContains(string name) => new RoomPool(catalogue, 1, props, spec)
+            .NormalRooms.Any(room => room.Name == name);
+
+        Assert.IsFalse(PoolContains(target));
+        Assert.IsFalse(PoolContains(exclusion));
+
+        spec.GroupsInclude = ["VANILLA", "V4_0"];
+        Assert.IsTrue(PoolContains(target));
+        spec.Rooms = [new RoomOverride { Name = exclusion }];
+        Assert.IsFalse(PoolContains(target));
+        Assert.IsTrue(PoolContains(exclusion));
+
+        spec.Rooms[0].Enabled = false;
+        Assert.IsFalse(PoolContains(target));
+        Assert.IsFalse(PoolContains(exclusion));
+
+        spec.RoomsExclude = [exclusion];
+        Assert.IsTrue(PoolContains(target));
+        Assert.IsTrue(catalogue.GetRoomByName(target)!.Enabled);
+    }
+
+    [TestMethod]
+    public async Task EnemyOnlyOverrideInheritsTheBundledRoomAndReplacesItInThePool()
+    {
+        const string target = "winterSolstice M30";
+        const string variant = "M30 with different enemies";
+        var bundled = Bundled();
+        var spec = new RoomPoolSpec { GroupsInclude = ["VANILLA", "V4_0"] };
+        var result = await Load(bundled, spec, new()
+        {
+            ["enemy-change.yaml"] = """
+                name: M30 with different enemies
+                overrides: winterSolstice M30
+                enemies: "01"
+                """,
+        });
+        var catalogue = result.RequireRooms();
+        var original = catalogue.GetRoomByName(target)!;
+        var replacement = catalogue.GetRoomByName(variant)!;
+        Assert.AreEqual(RoomGroup.CUSTOM, replacement.Group);
+        Assert.AreEqual(original.Author, replacement.Author);
+        CollectionAssert.AreEqual(original.SuppressWarning, replacement.SuppressWarning);
+        CollectionAssert.AreEqual(original.SideView, replacement.SideView);
+        CollectionAssert.AreEqual(original.Connections, replacement.Connections);
+        CollectionAssert.AreEqual(new byte[] { 1 }, replacement.Enemies);
+        Assert.IsTrue(original.Enemies.Length > 1);
+
+        var props = new RandomizerProperties
+        {
+            PalaceStyles = Enumerable.Repeat(PalaceStyle.RECONSTRUCTED, 7).ToArray(),
+            BlockersAnywhere = true,
+            ReplaceFireWithDash = true,
+            RemoveItems = [],
+            KeyLogic = KeyLogicOption.FAIRY_OR_MAGICKEY,
+            MarioMode = false,
+        };
+        var roomNames = new RoomPool(catalogue, 1, props, spec).NormalRooms.Select(room => room.Name).ToArray();
+        CollectionAssert.Contains(roomNames, target);
+        CollectionAssert.DoesNotContain(roomNames, variant);
+
+        spec.GroupsInclude = ["VANILLA", "V4_0", "CUSTOM"];
+        roomNames = new RoomPool(catalogue, 1, props, spec).NormalRooms.Select(room => room.Name).ToArray();
+        CollectionAssert.Contains(roomNames, variant);
+        CollectionAssert.DoesNotContain(roomNames, target);
+    }
+
+    [TestMethod]
+    public async Task BundledOverrideCanInheritFromAnExternalRoom()
+    {
+        var bundled = new PalaceRooms("""
+            {"name":"Bundled variant","overrides":"External base","enemies":"01"}
+            """, false);
+        var original = JsonNode.Parse(Fixture("regular.json"))!.AsObject();
+        original["name"] = "External base";
+        original.Remove("group");
+
+        var result = await Load(bundled, new RoomPoolSpec(), new() { ["base.json"] = original.ToJsonString() });
+        var catalogue = result.RequireRooms();
+        var variant = catalogue.GetRoomByName("Bundled variant")!;
+        Assert.IsFalse(result.Diagnostics.Any(d => d.Id == "MissingOverrideTarget"));
+        Assert.AreEqual(RoomGroup.NONE, variant.Group);
+        CollectionAssert.AreEqual(catalogue.GetRoomByName("External base")!.SideView, variant.SideView);
+        CollectionAssert.AreEqual(new byte[] { 1 }, variant.Enemies);
+    }
+
+    [TestMethod]
+    public async Task OverrideReferencesAreCheckedAcrossTheBundledAndExternalRooms()
+    {
+        var original = JsonNode.Parse(Fixture("regular.json"))!.AsObject();
+        original["name"] = "Bundled target";
+        original["enabled"] = false;
+        var bundled = new PalaceRooms(original.ToJsonString(), false);
+        var replacement = Fixture("regular.yaml")
+            .Replace("aaron jam 4_4 P1_M1", "Replacement", StringComparison.Ordinal);
+
+        var result = await Load(bundled, new RoomPoolSpec(), new()
+        {
+            ["replacement.yaml"] = replacement + "\noverrides: Bundled target",
+        });
+        var room = result.RequireRooms().GetRoomByName("Replacement")!;
+        Assert.AreEqual("Bundled target", room.Overrides);
+        Assert.IsFalse(result.Diagnostics.Any(d => d.Id == "MissingOverrideTarget"));
+        Assert.AreEqual(room.Overrides, new Room(room.Serialize()).Overrides);
+        Assert.AreEqual(room.GetDeterministicHash(), new Room(room.Serialize()).GetDeterministicHash());
+        Assert.AreNotEqual(room.GetDeterministicHash(), new Room(room) { Overrides = null }.GetDeterministicHash());
+
+        var missing = await Load(bundled, new RoomPoolSpec(), new()
+        {
+            ["replacement.yaml"] = replacement + "\noverrides: bundled target",
+        });
+        Assert.IsNotNull(missing.Rooms);
+        var warning = missing.Diagnostics.Single(d => d.Id == "MissingOverrideTarget");
+        Assert.AreEqual(RoomDiagnosticSeverity.Warning, warning.Severity);
+        Assert.AreEqual("replacement.yaml", warning.Source);
+        Assert.AreEqual("Replacement", warning.RoomName);
+    }
+
+    [TestMethod]
+    [DataRow("Replacement")]
+    [DataRow("Bundled target")]
+    public async Task OverrideCyclesBlockLoading(string replacementTarget)
+    {
+        var original = JsonNode.Parse(Fixture("regular.json"))!.AsObject();
+        original["name"] = "Bundled target";
+        original["overrides"] = "Replacement";
+        var replacement = new Room(Fixture("regular.json"))
+        {
+            Name = "Replacement",
+            Overrides = replacementTarget,
+            Enabled = false,
+        };
+
+        var result = await Load(new PalaceRooms(original.ToJsonString(), false), new RoomPoolSpec(), new()
+        {
+            ["replacement.json"] = replacement.Serialize(),
+        });
+        Assert.IsNull(result.Rooms);
+        Assert.IsTrue(result.Diagnostics.Any(d => d.Id == "CyclicRoomOverride" &&
+            d.Severity == RoomDiagnosticSeverity.Error && d.RoomName == replacement.Name));
+    }
+
+    [TestMethod]
     public async Task AggregatesInputAndOverrideErrorsBeforePublishingCatalogue()
     {
         var bundled = Bundled();

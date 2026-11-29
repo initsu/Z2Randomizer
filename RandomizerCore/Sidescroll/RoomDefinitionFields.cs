@@ -6,6 +6,20 @@ using Z2Randomizer.RandomizerCore.Sidescroll.Palace;
 
 namespace Z2Randomizer.RandomizerCore.Sidescroll;
 
+/// <summary>
+/// Shared room-file rules for runtime loading and bundled-room aggregation.
+/// </summary>
+/// <remarks>
+/// Centralizes defaults, field lookup, required-field checks, and conversion of
+/// supported YAML forms and override aliases to the JSON names consumed by Room.
+/// The aggregation tool compiles this source directly, allowing it to apply the
+/// same rules while preserving authored definitions and vanilla ROM references.
+///
+/// These methods inspect raw fields before Room deserialization derives exits.
+/// Field presence is preserved so inheritance can distinguish an omitted value
+/// from an explicitly supplied default. RoomFileReader resolves inheritance and
+/// ROM references, and RoomValidator checks the resulting room data.
+/// </remarks>
 internal static class RoomDefinitionFields
 {
     internal const byte DefaultItemBits = 0xF;
@@ -17,6 +31,11 @@ internal static class RoomDefinitionFields
 
     // These are the values the Room loader restores when a bundled field is absent.
     // Vanilla item bits can come from the ROM.
+    /// <summary>Checks whether omitting a field would restore its normal Room default.</summary>
+    /// <remarks>
+    /// Aggregation uses this to omit redundant fields. Override definitions retain
+    /// explicit defaults so inherited values can be replaced.
+    /// </remarks>
     internal static bool IsDefaultValue(string field, JsonElement value, bool vanilla) =>
         field.ToLowerInvariant() switch
         {
@@ -33,7 +52,7 @@ internal static class RoomDefinitionFields
                 value.TryGetInt32(out int screen) && screen == DefaultElevatorScreen,
             "hasboss" or "hasdrop" or "hasdroppableelevator" or "hasitem" or "isbossroom" or "isdropzone" or
                 "isentrance" or "isstub" or "isthunderbirdroom" or "isupdownreversed" => value.ValueKind == JsonValueKind.False,
-            "linkedroomname" or "mirrorsideviewdata" or "map" =>
+            "linkedroomname" or "overrides" or "mirrorsideviewdata" or "map" =>
                 value.ValueKind == JsonValueKind.Null,
             "requirements" or "mariorequirements" or "suppresswarning" or "tags" =>
                 value.ValueKind == JsonValueKind.Array && value.GetArrayLength() == 0,
@@ -43,6 +62,8 @@ internal static class RoomDefinitionFields
             _ => false,
         };
 
+    /// <summary>Indexes an object's fields case-insensitively and rejects duplicate names.</summary>
+    /// <remarks>The returned elements share the input element's document lifetime.</remarks>
     internal static Dictionary<string, JsonElement> Read(JsonElement definition)
     {
         if (definition.ValueKind != JsonValueKind.Object) { throw new FormatException("Expected a room object."); }
@@ -54,6 +75,7 @@ internal static class RoomDefinitionFields
         return fields;
     }
 
+    /// <summary>Reads the group, using the caller's default only when the field is omitted.</summary>
     internal static bool IsVanilla(Dictionary<string, JsonElement> fields, RoomGroup? defaultGroup = null)
     {
         var group = fields.GetValueOrDefault("group");
@@ -66,6 +88,10 @@ internal static class RoomDefinitionFields
         };
     }
 
+    /// <summary>
+    /// Validates the source palace for vanilla rooms or the palace restriction for other rooms.
+    /// An explicit null allows a non-vanilla room to be shared across regular palaces.
+    /// </summary>
     internal static int? ReadPalaceNumber(Dictionary<string, JsonElement> fields, bool vanilla)
     {
         var value = fields.GetValueOrDefault("palaceNumber");
@@ -79,6 +105,16 @@ internal static class RoomDefinitionFields
             : "Room needs a palaceNumber field. Use null for a shared regular-palace room or a number from 1–7.");
     }
 
+    /// <summary>Returns the target name when overrides contains a string.</summary>
+    internal static string? OverrideTarget(Dictionary<string, JsonElement> fields) =>
+        fields.GetValueOrDefault("overrides") is { ValueKind: JsonValueKind.String } target ? target.GetString() : null;
+
+    /// <summary>Checks the required name, author, sideview data, and enemy fields.</summary>
+    /// <remarks>
+    /// Vanilla definitions may leave their byte data for ROM lookup. Callers check
+    /// palaceNumber and connections separately and resolve inherited fields before
+    /// applying this check to an override.
+    /// </remarks>
     internal static void CheckRequired(Dictionary<string, JsonElement> fields, bool vanilla)
     {
         if (fields.GetValueOrDefault("name") is not { ValueKind: JsonValueKind.String } name ||
@@ -105,13 +141,22 @@ internal static class RoomDefinitionFields
         }
     }
 
-    internal static JsonObject? NormalizeYaml(JsonElement definition, Dictionary<string, JsonElement> fields, out bool usesConnectionMask)
+    /// <summary>
+    /// Converts YAML connection masks, itembits, and the override sideview alias
+    /// to connections, bitmask, and sideviewData.
+    /// </summary>
+    /// <returns>An editable copy when conversion is needed, or null to reuse the input.</returns>
+    /// <remarks>
+    /// Preserves the input and omitted fields. The connection-mask flag lets the
+    /// caller reject mask syntax for vanilla rooms, which use destination bytes.
+    /// </remarks>
+    internal static JsonObject? Normalize(JsonElement definition, Dictionary<string, JsonElement> fields, bool fromYaml, out bool usesConnectionMask)
     {
         JsonObject? normalized = null;
         JsonObject Normalize() => normalized ??= ParseObject(definition);
         var connections = fields.GetValueOrDefault("connections");
-        usesConnectionMask = connections.ValueKind == JsonValueKind.Number ||
-            (connections.ValueKind == JsonValueKind.String && connections.GetString()!.StartsWith("0b", StringComparison.Ordinal));
+        usesConnectionMask = fromYaml && (connections.ValueKind == JsonValueKind.Number ||
+            (connections.ValueKind == JsonValueKind.String && connections.GetString()!.StartsWith("0b", StringComparison.Ordinal)));
         if (usesConnectionMask)
         {
             byte mask = ReadFourBits(connections, "connections");
@@ -122,7 +167,15 @@ internal static class RoomDefinitionFields
             }
             Normalize()["connections"] = Convert.ToHexString(exits);
         }
-        if (fields.TryGetValue("itembits", out var itemBits))
+        bool hasOverride = OverrideTarget(fields) != null;
+        if (hasOverride && fields.ContainsKey("sideview"))
+        {
+            if (fields.ContainsKey("sideviewData")) { throw new FormatException("Specify sideview or sideviewData once per room."); }
+            var room = Normalize();
+            room["sideviewData"] = room["sideview"]?.DeepClone();
+            room.Remove("sideview");
+        }
+        if ((fromYaml || hasOverride) && fields.TryGetValue("itembits", out var itemBits))
         {
             if (fields.ContainsKey("bitmask")) { throw new FormatException("Specify itembits or bitmask once per room."); }
             Normalize().Remove("itembits");
@@ -131,6 +184,7 @@ internal static class RoomDefinitionFields
         return normalized;
     }
 
+    /// <summary>Creates an editable copy with case-insensitive field lookup.</summary>
     internal static JsonObject ParseObject(JsonElement definition) =>
         JsonNode.Parse(definition.GetRawText(), new JsonNodeOptions { PropertyNameCaseInsensitive = true })!.AsObject();
 

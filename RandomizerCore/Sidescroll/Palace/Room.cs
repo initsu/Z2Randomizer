@@ -5,111 +5,61 @@ using System.Linq;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using js65;
 using NLog;
-using Z2Randomizer.RandomizerCore;
+using js65;
 using Z2Randomizer.RandomizerCore.Enemy;
 
 namespace Z2Randomizer.RandomizerCore.Sidescroll.Palace;
-
-public record struct Coord(int X, int Y) : IComparable<Coord>
-{
-    public Coord((int, int) coords) : this(coords.Item1, coords.Item2) { }
-    public static Coord Uninitialized = new(0, 0);
-    //I want a separate constant for this in case implementation changes the value of Unitialized, but origin should always be 0,0
-    public static Coord Origin = new(0, 0);
-
-    public int CompareTo(Coord other)
-    {
-        int yComparison = Y.CompareTo(other.Y);
-        if (yComparison != 0)
-        {
-            return yComparison;
-        }
-        return X.CompareTo(other.X);
-    }
-
-    public IntVector2 ToIntVector2()
-    {
-        return new IntVector2(X, Y);
-    }
-}
-
-[JsonSourceGenerationOptions(
-    UseStringEnumConverter = true,
-    WriteIndented = false,
-    PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
-    PropertyNameCaseInsensitive = true,
-    Converters = [typeof(RequirementsJsonConverter)]
-)]
-[JsonSerializable(typeof(List<Room>))]
-[JsonSerializable(typeof(Room))]
-[JsonSerializable(typeof(Requirements))]
-[JsonSerializable(typeof(ComplexRequirement))]
-[JsonSerializable(typeof(RequirementRoute))]
-[JsonSerializable(typeof(Coord))]
-public partial class RoomSerializationContext : JsonSerializerContext { }
 
 [DebuggerDisplay("{" + nameof(GetDebuggerDisplay) + "(),nq}")]
 public class Room : IJsonOnDeserialized, IDeterministicHash
 {
     private static readonly Logger logger = LogManager.GetCurrentClassLogger();
 
-    public Coord coords;
+    private const int CONFLICT = -100;
 
-    public const int Group1ItemPresenceBitsStartAddress = 0x17ba5;
-    public const int Group2ItemPresenceBitsStartAddress = 0x17bc5;
-    public const int Group3ItemPresenceBitsStartAddress = 0x17be5;
+    public string Name { get; set; }
+    public string Author { get; set; }
+    public string? LinkedRoomName { get; set; }
+    /// <summary>The exact name of a room excluded when this room is selected for a pool.</summary>
+    public string? Overrides { get; set; }
+    public string DuplicateGroup { get; set; } = RoomDefinitionFields.DefaultDuplicateGroup;
+    public bool Enabled { get; set; } = RoomDefinitionFields.DefaultEnabled;
 
-    [JsonPropertyName("bitmask")]
-    [JsonConverter(typeof(HexStringConverter))]
-    public byte[] ItemPresenceBits { get; set; } = [RoomDefinitionFields.DefaultItemBits];
-
+    [JsonIgnore] public int? PalaceNumber { get; set; }
+    // The vanilla source palace stays fixed when a shared room is placed elsewhere.
+    private int? vanillaSourcePalaceNumber;
+    [JsonPropertyName("palaceNumber")]
+    public int? VanillaSourcePalaceNumber
+    {
+        get => vanillaSourcePalaceNumber ?? PalaceNumber;
+        set
+        {
+            vanillaSourcePalaceNumber = value;
+            PalaceNumber = value;
+        }
+    }
     // Keep the source ROM index even when the generator assigns the room a new map.
     private byte? vanillaMap;
     [JsonPropertyName("map")]
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public byte? VanillaMap
     {
         get => Group == RoomGroup.VANILLA ? vanillaMap : null;
         set => vanillaMap = value;
     }
-
-    [JsonIgnore]
-    public byte Map { get; set; }
-
-    // The vanilla source palace stays fixed when a shared room is placed elsewhere.
-    private int? vanillaSourcePalaceNumber;
-
-    [JsonIgnore]
     internal PalaceGrouping? VanillaPalaceGroup => Util.AsPalaceGrouping(vanillaSourcePalaceNumber);
 
-    [JsonIgnore]
-    public PalaceGrouping? PalaceGroup => Util.AsPalaceGrouping(PalaceNumber);
-    [JsonIgnore]
-    public bool IsRoot { get; set; }
+    public RoomGroup Group { get; set; } = RoomDefinitionFields.DefaultGroup;
+    public List<string> Tags { get; set; } = [];
+    [JsonIgnore] public bool IsStub { get; set; }
 
-    [JsonIgnore]
-    public Room? LinkedRoom { get; set; }
-    [JsonIgnore]
-    public Room? Left { get; set; }
-    [JsonIgnore]
-    public Room? Right { get; set; }
-    [JsonIgnore]
-    public Room? Up { get; set; }
-    [JsonIgnore]
-    public Room? Down { get; set; }
-    [JsonIgnore]
-    public bool IsReachable { get; set; }
-    // Output ROM address assigned after the room has its final palace and map.
-    [JsonIgnore]
-    public int ConnectionStartAddress { get; private set; }
-    [JsonIgnore]
-    public Collectable? Collectable { get; set; }
+    [JsonPropertyName("sideviewData"), JsonConverter(typeof(HexStringConverter))]
+    public byte[] SideView { get; set; }
+    [JsonPropertyName("mirrorSideviewData"), JsonConverter(typeof(HexStringConverter))]
+    public byte[]? MirrorSideView { get; set; }
 
-    [JsonIgnore]
-    public bool IsDeadEnd => (HasLeftExit ? 1 : 0) + (HasRightExit ? 1 : 0) + (HasUpExit ? 1 : 0) + (HasDownExit ? 1 : 0) == 1;
-    //public bool IsPlaced { get; set; }
+    [JsonConverter(typeof(HexStringConverter))]
+    public byte[] Enemies { get; set; }
 
     //This still exists just to facilitate serialization because I didn't want to mess with it.
     //It's also used for the vanilla rooms to build the vanilla room tree, which should probably just be
@@ -117,72 +67,58 @@ public class Room : IJsonOnDeserialized, IDeterministicHash
     //Please do not reference it outside of that
     [JsonConverter(typeof(HexStringConverter))]
     public byte[] Connections { get; set; }
-    [JsonIgnore]
-    public bool IsBeforeTbird { get; set; }
 
-    public bool HasDrop { get; set; }
-    public bool HasDroppableElevator { get; set; }
+    public bool IsUpDownReversed { get; set; }
     public int ElevatorScreen { get; set; } = RoomDefinitionFields.DefaultElevatorScreen;
-    [JsonPropertyName("requirements")]
-    [JsonConverter(typeof(RequirementsJsonConverter))]
-    public Requirements LinkRequirements { get; set; } = Requirements.NONE;
-    [JsonConverter(typeof(RequirementsJsonConverter))]
-    private Requirements MarioRequirements { get; set; } = Requirements.NONE;
+    public bool HasDroppableElevator { get; set; }
+    public bool HasDrop { get; set; }
     public bool IsDropZone { get; set; }
-    public bool HasItem { get; set; }
-    [JsonConverter(typeof(HexStringConverter))]
-    public byte[] Enemies { get; set; }
-    [JsonIgnore]
-    public byte[] NewEnemies { get; set; }
-    [JsonPropertyName("sideviewData")]
-    [JsonConverter(typeof(HexStringConverter))]
-    public byte[] SideView { get; set; }
-    [JsonPropertyName("mirrorSideviewData")]
-    [JsonConverter(typeof(HexStringConverter))]
-    public byte[]? MirrorSideView { get; set; }
 
-    //public int? NewMap { get; set; }
+    public bool IsEntrance { get; set; }
+    public bool HasItem { get; set; }
     //Whether the room contains a boss, which is true of boss rooms, but also boss-containing passthrough/item rooms.
     public bool HasBoss { get; set; }
     //Specifically indicates this is a "boss room" i.e. boss then a gem statue, then an exit.
     public bool IsBossRoom { get; set; }
-    public string Name { get; set; }
-    public string Author { get; set; }
-    public RoomGroup Group { get; set; } = RoomDefinitionFields.DefaultGroup;
     public bool IsThunderBirdRoom { get; set; }
-    public bool Enabled { get; set; } = RoomDefinitionFields.DefaultEnabled;
-    public bool IsEntrance { get; set; }
-    public bool IsStub { get; set; } = false;
-    [JsonIgnore]
-    public int? PalaceNumber { get; set; }
 
-    /// <summary>The palace number in the room file. For vanilla rooms it identifies the ROM source.</summary>
-    [JsonPropertyName("palaceNumber")]
-    public int? DefinitionPalaceNumber
-    {
-        get => vanillaSourcePalaceNumber ?? PalaceNumber;
-        set => PalaceNumber = value;
-    }
-    public string? LinkedRoomName { get; set; }
-    //public int PageCount { get; private set; }
-    [JsonIgnore]
-    public bool HasLeftExit { get; private set; }
-    [JsonIgnore]
-    public bool HasRightExit { get; set; }
-    [JsonIgnore]
-    public bool HasUpExit { get; private set; }
-    [JsonIgnore]
-    public bool HasDownExit { get; private set; }
-    public bool IsUpDownReversed { get; set; }
+    [JsonPropertyName("bitmask"), JsonConverter(typeof(HexStringConverter))]
+    public byte[] ItemPresenceBits { get; set; } = [RoomDefinitionFields.DefaultItemBits];
 
-    [JsonIgnore]
-    public Room MergedPrimary { get; set; }
-    [JsonIgnore]
-    public Room MergedSecondary { get; set; }
-    public string DuplicateGroup { get; set; } = RoomDefinitionFields.DefaultDuplicateGroup;
+    [JsonPropertyName("requirements"), JsonConverter(typeof(RequirementsJsonConverter))]
+    public Requirements LinkRequirements { get; set; } = Requirements.NONE;
+    private Requirements MarioRequirements { get; set; } = Requirements.NONE;
+
     public int Priority { get; set; } = RoomDefinitionFields.DefaultPriority;
     public List<string> SuppressWarning { get; set; } = [];
-    public List<string> Tags { get; set; } = [];
+
+    // Generation state.
+    [JsonIgnore] public byte Map { get; set; }
+    [JsonIgnore] public PalaceGrouping? PalaceGroup => Util.AsPalaceGrouping(PalaceNumber);
+    // Output ROM address assigned after the room has its final palace and map.
+    [JsonIgnore] public int ConnectionStartAddress { get; private set; }
+    [JsonIgnore] public byte[] NewEnemies { get; set; }
+    [JsonIgnore] public Collectable? Collectable { get; set; }
+
+    public Coord coords;
+    [JsonIgnore] public bool IsRoot { get; set; }
+    [JsonIgnore] public bool IsReachable { get; set; }
+    [JsonIgnore] public bool IsBeforeTbird { get; set; }
+
+    [JsonIgnore] public bool HasLeftExit { get; private set; }
+    [JsonIgnore] public bool HasDownExit { get; private set; }
+    [JsonIgnore] public bool HasUpExit { get; private set; }
+    [JsonIgnore] public bool HasRightExit { get; set; }
+    [JsonIgnore]
+    public bool IsDeadEnd => (HasLeftExit ? 1 : 0) + (HasRightExit ? 1 : 0) + (HasUpExit ? 1 : 0) + (HasDownExit ? 1 : 0) == 1;
+
+    [JsonIgnore] public Room? Left { get; set; }
+    [JsonIgnore] public Room? Down { get; set; }
+    [JsonIgnore] public Room? Up { get; set; }
+    [JsonIgnore] public Room? Right { get; set; }
+    [JsonIgnore] public Room? LinkedRoom { get; set; }
+    [JsonIgnore] public Room MergedPrimary { get; set; }
+    [JsonIgnore] public Room MergedSecondary { get; set; }
 
     // The generated JSON reader populates fields after construction.
 #pragma warning disable CS8618
@@ -194,41 +130,48 @@ public class Room : IJsonOnDeserialized, IDeterministicHash
     /// </summary>
     public Room(Room room)
     {
-        vanillaMap = room.vanillaMap;
+        Name = room.Name;
+        Author = room.Author;
+        LinkedRoomName = room.LinkedRoomName;
+        Overrides = room.Overrides;
+        DuplicateGroup = room.DuplicateGroup;
+        Enabled = room.Enabled;
+
+        PalaceNumber = room.PalaceNumber;
         vanillaSourcePalaceNumber = room.vanillaSourcePalaceNumber;
-        Map = room.Map;
-        Enemies = room.Enemies.ToArray();
-        NewEnemies = new byte[Enemies.Length];
+        vanillaMap = room.vanillaMap;
+        Group = room.Group;
+        Tags = room.Tags?.ToList() ?? [];
+
         SideView = room.SideView.ToArray();
         MirrorSideView = room.MirrorSideView?.ToArray();
-        ItemPresenceBits = room.ItemPresenceBits.ToArray();
+        Enemies = room.Enemies.ToArray();
+
+        // SetConnections uses the orientation to derive the up and down exits.
+        IsUpDownReversed = room.IsUpDownReversed;
+        SetConnections(room.Connections.ToArray());
+        ElevatorScreen = room.ElevatorScreen;
+        HasDroppableElevator = room.HasDroppableElevator;
+        HasDrop = room.HasDrop;
+        IsDropZone = room.IsDropZone;
+
+        IsEntrance = room.IsEntrance;
         HasItem = room.HasItem;
         HasBoss = room.HasBoss;
         IsBossRoom = room.IsBossRoom;
-        HasDrop = room.HasDrop;
-        ElevatorScreen = room.ElevatorScreen;
-        HasDroppableElevator = room.HasDroppableElevator;
-        ConnectionStartAddress = room.ConnectionStartAddress;
-        IsUpDownReversed = room.IsUpDownReversed;
-        IsDropZone = room.IsDropZone;
-        IsEntrance = room.IsEntrance;
         IsThunderBirdRoom = room.IsThunderBirdRoom;
-        IsStub = room.IsStub;
+        ItemPresenceBits = room.ItemPresenceBits.ToArray();
+
         LinkRequirements = room.LinkRequirements;
         MarioRequirements = room.MarioRequirements;
-        Name = room.Name;
-        LinkedRoomName = room.LinkedRoomName;
-        Author = room.Author;
-        Enabled = room.Enabled;
-        Group = room.Group;
-        PalaceNumber = room.PalaceNumber;
-        DuplicateGroup = room.DuplicateGroup;
-        coords = room.coords;
         Priority = room.Priority;
-        Tags = room.Tags?.ToList() ?? [];
         SuppressWarning = room.SuppressWarning?.ToList() ?? [];
+        IsStub = room.IsStub;
 
-        SetConnections((byte[])room.Connections.Clone());
+        Map = room.Map;
+        ConnectionStartAddress = room.ConnectionStartAddress;
+        NewEnemies = new byte[Enemies.Length];
+        coords = room.coords;
     }
 
     public Room(string json)
@@ -283,7 +226,6 @@ public class Room : IJsonOnDeserialized, IDeterministicHash
 
     public void WriteSideViewPtr(AsmModule a, string label)
     {
-        // var tableAddr = (ushort)(0x8000 + (byte)PalaceGroup * 0x40 * 2 + Map * 2);
         var tableAddr = PalaceGroup switch
         {
             PalaceGrouping.Palace125 => RomMap.SIDEVIEW_PTR_TABLE_P125,
@@ -292,7 +234,6 @@ public class Room : IJsonOnDeserialized, IDeterministicHash
             _ => throw new NotImplementedException(),
         };
         tableAddr += Map * 2;
-        // Console.WriteLine($"whatever {label} here: ${tableAddr:X6}");
         a.Segment(PalaceGroup == PalaceGrouping.PalaceGp ? "PRG5" : "PRG4");
         a.RomOrg(tableAddr);
         a.Word(AsmModule.Symbol(label));
@@ -609,7 +550,6 @@ public class Room : IJsonOnDeserialized, IDeterministicHash
     }
 
 
-    private const int CONFLICT = -100;
     public int FitsWithDown(Room? down)
     {
         if (down == null)
@@ -850,22 +790,23 @@ public class Room : IJsonOnDeserialized, IDeterministicHash
     public Room Merge(Room otherRoom)
     {
         Room mergedRoom = new Room(this);
-        mergedRoom.HasLeftExit = HasLeftExit | otherRoom.HasLeftExit;
-        mergedRoom.HasRightExit = HasRightExit | otherRoom.HasRightExit;
-        mergedRoom.HasUpExit = HasUpExit | otherRoom.HasUpExit;
-        mergedRoom.HasDownExit = HasDownExit | otherRoom.HasDownExit;
-        mergedRoom.IsDropZone = IsDropZone | otherRoom.IsDropZone;
-        mergedRoom.HasDrop = HasDrop | otherRoom.HasDrop;
-        mergedRoom.MergedPrimary = this;
-        mergedRoom.MergedSecondary = otherRoom;
-        mergedRoom.LinkedRoom = null;
         mergedRoom.LinkedRoomName = otherRoom.Name;
+        mergedRoom.HasDrop = HasDrop | otherRoom.HasDrop;
+        mergedRoom.IsDropZone = IsDropZone | otherRoom.IsDropZone;
 
         mergedRoom.coords = coords;
+        mergedRoom.HasLeftExit = HasLeftExit | otherRoom.HasLeftExit;
+        mergedRoom.HasDownExit = HasDownExit | otherRoom.HasDownExit;
+        mergedRoom.HasUpExit = HasUpExit | otherRoom.HasUpExit;
+        mergedRoom.HasRightExit = HasRightExit | otherRoom.HasRightExit;
+        mergedRoom.LinkedRoom = null;
+        mergedRoom.MergedPrimary = this;
+        mergedRoom.MergedSecondary = otherRoom;
 
         return mergedRoom;
     }
 
+    /*
     public bool IsOrphaned()
     {
         return (HasLeftExit && Left != null)
@@ -873,6 +814,7 @@ public class Room : IJsonOnDeserialized, IDeterministicHash
             || (HasDownExit && Down != null)
             || (HasRightExit && Right != null);
     }
+    */
 
     public bool IsNormalRoom()
     {
@@ -925,11 +867,6 @@ public class Room : IJsonOnDeserialized, IDeterministicHash
         ee.Mirror(pages);
         mirror.Enemies = ee.Finalize();
 
-        if (ElevatorScreen != -1)
-        {
-            mirror.ElevatorScreen = 3 - ElevatorScreen;
-        }
-
         if (HasDrop && HasUpExit) { throw new Exception($"Cannot mirror room \"{Name}\" with both drop and an up elevator."); }
         if (HasDrop)
         {
@@ -945,6 +882,11 @@ public class Room : IJsonOnDeserialized, IDeterministicHash
             HasLeftExit ? (byte)0 : (byte)0xFC,
         ];
         mirror.SetConnections(mirroredConnections);
+
+        if (ElevatorScreen != -1)
+        {
+            mirror.ElevatorScreen = 3 - ElevatorScreen;
+        }
 
         mirror.ItemPresenceBits = [(byte)(
              ((ItemPresenceBits[0] & 0b0001) != 0 ? 0b1000 : 0) |
@@ -1166,49 +1108,41 @@ public class Room : IJsonOnDeserialized, IDeterministicHash
         int hash = DeterministicHash.Seed;
         hash = DeterministicHash.Combine(hash, Name);
         hash = DeterministicHash.Combine(hash, Author);
+        hash = DeterministicHash.Combine(hash, LinkedRoomName);
+        if (Overrides != null) { hash = DeterministicHash.Combine(hash, Overrides); }
+        hash = DeterministicHash.Combine(hash, DuplicateGroup);
+        hash = DeterministicHash.Combine(hash, Enabled);
+
+        hash = DeterministicHash.Combine(hash, PalaceNumber);
+        hash = DeterministicHash.Combine(hash, VanillaMap);
+
         hash = DeterministicHash.Combine(hash, (int)Group);
-        hash = DeterministicHash.Combine(hash, ItemPresenceBits);
-        hash = DeterministicHash.Combine(hash, Connections);
-        hash = DeterministicHash.Combine(hash, HasDrop);
-        hash = DeterministicHash.Combine(hash, ElevatorScreen);
-        hash = DeterministicHash.Combine(hash, LinkRequirements);
-        hash = DeterministicHash.Combine(hash, MarioRequirements);
-        hash = DeterministicHash.Combine(hash, IsDropZone);
-        hash = DeterministicHash.Combine(hash, HasItem);
-        hash = DeterministicHash.Combine(hash, Enemies);
+        hash = DeterministicHash.Combine(hash, Tags);
+
         hash = DeterministicHash.Combine(hash, SideView);
+        hash = DeterministicHash.Combine(hash, MirrorSideView);
+
+        hash = DeterministicHash.Combine(hash, Enemies);
+
+        hash = DeterministicHash.Combine(hash, Connections);
+        hash = DeterministicHash.Combine(hash, IsUpDownReversed);
+        hash = DeterministicHash.Combine(hash, ElevatorScreen);
+        hash = DeterministicHash.Combine(hash, HasDroppableElevator);
+        hash = DeterministicHash.Combine(hash, HasDrop);
+        hash = DeterministicHash.Combine(hash, IsDropZone);
+
+        hash = DeterministicHash.Combine(hash, IsEntrance);
+        hash = DeterministicHash.Combine(hash, HasItem);
         hash = DeterministicHash.Combine(hash, HasBoss);
         hash = DeterministicHash.Combine(hash, IsBossRoom);
         hash = DeterministicHash.Combine(hash, IsThunderBirdRoom);
-        hash = DeterministicHash.Combine(hash, Enabled);
-        hash = DeterministicHash.Combine(hash, IsEntrance);
-        hash = DeterministicHash.Combine(hash, PalaceNumber);
-        hash = DeterministicHash.Combine(hash, LinkedRoomName);
-        hash = DeterministicHash.Combine(hash, IsUpDownReversed);
+
+        hash = DeterministicHash.Combine(hash, ItemPresenceBits);
+
+        hash = DeterministicHash.Combine(hash, LinkRequirements);
+        hash = DeterministicHash.Combine(hash, MarioRequirements);
+
         hash = DeterministicHash.Combine(hash, Priority);
-        hash = DeterministicHash.Combine(hash, Tags);
-        hash = DeterministicHash.Combine(hash, MirrorSideView);
-        hash = DeterministicHash.Combine(hash, DuplicateGroup);
-        hash = DeterministicHash.Combine(hash, HasDroppableElevator);
-        hash = DeterministicHash.Combine(hash, IsStub);
-        hash = DeterministicHash.Combine(hash, (int?)VanillaMap);
-        return DeterministicHash.Combine(hash, VanillaPalaceGroup is { } group ? (int?)group + 1 : null);
+        return hash;
     }
-}
-
-public class HexStringConverter : JsonConverter<byte[]?>
-{
-
-    public override byte[]? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
-    {
-        var val = reader.GetString();
-        return val == null ? null : Convert.FromHexString(val);
-    }
-
-    public override void Write(Utf8JsonWriter writer, byte[]? value, JsonSerializerOptions options)
-    {
-        writer.WriteStringValue(Convert.ToHexString(value?.ToArray() ?? []));
-    }
-
-
 }
