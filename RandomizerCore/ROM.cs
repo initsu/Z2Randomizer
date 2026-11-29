@@ -3201,7 +3201,7 @@ SetInitialEncounterTimer := $8879
             Put(sideviewRomPtr + offset - 1, item.GetROMCollectableIndex());
             return;
         } while (offset < sideviewLength);
-        logger.Warn($"Could not write Collectable {item} to Item room {room.GetDebuggerDisplay()} in palace {room.PalaceNumber}");
+        logger.Warn($"Could not write Collectable {item} to Item room {room.GetDebuggerDisplay()} in palace {room.FinalPalaceNumber}");
         //throw new Exception("Could not write Collectable to Item room in palace " + PalaceNumber);
     }
 

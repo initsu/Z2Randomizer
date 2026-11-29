@@ -11,6 +11,7 @@
     <EmbeddedResource Include="FileOrder.txt" LogicalName="RoomFileOrder" />
     <Compile Include="../../RandomizerCore/Sidescroll/RoomDefinitionFields.cs" Link="RoomDefinitionFields.cs" />
     <Compile Include="../../RandomizerCore/Sidescroll/RoomYamlReader.cs" Link="RoomYamlReader.cs" />
+    <Compile Include="../../RandomizerCore/Sidescroll/Palace/Boss.cs" Link="Boss.cs" />
     <Compile Include="../../RandomizerCore/Sidescroll/Palace/RoomGroup.cs" Link="RoomGroup.cs" />
     <Compile Include="../../RandomizerCore/Sidescroll/Palace/PalaceGrouping.cs" Link="PalaceGrouping.cs" />
   </ItemGroup>

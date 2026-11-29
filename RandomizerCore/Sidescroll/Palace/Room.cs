@@ -26,28 +26,19 @@ public class Room : IJsonOnDeserialized, IDeterministicHash
     public string DuplicateGroup { get; set; } = RoomDefinitionFields.DefaultDuplicateGroup;
     public bool Enabled { get; set; } = RoomDefinitionFields.DefaultEnabled;
 
-    [JsonIgnore] public int? PalaceNumber { get; set; }
-    // The vanilla source palace stays fixed when a shared room is placed elsewhere.
-    private int? vanillaSourcePalaceNumber;
-    [JsonPropertyName("palaceNumber")]
-    public int? VanillaSourcePalaceNumber
-    {
-        get => vanillaSourcePalaceNumber ?? PalaceNumber;
-        set
-        {
-            vanillaSourcePalaceNumber = value;
-            PalaceNumber = value;
-        }
-    }
+    /// <summary>The palace restriction for pool selection. Null allows a shared room.</summary>
+    public int? TargetPalaceNumber { get; set; }
+
+    /// <summary>The palace in the vanilla ROM that supplies the room data.</summary>
+    public int? VanillaPalaceNumber { get; set; }
     // Keep the source ROM index even when the generator assigns the room a new map.
     private byte? vanillaMap;
-    [JsonPropertyName("map")]
     public byte? VanillaMap
     {
         get => Group == RoomGroup.VANILLA ? vanillaMap : null;
         set => vanillaMap = value;
     }
-    internal PalaceGrouping? VanillaPalaceGroup => Util.AsPalaceGrouping(vanillaSourcePalaceNumber);
+    internal PalaceGrouping? VanillaPalaceGroup => Util.AsPalaceGrouping(VanillaPalaceNumber);
 
     public RoomGroup Group { get; set; } = RoomDefinitionFields.DefaultGroup;
     public List<string> Tags { get; set; } = [];
@@ -93,8 +84,10 @@ public class Room : IJsonOnDeserialized, IDeterministicHash
     public List<string> SuppressWarning { get; set; } = [];
 
     // Generation state.
+    /// <summary>The palace assigned during generation. Null before placement.</summary>
+    [JsonIgnore] public int? FinalPalaceNumber { get; set; }
     [JsonIgnore] public byte Map { get; set; }
-    [JsonIgnore] public PalaceGrouping? PalaceGroup => Util.AsPalaceGrouping(PalaceNumber);
+    [JsonIgnore] public PalaceGrouping? PalaceGroup => Util.AsPalaceGrouping(FinalPalaceNumber);
     // Output ROM address assigned after the room has its final palace and map.
     [JsonIgnore] public int ConnectionStartAddress { get; private set; }
     [JsonIgnore] public byte[] NewEnemies { get; set; }
@@ -137,8 +130,8 @@ public class Room : IJsonOnDeserialized, IDeterministicHash
         DuplicateGroup = room.DuplicateGroup;
         Enabled = room.Enabled;
 
-        PalaceNumber = room.PalaceNumber;
-        vanillaSourcePalaceNumber = room.vanillaSourcePalaceNumber;
+        TargetPalaceNumber = room.TargetPalaceNumber;
+        VanillaPalaceNumber = room.VanillaPalaceNumber;
         vanillaMap = room.vanillaMap;
         Group = room.Group;
         Tags = room.Tags?.ToList() ?? [];
@@ -168,6 +161,7 @@ public class Room : IJsonOnDeserialized, IDeterministicHash
         SuppressWarning = room.SuppressWarning?.ToList() ?? [];
         IsStub = room.IsStub;
 
+        FinalPalaceNumber = room.FinalPalaceNumber;
         Map = room.Map;
         ConnectionStartAddress = room.ConnectionStartAddress;
         NewEnemies = new byte[Enemies.Length];
@@ -200,17 +194,11 @@ public class Room : IJsonOnDeserialized, IDeterministicHash
         if (Group == RoomGroup.VANILLA)
         {
             Map = vanillaMap.GetValueOrDefault();
-            vanillaSourcePalaceNumber ??= PalaceNumber;
-            // Regular vanilla layouts and item rooms can still be selected in any regular palace.
-            if (vanillaMap.HasValue && PalaceNumber is < 7 && !IsEntrance && !IsBossRoom)
-            {
-                PalaceNumber = null;
-            }
         }
         else
         {
+            VanillaPalaceNumber = null;
             vanillaMap = null;
-            vanillaSourcePalaceNumber = null;
         }
         SetConnections(Connections);
         if (MarioRequirements == null || MarioRequirements.IsEmpty())
@@ -421,7 +409,7 @@ public class Room : IJsonOnDeserialized, IDeterministicHash
 
     public void AdjustEntrance(int palaceItemRoomCount, Random r)
     {
-        Debug.Assert(PalaceNumber != 7);
+        Debug.Assert(FinalPalaceNumber != 7);
         var edit = new SideviewEditable<PalaceObject>(SideView);
         // remove existing clouds
         edit.RemoveAll(o => o.Y < 13 && PalaceObjectExtensions.IsCloud(o));
@@ -488,10 +476,10 @@ public class Room : IJsonOnDeserialized, IDeterministicHash
         return doors;
     }
 
-    /// Aggregating PalaceNumber matching logic to determine if this room is appropriate for palaceNumber.
+    /// <summary>Checks the palace restriction for pool selection.</summary>
     public bool InPoolForPalace(int palaceNumber)
     {
-        if (PalaceNumber == null)
+        if (TargetPalaceNumber == null)
         {
             if (IsBossRoom)
             {
@@ -501,7 +489,7 @@ public class Room : IJsonOnDeserialized, IDeterministicHash
             return palaceNumber < 7; // Any non-GP palace is the default meaning of null
         }
 
-        return PalaceNumber == palaceNumber;
+        return TargetPalaceNumber == palaceNumber;
     }
 
     public string DebugString()
@@ -1062,7 +1050,7 @@ public class Room : IJsonOnDeserialized, IDeterministicHash
 
     public void UpdateSideviewItem(Collectable collectable)
     {
-        if (PalaceNumber == 7)
+        if (FinalPalaceNumber == 7)
         {
             return;
         }
@@ -1113,8 +1101,9 @@ public class Room : IJsonOnDeserialized, IDeterministicHash
         hash = DeterministicHash.Combine(hash, DuplicateGroup);
         hash = DeterministicHash.Combine(hash, Enabled);
 
-        hash = DeterministicHash.Combine(hash, PalaceNumber);
+        hash = DeterministicHash.Combine(hash, VanillaPalaceNumber);
         hash = DeterministicHash.Combine(hash, VanillaMap);
+        hash = DeterministicHash.Combine(hash, TargetPalaceNumber);
 
         hash = DeterministicHash.Combine(hash, (int)Group);
         hash = DeterministicHash.Combine(hash, Tags);

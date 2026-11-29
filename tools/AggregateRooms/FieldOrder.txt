@@ -4,8 +4,9 @@ linkedRoomName
 overrides
 duplicateGroup
 enabled
-palaceNumber
+vanillaPalaceNumber
 map
+palaceNumber
 group
 tags
 sideview
@@ -20,9 +21,8 @@ hasDrop
 isDropZone
 isEntrance
 hasItem
-hasBoss
+boss
 isBossRoom
-isThunderBirdRoom
 itembits
 bitmask
 requirements

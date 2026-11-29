@@ -271,7 +271,7 @@ public static class RoomFileReader
             if (isVanilla)
             {
                 roomData = ResolveVanillaFields(data, fields, definition.File.VanillaRoomData, roomData,
-                    RoomDefinitionFields.ReadPalaceNumber(fields, vanilla: true)!.Value);
+                    RoomDefinitionFields.ReadVanillaPalaceNumber(fields));
             }
             string? connections = null;
             if (roomData?["connections"] is JsonValue resolvedConnections)
@@ -290,7 +290,7 @@ public static class RoomFileReader
                     : "Room must have four connection bytes encoded as a hexadecimal string.");
                 return null;
             }
-            if (!isVanilla) { RoomDefinitionFields.ReadPalaceNumber(fields, vanilla: false); }
+            RoomDefinitionFields.CheckPalaceNumber(fields);
             RoomDefinitionFields.CheckRequired(fields, isVanilla);
             return roomData == null
                 ? data.Deserialize(RoomSerializationContext.Default.Room)!
@@ -324,7 +324,7 @@ public static class RoomFileReader
     /// normalized object or a new copy when lookup is needed.
     /// </remarks>
     private static JsonObject? ResolveVanillaFields(JsonElement definition, Dictionary<string, JsonElement> fields,
-        VanillaRoomData? vanillaRoomData, JsonObject? normalized, int palaceNumber)
+        VanillaRoomData? vanillaRoomData, JsonObject? normalized, int vanillaPalaceNumber)
     {
         bool hasItemBits = fields.ContainsKey("bitmask") || normalized?.ContainsKey("bitmask") == true;
         if (fields.ContainsKey("connections") && fields.ContainsKey("sideviewData") &&
@@ -337,7 +337,7 @@ public static class RoomFileReader
         }
         if (vanillaRoomData == null) { throw new FormatException("A base ROM is required to load this vanilla room."); }
 
-        var sourceGroup = Util.AsPalaceGrouping(palaceNumber)!.Value;
+        var sourceGroup = Util.AsPalaceGrouping(vanillaPalaceNumber)!.Value;
         var resolved = normalized ?? RoomDefinitionFields.ParseObject(definition);
         if (!fields.ContainsKey("connections")) { resolved["connections"] = Convert.ToHexString(vanillaRoomData.ReadConnections(sourceGroup, map)); }
         if (!fields.ContainsKey("sideviewData")) { resolved["sideviewData"] = Convert.ToHexString(vanillaRoomData.ReadSideview(sourceGroup, map)); }
