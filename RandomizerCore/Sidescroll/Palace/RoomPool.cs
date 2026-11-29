@@ -31,18 +31,28 @@ public class RoomPool
         PalaceStyle palaceStyle = props.PalaceStyles[palaceNumber - 1];
         var allRooms = GatherRoomsFromSpec(palaceRooms, roomsForPalace, roomPoolSpec, palaceNumber, palaceStyle);
         ApplyRoomPoolExclusions(allRooms, roomPoolSpec, palaceNumber, palaceStyle);
-        GatherLinkedRooms(allRooms, roomsForPalace);
-        SplitRooms(allRooms, palaceNumber);
-        FinalizePool(roomsForPalace.BundledRooms, palaceNumber, props);
+        BuildPool(allRooms, roomsForPalace, palaceNumber, props);
     }
 
     public RoomPool(PalaceRooms palaceRooms, int palaceNumber, RandomizerProperties props)
     {
         var allRooms = GatherRoomsFromProps(palaceRooms, palaceNumber, props);
         ApplyPropertyExclusions(allRooms, props);
-        GatherLinkedRooms(allRooms, palaceRooms);
-        SplitRooms(allRooms, palaceNumber);
-        FinalizePool(palaceRooms, palaceNumber, props);
+        BuildPool(allRooms, palaceRooms, palaceNumber, props);
+    }
+
+    private void BuildPool(List<Room> rooms, PalaceRooms catalogue, int palaceNumber, RandomizerProperties props)
+    {
+        // Remove the targets of all selected overrides before filtering out disabled rooms.
+        var overriddenNames = rooms.Where(room => room.InPoolForPalace(palaceNumber))
+            .Select(room => room.Overrides).OfType<string>().ToHashSet(StringComparer.Ordinal);
+        rooms.RemoveAll(room => !room.Enabled || UsesOverriddenRoom(room));
+        GatherLinkedRooms(rooms, catalogue);
+        SplitRooms(rooms, palaceNumber);
+        FinalizePool(catalogue.BundledRooms, palaceNumber, GetBlockedRoomPredicate(palaceNumber, props), UsesOverriddenRoom);
+
+        bool UsesOverriddenRoom(Room room) => overriddenNames.Contains(room.Name) ||
+            (room.LinkedRoomName is { } name && overriddenNames.Contains(name));
     }
 
     static List<Room> GatherRoomsFromSpec(PalaceRooms sourceRooms, PalaceRooms roomsForPalace, RoomPoolSpec roomPoolSpec, int palaceNumber, PalaceStyle palaceStyle)
@@ -117,14 +127,11 @@ public class RoomPool
 
             roomOverride.ApplyTo(room);
 
-            if (room.Enabled && !roomList.Contains(room, ReferenceEqualityComparer.Instance))
+            if ((room.Enabled || room.Overrides != null) && !roomList.Contains(room, ReferenceEqualityComparer.Instance))
             {
                 roomList.Add(room);
             }
         }
-
-        // Explicit room overrides come after group and tag inclusion.
-        roomList.RemoveAll(room => !room.Enabled);
 
         return roomList.ToList();
     }
@@ -159,7 +166,7 @@ public class RoomPool
     private static void AddGroup(List<Room> roomList, PalaceRooms palaceRooms, RoomGroup group)
     {
         // a room can only belong to one group and groups are added first, so we don't need to check contains
-        foreach (var room in palaceRooms.RoomsByGroup(group))
+        foreach (var room in palaceRooms.PoolEntriesByGroup(group))
         {
             roomList.Add(room);
         }
@@ -167,7 +174,7 @@ public class RoomPool
 
     private static void AddTag(List<Room> roomList, PalaceRooms palaceRooms, string tag)
     {
-        foreach (var room in palaceRooms.RoomsByTag(tag))
+        foreach (var room in palaceRooms.PoolEntriesByTag(tag))
         {
             if (!roomList.Contains(room, ReferenceEqualityComparer.Instance)) // rooms added by tag might overlap with groups
             {
@@ -284,7 +291,7 @@ public class RoomPool
         }
     }
 
-    private void RemoveBlockedRooms(int palaceNumber, RandomizerProperties props)
+    private static Predicate<Room> GetBlockedRoomPredicate(int palaceNumber, RandomizerProperties props)
     {
         var palaceBlockers = !props.BlockersAnywhere ? Palaces.ALLOWED_BLOCKERS_BY_PALACE[palaceNumber - 1] : Palaces.ALL_PALACE_ALLOWED_BLOCKERS;
         HashSet<RequirementType> allowedBlockers = [.. palaceBlockers];
@@ -304,13 +311,13 @@ public class RoomPool
         {
             allowedBlockers.Remove(RequirementType.KEY);
         }
-        RemoveRooms(room => !room.GetEffectiveRequirements(props.MarioMode).AreSatisfiedBy(allowedBlockers));
+        return room => !room.GetEffectiveRequirements(props.MarioMode).AreSatisfiedBy(allowedBlockers);
     }
 
-    void FinalizePool(PalaceRooms roomsForDefaults, int palaceNumber, RandomizerProperties props)
+    private void FinalizePool(PalaceRooms roomsForDefaults, int palaceNumber, Predicate<Room> isBlocked, Predicate<Room> isOverridden)
     {
         var stubs = roomsForDefaults.RoomsByGroup(RoomGroup.STUBS)
-            .Where(stub => stub.IsNormalRoom() && stub.InPoolForPalace(palaceNumber));
+            .Where(stub => CanUseFallback(stub) && stub.IsNormalRoom() && stub.InPoolForPalace(palaceNumber));
         foreach (Room stub in stubs)
         {
             stub.IsStub = true;
@@ -366,26 +373,34 @@ public class RoomPool
 
         if (Entrances.Count == 0)
         {
-            Entrances.AddRange(roomsForDefaults.Entrances(RoomGroup.VANILLA).Where(i => i.PalaceNumber == palaceNumber));
+            Entrances.AddRange(roomsForDefaults.Entrances(RoomGroup.VANILLA)
+                .Where(room => CanUseFallback(room) && room.PalaceNumber == palaceNumber));
+            if (Entrances.Count == 0)
+            {
+                throw new UserFacingException("Incomplete Room Pool", "Room pool has no entrance rooms.");
+            }
         }
 
         VanillaBossRoom = roomsForDefaults.VanillaBossRoom(palaceNumber);
         if (BossRooms.Count == 0)
         {
-            if (VanillaBossRoom == null) { throw new Exception("No boss room in pool!"); }
+            if (VanillaBossRoom == null || !CanUseFallback(VanillaBossRoom))
+            {
+                throw new UserFacingException("Incomplete Room Pool", "Room pool has no boss rooms.");
+            }
             BossRooms.Add(VanillaBossRoom);
         }
 
         DefaultUpEntrance = roomsForDefaults.Entrances(RoomGroup.V5_0)
-            .FirstOrDefault(i => i.IsEntrance && i.CategorizeExits() == RoomExitType.DEADEND_EXIT_UP && i.PalaceNumber == palaceNumber)!;
-        Debug.Assert(DefaultUpEntrance != null);
+            .FirstOrDefault(i => CanUseFallback(i) && i.IsEntrance && i.CategorizeExits() == RoomExitType.DEADEND_EXIT_UP && i.PalaceNumber == palaceNumber);
 
         DefaultDownBossRoom = roomsForDefaults.BossRooms(RoomGroup.V4_0)
-            .First(i => i.IsBossRoom && i.CategorizeExits() == RoomExitType.DEADEND_EXIT_DOWN
+            .FirstOrDefault(i => CanUseFallback(i) && i.CategorizeExits() == RoomExitType.DEADEND_EXIT_DOWN
                       && (palaceNumber >= 6 ? i.PalaceNumber == palaceNumber : i.PalaceNumber == null));
 
-        RemoveBlockedRooms(palaceNumber, props);
+        RemoveRooms(isBlocked);
 
+        bool CanUseFallback(Room room) => room.Enabled && !isOverridden(room);
     }
 
     static int RoomExitCount(Room room)

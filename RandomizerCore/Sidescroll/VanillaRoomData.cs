@@ -57,9 +57,9 @@ public sealed class VanillaRoomData
         ArgumentOutOfRangeException.ThrowIfGreaterThan(map, LastMap);
         int table = group switch
         {
-            PalaceGrouping.Palace125 => Room.Group1ItemPresenceBitsStartAddress,
-            PalaceGrouping.Palace346 => Room.Group2ItemPresenceBitsStartAddress,
-            PalaceGrouping.PalaceGp => Room.Group3ItemPresenceBitsStartAddress,
+            PalaceGrouping.Palace125 => RomMap.PALACE_ITEM_PRESENCE_BITS_P125,
+            PalaceGrouping.Palace346 => RomMap.PALACE_ITEM_PRESENCE_BITS_P346,
+            PalaceGrouping.PalaceGp => RomMap.PALACE_ITEM_PRESENCE_BITS_GP,
             _ => throw new ArgumentOutOfRangeException(nameof(group)),
         };
         byte bothMaps = rom.GetByte(table + map / 2);

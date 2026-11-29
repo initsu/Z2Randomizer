@@ -25,6 +25,10 @@ class RomMap
     public const int PALACE_CONNECTIONS_P346 = 0x12208;
     public const int PALACE_CONNECTIONS_GP = 0x1472b;
 
+    public const int PALACE_ITEM_PRESENCE_BITS_P125 = 0x17BA5;
+    public const int PALACE_ITEM_PRESENCE_BITS_P346 = 0x17BC5;
+    public const int PALACE_ITEM_PRESENCE_BITS_GP = 0x17BE5;
+
     //Start with item bytes
     public const int START_CANDLE = 0x17B01;
     public const int START_GLOVE = 0x17B02;

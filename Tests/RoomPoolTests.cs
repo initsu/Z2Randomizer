@@ -394,6 +394,185 @@ public class RoomPoolTests
     #region Constructor - Spec-based
 
     [TestMethod]
+    public void SelectedOverridesRemoveTargetsBeforeFilteringGenerationCandidates()
+    {
+        var original = CreateMockRoom("Original", RoomGroup.V4_0);
+        var replacement = CreateMockRoom("Replacement", RoomGroup.V5_0, palaceNumber: 1, tags: ["Remix"]);
+        replacement.Overrides = original.Name;
+        var catalogue = CreateMockPalaceRooms(v4Rooms: [original], v5Rooms: [replacement]);
+        var props = CreateMockProps();
+        using var propsRewrites = props.AllowRewrites();
+
+        RoomPool CreatePool(RoomPoolSpec spec) => new(catalogue, 1, props, spec);
+
+        var spec = new RoomPoolSpec { GroupsInclude = ["VANILLA", "V4_0"], TagsInclude = ["Remix"] };
+        CreatePool(spec).NormalRooms.Select(room => room.Name).Should().Equal(replacement.Name);
+
+        spec.TagsExclude = ["Remix"];
+        CreatePool(spec).NormalRooms.Select(room => room.Name).Should().Equal(original.Name);
+        spec.TagsExclude = null;
+        spec.Rooms = [new RoomOverride { Name = replacement.Name, Enabled = false }];
+        CreatePool(spec).NormalRooms.Should().BeEmpty();
+
+        spec.Rooms = [new RoomOverride { Name = original.Name, Enabled = false }];
+        CreatePool(spec).NormalRooms.Select(room => room.Name).Should().Equal(replacement.Name);
+        original.Enabled.Should().BeTrue();
+        replacement.Enabled.Should().BeTrue();
+
+        spec.Rooms = null;
+        replacement.LinkRequirements = new Requirements([RequirementType.JUMP]);
+        props.BlockersAnywhere = false;
+        CreatePool(spec).NormalRooms.Should().BeEmpty();
+    }
+
+    [TestMethod]
+    public void LoadingAnOverrideDoesNotSelectItThroughItsBasesGroup()
+    {
+        var definitions = new PalaceRooms("""
+            [
+              {
+                "name":"Original", "author":"Test", "group":"V4_0", "palaceNumber":null,
+                "connections":"00FCFC00", "sideviewData":"04600F08", "enemies":"01"
+              },
+              { "name":"Variant", "overrides":"Original", "tags":["Remix"] }
+            ]
+            """, false);
+        var catalogue = CreateMockPalaceRooms(v4Rooms: [.. definitions.RoomsInInputOrder]);
+        var props = CreateMockProps(allowV4: true);
+        var spec = new RoomPoolSpec { GroupsInclude = ["VANILLA", "V4_0"] };
+
+        new RoomPool(catalogue, 1, props).NormalRooms.Select(room => room.Name).Should().Equal("Original");
+        new RoomPool(catalogue, 1, props, spec).NormalRooms.Select(room => room.Name).Should().Equal("Original");
+
+        spec.TagsInclude = ["Remix"];
+        new RoomPool(catalogue, 1, props, spec).NormalRooms.Select(room => room.Name).Should().Equal("Variant");
+
+        spec.RoomsExclude = ["Variant"];
+        new RoomPool(catalogue, 1, props, spec).NormalRooms.Select(room => room.Name).Should().Equal("Original");
+
+        spec.TagsInclude = null;
+        spec.RoomsExclude = null;
+        spec.Rooms = [new RoomOverride { Name = "Variant" }];
+        new RoomPool(catalogue, 1, props, spec).NormalRooms.Select(room => room.Name).Should().Equal("Variant");
+
+        spec.Rooms[0].Enabled = false;
+        new RoomPool(catalogue, 1, props, spec).NormalRooms.Should().BeEmpty();
+
+        spec.Rooms = null;
+        new RoomPool(catalogue, 1, props, spec).NormalRooms.Select(room => room.Name).Should().Equal("Original");
+        catalogue.GetRoomByName("Original")!.Enabled.Should().BeTrue();
+    }
+
+    [TestMethod]
+    public void OverrideRoomHashReflectsOnlyBaseFieldsThatReachThePool()
+    {
+        (Room Original, Room Variant) LoadPool(string sideviewData, string enemies)
+        {
+            var definitions = new PalaceRooms($$"""
+                [
+                  {
+                    "name": "Original", "author": "Test", "group": "V4_0", "palaceNumber": null,
+                    "connections": "00FCFC00", "sideviewData": "{{sideviewData}}", "enemies": "{{enemies}}"
+                  },
+                  { "name": "Variant", "overrides": "Original", "group": "V4_0", "enemies": "01" }
+                ]
+                """, false);
+            var catalogue = CreateMockPalaceRooms(v4Rooms: [.. definitions.RoomsInInputOrder]);
+            var pool = new RoomPool(catalogue, 1, CreateMockProps(), RoomPoolConfigs.V4_0);
+            return (catalogue.GetRoomByName("Original")!, pool.NormalRooms.Single());
+        }
+
+        var baseline = LoadPool("04600F08", "030100");
+        var changedSideview = LoadPool("04600E08", "030100");
+        var changedEnemies = LoadPool("04600F08", "030200");
+
+        baseline.Variant.Name.Should().Be("Variant");
+        changedSideview.Variant.GetDeterministicHash().Should().NotBe(baseline.Variant.GetDeterministicHash());
+        changedEnemies.Original.GetDeterministicHash().Should().NotBe(baseline.Original.GetDeterministicHash());
+        changedEnemies.Variant.GetDeterministicHash().Should().Be(baseline.Variant.GetDeterministicHash());
+    }
+
+    [TestMethod]
+    public void ReplacementChainsExcludeEachSelectedTargetInEitherRoomOrder()
+    {
+        var original = CreateMockRoom("Original", RoomGroup.VANILLA);
+        var remix = CreateMockRoom("Remix", RoomGroup.VANILLA);
+        remix.Overrides = original.Name;
+        var newerRemix = CreateMockRoom("Newer remix", RoomGroup.VANILLA);
+        newerRemix.Overrides = remix.Name;
+        List<Room>[] roomOrders = [[original, remix, newerRemix], [newerRemix, remix, original]];
+        foreach (var rooms in roomOrders)
+        {
+            var pool = new RoomPool(CreateMockPalaceRooms(rooms), 1, CreateMockProps());
+            pool.NormalRooms.Select(room => room.Name).Should().Equal(newerRemix.Name);
+        }
+    }
+
+    [TestMethod]
+    public void OverriddenRoomCannotEnterThroughALinkedRoom()
+    {
+        var primary = CreateMockRoom("Primary", RoomGroup.VANILLA, linkedRoomName: "Companion");
+        var companion = CreateMockRoom("Companion", RoomGroup.VANILLA, enabled: false, linkedRoomName: primary.Name);
+        var replacement = CreateMockRoom("Override", RoomGroup.V4_0, enabled: false);
+        replacement.Overrides = companion.Name;
+        var catalogue = CreateMockPalaceRooms([primary, companion], [replacement]);
+
+        var pool = new RoomPool(catalogue, 1, CreateMockProps(), RoomPoolConfigs.V4_0);
+
+        pool.NormalRooms.Should().BeEmpty();
+        pool.LinkedRooms.Should().NotContainKey(companion.Name);
+    }
+
+    [TestMethod]
+    public void ReplacementPreventsUsingTheReplacedRoomAsAFallback()
+    {
+        var replacement = CreateMockRoom("Replacement", RoomGroup.V4_0, palaceNumber: 1, isEntrance: true, hasUpExit: true);
+        replacement.Overrides = "V5UpEntrance";
+        var catalogue = CreateMockPalaceRooms(v4Rooms: [replacement]);
+        var pool = new RoomPool(catalogue, 1, CreateMockProps(), RoomPoolConfigs.V4_0);
+
+        pool.Entrances.Should().Contain(room => room.Name == replacement.Name);
+        pool.DefaultUpEntrance.Should().BeNull();
+    }
+
+    [TestMethod]
+    public void SglOverridesRemoveTheirBasesInEveryPalace()
+    {
+        var catalogue = TestRoomFiles.LoadBundledWithSyntheticRom();
+        catalogue.RoomsInInputOrder.Should().NotContain(room => room.HasTag("NotSGL"));
+        for (int palace = 1; palace <= 7; palace++)
+        {
+            var pool = new RoomPool(catalogue, palace, CreateMockProps(), RoomPoolConfigs.SGL2026);
+            var candidates = pool.NormalRooms.Concat(pool.Entrances).Concat(pool.BossRooms)
+                .Concat(pool.ItemRooms).Concat(pool.TbirdRooms).ToArray();
+            var overrides = catalogue.RoomsInInputOrder
+                .Where(room => room.HasTag("SGL") && room.InPoolForPalace(palace) && room.Overrides != null);
+            foreach (var room in overrides)
+            {
+                candidates.Should().NotContain(candidate => candidate.Name == room.Overrides,
+                    $"palace {palace} selects {room.Name}");
+            }
+        }
+    }
+
+    [TestMethod]
+    public void SglPoolUsesTheRemadeM30AndTheM3Exclusion()
+    {
+        const string original = "winterSolstice M30";
+        const string replacement = "winterSolstice M30 (Indoors/No Curtains)";
+        const string excluded = "winterSolstice 1 M3";
+        const string exclusion = excluded + " DISABLE";
+        var catalogue = TestRoomFiles.LoadBundledWithSyntheticRom();
+        var props = CreateMockProps();
+        var sgl = new RoomPool(catalogue, 2, props, RoomPoolConfigs.SGL2026);
+        var v4 = new RoomPool(catalogue, 2, props, RoomPoolConfigs.V4_0);
+
+        catalogue.GetRoomByName(exclusion)!.Enabled.Should().BeFalse();
+        sgl.NormalRooms.Select(room => room.Name).Should().Contain(replacement).And.NotContain([original, excluded, exclusion]);
+        v4.NormalRooms.Select(room => room.Name).Should().Contain([original, excluded]).And.NotContain(replacement);
+    }
+
+    [TestMethod]
     public void Constructor_Spec_IncludesSpecifiedGroups()
     {
         var vanillaRoom = CreateMockRoom("Vanilla1", RoomGroup.VANILLA, palaceNumber: 1);

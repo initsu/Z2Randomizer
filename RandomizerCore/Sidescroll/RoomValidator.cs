@@ -49,7 +49,41 @@ public static class RoomValidator
     public static IReadOnlyList<RoomDiagnostic> Validate(
         IEnumerable<RoomValidationInput> rooms, IEnumerable<Room>? catalogueContext = null)
     {
-        return new ValidationRun(rooms.ToArray(), catalogueContext?.ToArray() ?? []).Validate();
+        return Validate(rooms, catalogueContext, checkReplacements: true);
+    }
+
+    internal static IReadOnlyList<RoomDiagnostic> Validate(IEnumerable<RoomValidationInput> rooms,
+        IEnumerable<Room>? catalogueContext, bool checkReplacements) =>
+        new ValidationRun(rooms.ToArray(), catalogueContext?.ToArray() ?? []).Validate(checkReplacements);
+
+    internal static IEnumerable<RoomDiagnostic> ValidateOverrideReferences(
+        IEnumerable<RoomValidationInput> inputs, Func<string, Room?> findRoom)
+    {
+        foreach (var input in inputs)
+        {
+            var room = input.Room;
+            if (room.Overrides is not { } targetName) { continue; }
+            if (findRoom(targetName) is not { } target)
+            {
+                const string id = "MissingOverrideTarget";
+                if (room.SuppressWarning?.Contains(id) != true)
+                {
+                    yield return new(id, RoomDiagnosticSeverity.Warning, input.Source, input.RoomIndex,
+                        room.Name, false, $"Room to override \"{targetName}\" was not found.");
+                }
+                continue;
+            }
+
+            // Follow definitions even when disabled so a pool override cannot activate a cycle.
+            var visited = new HashSet<string>(StringComparer.Ordinal) { room.Name };
+            for (Room? next = target; next != null; next = next.Overrides is { } name ? findRoom(name) : null)
+            {
+                if (visited.Add(next.Name)) { continue; }
+                yield return new("CyclicRoomOverride", RoomDiagnosticSeverity.Error, input.Source, input.RoomIndex,
+                    room.Name, false, $"The override chain repeats room \"{next.Name}\".");
+                break;
+            }
+        }
     }
 
     private sealed class ValidationRun(RoomValidationInput[] inputs, Room[] catalogueContext)
@@ -63,7 +97,7 @@ public static class RoomValidator
         private RoomValidationInput currentInput = null!;
         private bool isMirrored;
 
-        internal IReadOnlyList<RoomDiagnostic> Validate()
+        internal IReadOnlyList<RoomDiagnostic> Validate(bool checkReplacements)
         {
             var validInputs = new List<RoomValidationInput>();
             foreach (var input in inputs)
@@ -94,6 +128,10 @@ public static class RoomValidator
             {
                 if (CheckOriginal(input)) { CheckDuplicates(input.Room, duplicateLayouts); }
             }
+            if (checkReplacements)
+            {
+                diagnostics.AddRange(ValidateOverrideReferences(inputs, name => roomsByName[name].FirstOrDefault()));
+            }
             return diagnostics.AsReadOnly();
         }
 
@@ -102,17 +140,18 @@ public static class RoomValidator
             int before = diagnostics.Count;
             if (string.IsNullOrWhiteSpace(room.Name)) { Error("MissingRoomName", "Room is missing a name."); }
             else if (roomsByName[room.Name].Skip(1).Any()) { Error("DuplicateRoomName", "Room name is used more than once."); }
-            if (room.Connections is not { Length: 4 }) { Error("InvalidConnections", "Room must have four connection bytes."); }
-            if (room.ItemPresenceBits is not { Length: 1 } || room.ItemPresenceBits[0] > 0xF) { Error("InvalidBitmask", "Room item bits must fit in four bits."); }
             if (!Enum.IsDefined(room.Group)) { Error("InvalidRoomGroup", "Room group is not recognized."); }
             if (room.PalaceNumber is < 1 or > 7) { Error("InvalidPalaceNumber", "Palace number must be between 1 and 7 when specified."); }
+
+            if (room.Connections is not { Length: 4 }) { Error("InvalidConnections", "Room must have four connection bytes."); }
+            if (room.ItemPresenceBits is not { Length: 1 } || room.ItemPresenceBits[0] > 0xF) { Error("InvalidBitmask", "Room item bits must fit in four bits."); }
             if (room.LinkRequirements == null) { Error("InvalidRequirements", "Room requirements must be an array."); }
             if (room.LinkedRoomName is { } name)
             {
                 var linkedRooms = roomsByName[name];
                 var linked = linkedRooms.FirstOrDefault();
                 if (linked == null || linkedRooms.Skip(1).Any() || ReferenceEquals(room, linked) ||
-                    linked.LinkedRoomName != room.Name || linked.PalaceNumber != room.PalaceNumber ||
+                    !HasReciprocalLink(room, linked) || linked.PalaceNumber != room.PalaceNumber ||
                     (room.Enabled && linked.Enabled))
                 {
                     Error("InvalidLinkedRoom", $"Linked room \"{name}\" must resolve to a distinct, reciprocal segment for the same palace. At most one segment may be enabled.");
@@ -135,6 +174,22 @@ public static class RoomValidator
             }
             catch (ArgumentException exception) { Error("InvalidEnemies", exception.Message); }
             return diagnostics.Count == before;
+        }
+
+        private bool HasReciprocalLink(Room room, Room linked)
+        {
+            if (linked.LinkedRoomName == room.Name) { return true; }
+            if (room.Overrides == null) { return false; }
+
+            // A room override can retain the reciprocal link of the definition it inherits.
+            var seen = new HashSet<string>(StringComparer.Ordinal) { room.Name };
+            while (room.Overrides is { } name && seen.Add(name) &&
+                roomsByName[name].FirstOrDefault() is { } original && original.LinkedRoomName == linked.Name)
+            {
+                if (linked.LinkedRoomName == original.Name) { return true; }
+                room = original;
+            }
+            return false;
         }
 
         private void CheckSideviewData<T>(byte[]? bytes, string id) where T : struct, Enum

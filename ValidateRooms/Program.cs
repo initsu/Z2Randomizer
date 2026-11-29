@@ -28,17 +28,20 @@ if (romPath != null)
 
 string[] filenames = args.Length == 0 ? ["PalaceRooms.json"] : args;
 var report = new StringBuilder();
+var files = new List<(string Filename, string Content)>();
 var rooms = new List<RoomValidationInput>();
 var readDiagnostics = new List<RoomDiagnostic>();
 foreach (var filename in filenames)
 {
     report.AppendLine($"Validating \"{filename}\"...");
-    try { RoomFileReader.Read(filename, Util.ReadAllTextFromFile(filename), rooms, readDiagnostics, vanillaRoomData); }
+    try { files.Add((filename, Util.ReadAllTextFromFile(filename))); }
     catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
     {
         readDiagnostics.Add(new("InvalidRoomFile", RoomDiagnosticSeverity.Error, filename, null, null, false, exception.Message));
     }
 }
+
+RoomFileReader.Read(files, rooms, readDiagnostics, vanillaRoomData);
 
 bool hasErrors = false;
 foreach (var diagnostic in readDiagnostics.Concat(RoomValidator.Validate(rooms)))

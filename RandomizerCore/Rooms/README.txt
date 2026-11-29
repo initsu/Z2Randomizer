@@ -6,13 +6,13 @@ under Palaces → Room Pool. (The app refreshes the files before generation.)
 A file can contain one room or a list of rooms. Use a unique name across all
 rooms, including bundled ones. Rooms in this folder default to the CUSTOM
 group. Set group explicitly to use another group. CustomRoomPool.yaml
-selects rooms by group, tag, or name. To include all enabled CUSTOM rooms,
+selects entries by group, tag, or name. To include the CUSTOM group,
 add CUSTOM to groups_include.
 
-Each definition needs name, author, palaceNumber, connections, sideviewData
-and enemies.
+Definitions without overrides need name, author, palaceNumber, connections,
+sideviewData and enemies.
 
-use palaceNumber: null for a room shared across palaces 1–6, or specify
+Use palaceNumber: null for a room shared across palaces 1–6, or specify
 a number from 1 to 7 for a specific palace.
 
 Set priority: 1 to force a room to be picked before regular priority 0 rooms.
@@ -23,7 +23,30 @@ groups:
 - name: CUSTOM
   priority: 1
 
-Save one of the two examples because they describe the same room.
+Set overrides to the exact, case-sensitive name of another room. When the
+overriding room is selected for a room pool, the base room is removed from
+that pool. The base remains available to pools that do not select the override.
+
+An override inherits fields you leave out, including enabled. Group does not
+inherit. An omitted group uses CUSTOM for files in this folder, or NONE for
+bundled definitions. Give the new room a unique name and supply any fields
+you want to change.
+
+For example, this entry changes the enemies and inherits the original
+room's sideview data and other fields:
+
+name: winterSolstice M30 NO ENEMIES
+overrides: winterSolstice M30
+enemies: "01"
+
+To disable a base room without adding a replacement, put an override with
+enabled: false in the room definition file and include that entry in the pool.
+
+name: winterSolstice 1 M3 DISABLE
+overrides: winterSolstice 1 M3
+enabled: false
+
+The JSON and YAML examples below describe the same room. Save just one.
 
 JSON example
 

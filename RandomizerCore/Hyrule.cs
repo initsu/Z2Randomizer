@@ -250,6 +250,7 @@ public class Hyrule
                 Diag.Trace("seed", "event=cancelled");
                 return new RandomizerResult(false);
             }
+            palaceRooms.ValidateBundledOverrides();
             UpdateProgress(progress, ProgressEnum.GENERATING_PALACES);
 
 #if Z2R_DIAGNOSTICS
@@ -1381,9 +1382,9 @@ public class Hyrule
 
         var palaceItemBits = new Dictionary<PalaceGrouping, byte[]>
         {
-            [PalaceGrouping.Palace125] = ROMData.GetBytes(Room.Group1ItemPresenceBitsStartAddress, 0x20),
-            [PalaceGrouping.Palace346] = ROMData.GetBytes(Room.Group2ItemPresenceBitsStartAddress, 0x20),
-            [PalaceGrouping.PalaceGp] = ROMData.GetBytes(Room.Group3ItemPresenceBitsStartAddress, 0x20),
+            [PalaceGrouping.Palace125] = ROMData.GetBytes(RomMap.PALACE_ITEM_PRESENCE_BITS_P125, 0x20),
+            [PalaceGrouping.Palace346] = ROMData.GetBytes(RomMap.PALACE_ITEM_PRESENCE_BITS_P346, 0x20),
+            [PalaceGrouping.PalaceGp] = ROMData.GetBytes(RomMap.PALACE_ITEM_PRESENCE_BITS_GP, 0x20),
         };
 
         int enemyAddr = Enemies.NormalPalaceEnemyAddr;
