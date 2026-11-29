@@ -121,6 +121,38 @@ public class RegionCrossingTests
     }
 
     [TestMethod]
+    [DataRow(Biome.COASTAL_ISLANDS, false, 14, true)]
+    [DataRow(Biome.COASTAL_ISLANDS, true, 14, true)]
+    [DataRow(Biome.COASTAL_ISLANDS, false, 15, false)]
+    [DataRow(Biome.COASTAL_ISLANDS, true, 15, false)]
+    [DataRow(Biome.ISLANDS, false, 9, true)]
+    [DataRow(Biome.ISLANDS, true, 9, true)]
+    [DataRow(Biome.ISLANDS, false, 10, false)]
+    [DataRow(Biome.ISLANDS, true, 10, false)]
+    public void IslandCrossingLengthLimitIsTheSameWithEitherBootsSetting(Biome biome, bool goodBoots, int width, bool placesCrossing)
+    {
+        var world = River(width: width);
+        var options = SimpleCrossingTests.Options(biome, Terrain.WATER, goodBoots, maximum: 1);
+
+        world.PlaceCrossings(options).PlacedCrossings.Should().Be(placesCrossing ? 1 : 0);
+        Count(world.map, Terrain.ROAD).Should().Be(placesCrossing ? width : 0);
+    }
+
+    [TestMethod]
+    [DataRow(Biome.COASTAL_ISLANDS, 20, true)]
+    [DataRow(Biome.COASTAL_ISLANDS, 21, false)]
+    [DataRow(Biome.ISLANDS, 14, true)]
+    [DataRow(Biome.ISLANDS, 15, false)]
+    public void GreatLakesIslandCrossingsRespectTheClimateCap(Biome biome, int width, bool placesCrossing)
+    {
+        var world = River(width: width);
+        var options = SimpleCrossingTests.Options(biome, Terrain.WATER, boots: false, maximum: 1);
+        var climate = Climates.Create(Continent.WEST, ClimateEnum.GREAT_LAKES);
+
+        world.PlaceCrossings(options, climate).PlacedCrossings.Should().Be(placesCrossing ? 1 : 0);
+    }
+
+    [TestMethod]
     [DataRow(Biome.COASTAL_ISLANDS, Terrain.PREPLACED_WATER_WALKABLE, false)]
     [DataRow(Biome.COASTAL_ISLANDS, Terrain.PREPLACED_WATER_WALKABLE, true)]
     [DataRow(Biome.MOUNTAINOUS, Terrain.MOUNTAIN, false)]
@@ -255,16 +287,25 @@ public class RegionCrossingTests
     }
 
     [TestMethod]
-    [DataRow(false)]
-    [DataRow(true)]
-    public void Result_ReportsBudgetExhaustionWithCandidatesStillAvailable(bool saria)
+    [DataRow(Biome.VANILLALIKE, true, false, 65, false)]
+    [DataRow(Biome.VANILLALIKE, true, true, 67, true)]
+    [DataRow(Biome.ISLANDS, false, false, 67, true)]
+    [DataRow(Biome.ISLANDS, false, true, 65, false)]
+    public void Result_UsesTheSameAttemptBudgetAcrossBiomesAndBoots(
+        Biome biome, bool goodBoots, bool saria, int mapSize, bool exhaustsBudget)
     {
-        var world = BlockedShorelines();
+        var world = BlockedShorelines(mapSize);
         var before = Snapshot(world.map);
+        var options = SimpleCrossingTests.Options(biome, Terrain.WATER, goodBoots, maximum: 1) with
+        {
+            Features = saria ? CrossingFeatures.Saria : CrossingFeatures.None
+        };
 
-        var result = world.PlaceCrossings(1, saria: saria);
+        var result = world.PlaceCrossings(options);
 
-        result.Termination.Should().Be(RegionCrossingTermination.AttemptBudgetExhausted);
+        result.Termination.Should().Be(exhaustsBudget
+            ? RegionCrossingTermination.AttemptBudgetExhausted
+            : RegionCrossingTermination.CandidatePoolExhausted);
         result.PlacedCrossings.Should().Be(0);
         result.PendingFeatures.Should().Be(saria ? CrossingFeatures.Saria : CrossingFeatures.None);
         Snapshot(world.map).Should().Equal(before);
@@ -402,25 +443,26 @@ public class RegionCrossingTests
         result.PlacedCrossings.Should().Be(0);
     }
 
-    private static TestWorld BlockedShorelines()
+    private static TestWorld BlockedShorelines(int mapSize)
     {
-        // Thousands of isolated one-tile islands provide candidates, but no usable
-        // shore. The search must remain bounded without consuming the whole pool.
-        var world = new TestWorld(101, 101, Terrain.WATER);
-        for (int y = 2; y < 100; y += 2)
-            for (int x = 2; x < 100; x += 2)
+        // Each isolated tile yields four unusable candidates. The 65- and 67-tile
+        // maps yield 3,844 and 4,096 candidates respectively.
+        var world = new TestWorld(mapSize, mapSize, Terrain.WATER);
+        for (int y = 2; y < mapSize - 1; y += 2)
+            for (int x = 2; x < mapSize - 1; x += 2)
                 world.map[y, x] = Terrain.GRASS;
         return world;
     }
 
-    private static TestWorld River(bool cliffFlanks = false, bool vertical = false)
+    private static TestWorld River(bool cliffFlanks = false, bool vertical = false, int width = 5)
     {
-        var world = new TestWorld(vertical ? 13 : 9, vertical ? 9 : 13);
+        int alongLength = width + 8;
+        var world = new TestWorld(vertical ? alongLength : 9, vertical ? 9 : alongLength);
         for (int y = 1; y < 8; y++)
-            for (int x = 1; x < 12; x++)
+            for (int x = 1; x < alongLength - 1; x++)
             {
                 var position = vertical ? new IntVector2(y, x) : new IntVector2(x, y);
-                if (x <= 3 || x >= 9) world.map[position] = Terrain.GRASS;
+                if (x <= 3 || x >= 4 + width) world.map[position] = Terrain.GRASS;
                 else if (!cliffFlanks || y == 4) world.map[position] = Terrain.WATER;
             }
         return world;

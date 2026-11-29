@@ -164,21 +164,21 @@ internal static class Biomes
         };
     }
 
-    /// <summary>Returns the exclusive crossing length limit in tiles and the attempt budget before Boots and climate adjustments.</summary>
+    /// <summary>Returns the exclusive crossing length limit before the climate adjustment.</summary>
     /// <remarks>Used by <see cref="World.RegionCrossingSearch"/>.</remarks>
-    internal static (int MaximumLength, int MaximumAttempts) GetRegionCrossingLimits(this Biome biome)
+    internal static int GetRegionCrossingLengthLimit(this Biome biome)
     {
         return biome switch
         {
-            Biome.VANILLALIKE => (10, 2000),
-            Biome.ISLANDS => (10, 4000),
-            Biome.CANYON => (10, 2000),
-            Biome.DRY_CANYON => (10, 2000),
-            Biome.COASTAL_ISLANDS => (15, 4000),
-            Biome.MOUNTAINOUS => (15, 4000),
-            Biome.VOLCANO => (10, 3000),
-            Biome.CALDERA => (10, 3000),
-            _ => throw new KeyNotFoundException($"No region crossing limits for biome {biome}.")
+            Biome.VANILLALIKE => 10,
+            Biome.ISLANDS => 10,
+            Biome.CANYON => 10,
+            Biome.DRY_CANYON => 10,
+            Biome.COASTAL_ISLANDS => 15,
+            Biome.MOUNTAINOUS => 15,
+            Biome.VOLCANO => 10,
+            Biome.CALDERA => 10,
+            _ => throw new KeyNotFoundException($"No region crossing length limit for biome {biome}.")
         };
     }
 

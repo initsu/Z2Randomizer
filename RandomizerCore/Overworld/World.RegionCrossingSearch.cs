@@ -19,6 +19,10 @@ public abstract partial class World
     private sealed class RegionCrossingSearch
     {
         private const int MINIMUM_BRIDGE_LENGTH = 2;
+        private const double BAD_BOOTS_LENGTH_MULTIPLIER = 1.0;
+        private const double GREAT_LAKES_LENGTH_MULTIPLIER = 1.0;
+        private const double GREAT_LAKES_ISLAND_LENGTH_MULTIPLIER = 1.5;
+        private const int FINAL_BRIDGE_LENGTH_CAP = 20;
 
         private readonly World world;
         private readonly RegionCrossingOptions options;
@@ -29,7 +33,6 @@ public abstract partial class World
         private readonly List<(int, int)> connectedRegions = [];
         private readonly List<(IntVector2 Pos, Direction)> shoreCandidates = [];
 
-        internal int MaximumAttempts { get; }
         internal int RemainingCandidates => shoreCandidates.Count;
         internal Terrain[] CrossingTerrains => crossingTerrains;
 
@@ -38,15 +41,21 @@ public abstract partial class World
             this.world = world;
             this.options = options;
             var riverTerrain = options.CrossingTerrain;
-            bool canWalkOnWater = options.CanWalkOnWaterWithBoots;
-            var (baseMaximumLength, baseMaximumAttempts) = options.Biome.GetRegionCrossingLimits();
-            maximumLength = baseMaximumLength;
-            // Preserve the extra length allowance for Great Lakes or Boots that cannot cross water.
-            if (!canWalkOnWater || world.climate.Name == Climates.Create(world.continentId, ClimateEnum.GREAT_LAKES).Name)
+            int baseLengthLimit = options.Biome.GetRegionCrossingLengthLimit();
+            bool isGreatLakes = world.climate.Name == Climates.Create(world.continentId, ClimateEnum.GREAT_LAKES).Name;
+            bool isIslandBiome = options.Biome is Biome.ISLANDS or Biome.COASTAL_ISLANDS;
+            double lengthMultiplier = options.CanWalkOnWaterWithBoots ? 1.0 : BAD_BOOTS_LENGTH_MULTIPLIER;
+            // Great Lakes retains its extra length allowance for wider bodies of water.
+            if (isGreatLakes)
             {
-                maximumLength = (int)(maximumLength * 1.5);
+                lengthMultiplier *= isIslandBiome ? GREAT_LAKES_ISLAND_LENGTH_MULTIPLIER : GREAT_LAKES_LENGTH_MULTIPLIER;
             }
-            MaximumAttempts = canWalkOnWater ? baseMaximumAttempts : baseMaximumAttempts * 2;
+            maximumLength = (int)(baseLengthLimit * lengthMultiplier);
+            if (isGreatLakes && isIslandBiome)
+            {
+                // Convert the inclusive cap to the exclusive length limit.
+                maximumLength = int.Min(maximumLength, FINAL_BRIDGE_LENGTH_CAP + 1);
+            }
             regionLabels = LabelLandRegions();
 
             crossingTerrains = riverTerrain.IsWater()
