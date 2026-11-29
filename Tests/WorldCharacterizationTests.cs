@@ -568,9 +568,10 @@ public class WorldCharacterizationTests
                 DeadZone = deadZone
             });
         }
-        internal RegionCrossingResult PlaceCrossings(RegionCrossingOptions options)
+        internal RegionCrossingResult PlaceCrossings(RegionCrossingOptions options, Climate? crossingClimate = null)
         {
             UseClassicClimate();
+            climate = crossingClimate ?? climate;
             return PlaceRegionCrossings(options);
         }
         internal void SeedRandom(int seed) => RNG = new Random(seed);
