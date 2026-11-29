@@ -164,7 +164,7 @@ public partial class PalaceRooms
         var roomsToCopy = new HashSet<Room>(ReferenceEqualityComparer.Instance);
         foreach (var room in RoomsInInputOrder)
         {
-            bool matchesPalace = room.PalaceNumber == palaceNumber || (room.PalaceNumber == null && palaceNumber < 7);
+            bool matchesPalace = room.TargetPalaceNumber == palaceNumber || (room.TargetPalaceNumber == null && palaceNumber < 7);
             if (!matchesPalace) { continue; }
             roomsToCopy.Add(room);
             if (room.LinkedRoomName is { } name && GetRoomByName(name) is { } linkedRoom)
@@ -265,7 +265,7 @@ public partial class PalaceRooms
         };
         */
         // might be null for test pool
-        return roomsByGroup[RoomGroup.VANILLA].FirstOrDefault(i => i.IsBossRoom && i.PalaceNumber == palaceNum)!;
+        return roomsByGroup[RoomGroup.VANILLA].FirstOrDefault(i => i.IsBossRoom && i.TargetPalaceNumber == palaceNum)!;
     }
 
     public Room VanillaItemRoom(int palaceNum)
@@ -333,7 +333,7 @@ public partial class PalaceRooms
 
     public IEnumerable<Room> NormalPalaceRoomsInList(IReadOnlyList<Room> rooms)
     {
-        return rooms.Where(i => (i.PalaceNumber ?? 1) != 7
+        return rooms.Where(i => (i.TargetPalaceNumber ?? 1) != 7
             && i is { IsThunderBirdRoom: false, HasItem: false, IsBossRoom: false, IsEntrance: false });
     }
 
@@ -344,7 +344,7 @@ public partial class PalaceRooms
 
     public IEnumerable<Room> GpRoomsInList(IReadOnlyList<Room> rooms)
     {
-        return rooms.Where(i => (i.PalaceNumber ?? 1) == 7
+        return rooms.Where(i => (i.TargetPalaceNumber ?? 1) == 7
             && i is { IsThunderBirdRoom: false, HasItem: false, IsBossRoom: false, IsEntrance: false });
     }
 
@@ -375,7 +375,7 @@ public partial class PalaceRooms
 
     public IEnumerable<Room> BossRooms(IReadOnlyList<Room> rooms, int? palaceNum = null)
     {
-        return rooms.Where(i => i.IsBossRoom && (palaceNum == null || palaceNum == i.PalaceNumber));
+        return rooms.Where(i => i.IsBossRoom && (palaceNum == null || palaceNum == i.TargetPalaceNumber));
     }
 
     public Room? GetRoomByName(string name)

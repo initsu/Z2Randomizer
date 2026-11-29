@@ -445,7 +445,7 @@ public class CustomRoomLoaderTests
         var second = new RoomPool(catalogue, 2, props, spec);
         var firstRoom = first.NormalRooms.Concat(first.ItemRooms).Single(r => r.Name == room.Name);
         var secondRoom = second.NormalRooms.Concat(second.ItemRooms).Single(r => r.Name == room.Name);
-        var firstPrioritized = first.NormalRooms.First(r => r.Group == RoomGroup.V5_0 && r.PalaceNumber == null);
+        var firstPrioritized = first.NormalRooms.First(r => r.Group == RoomGroup.V5_0 && r.TargetPalaceNumber == null);
         var secondEquivalent = second.NormalRooms.Single(r => r.Name == firstPrioritized.Name);
         Assert.AreEqual(9, firstPrioritized.Priority);
         Assert.AreEqual(catalogue.GetRoomByName(firstPrioritized.Name)!.Priority, secondEquivalent.Priority);

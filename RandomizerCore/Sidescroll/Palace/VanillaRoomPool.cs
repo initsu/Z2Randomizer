@@ -10,11 +10,11 @@ internal class VanillaRoomPool : RoomPool
     public VanillaRoomPool(PalaceRooms palaceRooms, int palaceNumber, RandomizerProperties props)
     {
         Entrances.AddRange(palaceRooms.Entrances(RoomGroup.VANILLA)
-            .Where(i => i.PalaceNumber == null || i.PalaceNumber == palaceNumber).ToList());
+            .Where(i => i.TargetPalaceNumber == null || i.TargetPalaceNumber == palaceNumber).ToList());
         BossRooms.AddRange(palaceRooms.BossRooms(RoomGroup.VANILLA)
-            .Where(i => (i.PalaceNumber == null && palaceNumber < 6) || i.PalaceNumber == palaceNumber).ToList());
+            .Where(i => (i.TargetPalaceNumber == null && palaceNumber < 6) || i.TargetPalaceNumber == palaceNumber).ToList());
         TbirdRooms.AddRange(palaceRooms.ThunderBirdRooms(RoomGroup.VANILLA)
-            .Where(i => i.PalaceNumber == null || i.PalaceNumber == palaceNumber).ToList());
+            .Where(i => i.TargetPalaceNumber == null || i.TargetPalaceNumber == palaceNumber).ToList());
         foreach (KeyValuePair<string, Room> room in palaceRooms.LinkedRooms(RoomGroup.VANILLA))
         {
             LinkedRooms.Add(room.Key, room.Value);

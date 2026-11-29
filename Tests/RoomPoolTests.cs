@@ -32,7 +32,7 @@ public class RoomPoolTests
             IsBossRoom = isBossRoom,
             IsEntrance = isEntrance,
             IsThunderBirdRoom = isThunderBirdRoom,
-            PalaceNumber = palaceNumber,
+            TargetPalaceNumber = palaceNumber,
             LinkedRoomName = linkedRoomName,
             Tags = tags?.ToList() ?? [],
             HasDrop = hasDrop,
@@ -687,6 +687,34 @@ public class RoomPoolTests
     }
 
     [TestMethod]
+    public void VanillaRoomPoolsShareRegularLayoutsAndItemsButKeepBossesAndEntrancesInPlace()
+    {
+        var rooms = TestRoomFiles.LoadBundledWithSyntheticRom();
+        var props = CreateMockProps();
+        var layout = rooms.GetRoomByName("P1 Windowed Inverse T")!;
+        var item = rooms.VanillaItemRoom(1);
+        var layoutFromPalaceThree = rooms.VanillaPalaceRoomsByPalaceNumber(3).First();
+
+        for (int palace = 1; palace <= 7; palace++)
+        {
+            RoomPool[] pools =
+            [
+                new(rooms, palace, props, RoomPoolConfigs.Vanilla),
+                new(rooms, palace, props),
+            ];
+            foreach (var pool in pools)
+            {
+                bool regular = palace < 7;
+                Assert.AreEqual(regular, pool.NormalRooms.Any(room => room.Name == layout.Name));
+                Assert.AreEqual(regular, pool.NormalRooms.Any(room => room.Name == layoutFromPalaceThree.Name));
+                Assert.AreEqual(regular, pool.ItemRooms.Any(room => room.Name == item.Name));
+                pool.BossRooms.Select(room => room.Name).Should().Equal(rooms.VanillaBossRoom(palace).Name);
+                pool.Entrances.Should().ContainSingle().Which.TargetPalaceNumber.Should().Be(palace);
+            }
+        }
+    }
+
+    [TestMethod]
     public void GeneratedPalacesUseStubsForTheirOwnSideviewFormat()
     {
         var rooms = TestRoomFiles.LoadBundledWithSyntheticRom();
@@ -697,7 +725,7 @@ public class RoomPoolTests
         var greatPalaceStubs = new RoomPool(rooms, 7, props, spec).DefaultStubsByDirection;
         regularStubs.Values.Select(stub => stub.Name).Should().BeEquivalentTo("Stub up elevator", "Stub down elevator");
         greatPalaceStubs.Values.Select(stub => stub.Name).Should().BeEquivalentTo("Stub up elevator GP", "Stub down elevator GP");
-        greatPalaceStubs.Values.Should().OnlyContain(stub => stub.PalaceNumber == 7 && stub.IsStub);
+        greatPalaceStubs.Values.Should().OnlyContain(stub => stub.TargetPalaceNumber == 7 && stub.IsStub);
         new VanillaRoomPool(rooms, 1, props).DefaultStubsByDirection.Should().HaveCount(2);
         new VanillaRoomPool(rooms, 7, props).DefaultStubsByDirection.Should().BeEmpty();
     }

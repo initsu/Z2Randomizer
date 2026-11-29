@@ -88,21 +88,26 @@ internal static class RoomDefinitionFields
         };
     }
 
-    /// <summary>
-    /// Validates the source palace for vanilla rooms or the palace restriction for other rooms.
-    /// An explicit null allows a non-vanilla room to be shared across regular palaces.
-    /// </summary>
-    internal static int? ReadPalaceNumber(Dictionary<string, JsonElement> fields, bool vanilla)
+    /// <summary>Checks the pool restriction. Null allows sharing across regular palaces.</summary>
+    internal static void CheckPalaceNumber(Dictionary<string, JsonElement> fields)
     {
         var value = fields.GetValueOrDefault("palaceNumber");
-        if (value.ValueKind == JsonValueKind.Null && !vanilla) { return null; }
+        if (value.ValueKind == JsonValueKind.Null) { return; }
+        if (value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out int number) && number is >= 1 and <= 7) { return; }
+
+        throw new FormatException("Room needs a palaceNumber field. Use null for a shared regular-palace room or a number from 1–7.");
+    }
+
+    /// <summary>Reads the required vanilla ROM source palace.</summary>
+    internal static int ReadVanillaPalaceNumber(Dictionary<string, JsonElement> fields)
+    {
+        var value = fields.GetValueOrDefault("vanillaPalaceNumber");
         if (value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out int number) && number is >= 1 and <= 7)
         {
             return number;
         }
-        throw new FormatException(vanilla
-            ? "A vanilla room needs its source palaceNumber (1–7)."
-            : "Room needs a palaceNumber field. Use null for a shared regular-palace room or a number from 1–7.");
+
+        throw new FormatException("A vanilla room needs its vanillaPalaceNumber (1–7).");
     }
 
     /// <summary>Returns the target name when overrides contains a string.</summary>

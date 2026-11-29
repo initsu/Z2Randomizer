@@ -109,11 +109,11 @@ public static class RoomValidator
             var validRooms = validInputs.Select(input => input.Room).ToArray();
             var duplicateLayouts = validRooms.Concat(catalogueContext)
                 .Where(room => room.SideView is { Length: >= 4 })
-                .ToLookup(room => (room.PalaceNumber == 7, Convert.ToHexString(room.SideView)));
+                .ToLookup(room => (room.TargetPalaceNumber == 7, Convert.ToHexString(room.SideView)));
             var activeInputs = validInputs.Where(input => IsActuallyEnabled(input.Room)).ToArray();
             var regularRoomsWithValidLayouts = new List<RoomValidationInput>();
             // Keep the legacy report order: regular rooms, their mirrors, then Great Palace.
-            foreach (var input in activeInputs.Where(input => input.Room.PalaceNumber != 7))
+            foreach (var input in activeInputs.Where(input => input.Room.TargetPalaceNumber != 7))
             {
                 if (!CheckOriginal(input)) { continue; }
                 regularRoomsWithValidLayouts.Add(input);
@@ -124,7 +124,7 @@ public static class RoomValidator
                 currentInput = input;
                 CheckMirror(input.Room);
             }
-            foreach (var input in activeInputs.Where(input => input.Room.PalaceNumber == 7))
+            foreach (var input in activeInputs.Where(input => input.Room.TargetPalaceNumber == 7))
             {
                 if (CheckOriginal(input)) { CheckDuplicates(input.Room, duplicateLayouts); }
             }
@@ -141,7 +141,7 @@ public static class RoomValidator
             if (string.IsNullOrWhiteSpace(room.Name)) { Error("MissingRoomName", "Room is missing a name."); }
             else if (roomsByName[room.Name].Skip(1).Any()) { Error("DuplicateRoomName", "Room name is used more than once."); }
             if (!Enum.IsDefined(room.Group)) { Error("InvalidRoomGroup", "Room group is not recognized."); }
-            if (room.PalaceNumber is < 1 or > 7) { Error("InvalidPalaceNumber", "Palace number must be between 1 and 7 when specified."); }
+            if (room.TargetPalaceNumber is < 1 or > 7) { Error("InvalidPalaceNumber", "Palace number must be between 1 and 7 when specified."); }
 
             if (room.Connections is not { Length: 4 }) { Error("InvalidConnections", "Room must have four connection bytes."); }
             if (room.ItemPresenceBits is not { Length: 1 } || room.ItemPresenceBits[0] > 0xF) { Error("InvalidBitmask", "Room item bits must fit in four bits."); }
@@ -151,13 +151,13 @@ public static class RoomValidator
                 var linkedRooms = roomsByName[name];
                 var linked = linkedRooms.FirstOrDefault();
                 if (linked == null || linkedRooms.Skip(1).Any() || ReferenceEquals(room, linked) ||
-                    !HasReciprocalLink(room, linked) || linked.PalaceNumber != room.PalaceNumber ||
+                    !HasReciprocalLink(room, linked) || linked.TargetPalaceNumber != room.TargetPalaceNumber ||
                     (room.Enabled && linked.Enabled))
                 {
                     Error("InvalidLinkedRoom", $"Linked room \"{name}\" must resolve to a distinct, reciprocal segment for the same palace. At most one segment may be enabled.");
                 }
             }
-            if (room.PalaceNumber == 7)
+            if (room.TargetPalaceNumber == 7)
             {
                 CheckSideviewData<GreatPalaceObject>(room.SideView, "InvalidSideview");
                 if (room.MirrorSideView != null) { CheckSideviewData<GreatPalaceObject>(room.MirrorSideView, "InvalidMirrorSideview"); }
@@ -210,7 +210,7 @@ public static class RoomValidator
             var room = input.Room;
             try
             {
-                if (room.PalaceNumber == 7) { return CheckLayout<GreatPalaceObject, EnemiesGreatPalace>(room); }
+                if (room.TargetPalaceNumber == 7) { return CheckLayout<GreatPalaceObject, EnemiesGreatPalace>(room); }
                 if (room.PalaceGroup == PalaceGrouping.Palace346) { return CheckLayout<PalaceObject, EnemiesPalace346>(room); }
                 return CheckLayout<PalaceObject, EnemiesPalace125>(room);
             }
@@ -254,7 +254,7 @@ public static class RoomValidator
         {
             var sv = new SideviewEditable<T>(room.SideView);
             var ee = new EnemiesEditable<U>(room.Enemies);
-            bool greatPalace = room.PalaceNumber == 7;
+            bool greatPalace = room.TargetPalaceNumber == 7;
             if (!isMirrored && ee.Enemies.Count >= 12)
             {
                 Error("UnsafeEnemyCount", $"Room has {ee.Enemies.Count} enemies. Rooms with 12 enemies can crash the game.");
@@ -308,7 +308,7 @@ public static class RoomValidator
         private void CheckDuplicates(Room room, ILookup<(bool, string), Room> duplicateLayouts)
         {
             if (!room.Enabled || room.IsEntrance || room.IsBossRoom) { return; }
-            var copies = duplicateLayouts[(room.PalaceNumber == 7, Convert.ToHexString(room.SideView))].ToArray();
+            var copies = duplicateLayouts[(room.TargetPalaceNumber == 7, Convert.ToHexString(room.SideView))].ToArray();
             if (copies.Length == 1)
             {
                 if (!string.IsNullOrEmpty(room.DuplicateGroup))
@@ -340,15 +340,15 @@ public static class RoomValidator
             if (sv.TilesHeader == 0 /* palace room/cave */)
             {
                 //No problems found with this (not thoroughly tested)
-                if (room.PalaceNumber == 7 && sv.BackgroundPalette != 1) { Warning("BackgroundPalette", "Using an odd background palette"); }
+                if (room.TargetPalaceNumber == 7 && sv.BackgroundPalette != 1) { Warning("BackgroundPalette", "Using an odd background palette"); }
 
             }
             else if (sv.TilesHeader == 1 /* palace entrance (blue sky)/forest */)
             {
-                if (room.PalaceNumber != 7 && sv.BackgroundPalette != 0) { Warning("BackgroundPalette", "Using a background palette > 0 with Palace forest tiles"); }
-                else if (room.PalaceNumber == 7 && sv.BackgroundPalette != 1 && !room.IsEntrance) { Warning("BackgroundPalette", "Using a background palette other than 1 with GP forest tiles"); }
+                if (room.TargetPalaceNumber != 7 && sv.BackgroundPalette != 0) { Warning("BackgroundPalette", "Using a background palette > 0 with Palace forest tiles"); }
+                else if (room.TargetPalaceNumber == 7 && sv.BackgroundPalette != 1 && !room.IsEntrance) { Warning("BackgroundPalette", "Using a background palette other than 1 with GP forest tiles"); }
             }
-            else if (sv.TilesHeader == 3 && room.PalaceNumber == 7 && room.IsBossRoom)
+            else if (sv.TilesHeader == 3 && room.TargetPalaceNumber == 7 && room.IsBossRoom)
             {
             }
             else

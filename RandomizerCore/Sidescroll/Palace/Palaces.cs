@@ -120,7 +120,7 @@ public class Palaces
                 {
                     Room bossRoom = palace.BossRoom!;
                     // Generic elevator layouts copy the destination palace's vanilla boss enemies
-                    if (bossRoom.PalaceNumber != currentPalace)
+                    if (bossRoom.TargetPalaceNumber != currentPalace)
                     {
                         bossRoom.Enemies = (byte[])roomPool.VanillaBossRoom.Enemies.Clone();
                     }
@@ -128,6 +128,7 @@ public class Palaces
                 }
                 Diag.Retry("palace.generate", attempts, $"event=end palace={currentPalace} valid={palace.IsValid} rooms={palace.AllRooms.Count}");
             } while (!palace.IsValid);
+            palace.AllRooms.ForEach(room => room.FinalPalaceNumber = currentPalace);
             PalaceGenerator.DebugCheckDuplicates(props, palace);
             if (props.UsePalaceItemRoomCountIndicator && currentPalace != 7)
             {
@@ -148,7 +149,6 @@ public class Palaces
             {
                 group3MapIndex = palace.AssignMapNumbers(group3MapIndex, currentPalace == 7, palaceStyle.UsesVanillaRoomPool(), palaceSize, props.RemoveTbird);
             }
-            palace.AllRooms.ForEach(i => i.PalaceNumber = currentPalace);
             palace.ValidateRoomConnections();
             palaces.Add(palace);
         }

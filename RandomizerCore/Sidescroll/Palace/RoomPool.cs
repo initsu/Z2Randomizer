@@ -374,7 +374,7 @@ public class RoomPool
         if (Entrances.Count == 0)
         {
             Entrances.AddRange(roomsForDefaults.Entrances(RoomGroup.VANILLA)
-                .Where(room => CanUseFallback(room) && room.PalaceNumber == palaceNumber));
+                .Where(room => CanUseFallback(room) && room.TargetPalaceNumber == palaceNumber));
             if (Entrances.Count == 0)
             {
                 throw new UserFacingException("Incomplete Room Pool", "Room pool has no entrance rooms.");
@@ -392,11 +392,11 @@ public class RoomPool
         }
 
         DefaultUpEntrance = roomsForDefaults.Entrances(RoomGroup.V5_0)
-            .FirstOrDefault(i => CanUseFallback(i) && i.IsEntrance && i.CategorizeExits() == RoomExitType.DEADEND_EXIT_UP && i.PalaceNumber == palaceNumber);
+            .FirstOrDefault(i => CanUseFallback(i) && i.IsEntrance && i.CategorizeExits() == RoomExitType.DEADEND_EXIT_UP && i.TargetPalaceNumber == palaceNumber);
 
         DefaultDownBossRoom = roomsForDefaults.BossRooms(RoomGroup.V4_0)
             .FirstOrDefault(i => CanUseFallback(i) && i.CategorizeExits() == RoomExitType.DEADEND_EXIT_DOWN
-                      && (palaceNumber >= 6 ? i.PalaceNumber == palaceNumber : i.PalaceNumber == null));
+                      && (palaceNumber >= 6 ? i.TargetPalaceNumber == palaceNumber : i.TargetPalaceNumber == null));
 
         RemoveRooms(isBlocked);
 

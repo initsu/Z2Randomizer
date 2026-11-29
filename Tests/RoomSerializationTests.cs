@@ -79,6 +79,41 @@ public class RoomSerializationTests
     }
 
     [TestMethod]
+    [DataRow(RoomGroup.CUSTOM, null, 3, 6)]
+    [DataRow(RoomGroup.CUSTOM, null, null, 2)]
+    [DataRow(RoomGroup.V5_0, null, 7, 3)]
+    [DataRow(RoomGroup.VANILLA, 1, null, 3)]
+    [DataRow(RoomGroup.VANILLA, 3, 5, 5)]
+    public void PlacementAndCopyPreserveRomOriginAndPoolRestriction(
+        RoomGroup group, int? vanillaPalace, int? sourcePalace, int placedPalace)
+    {
+        string palaceField = sourcePalace?.ToString() ?? "null";
+        string vanillaPalaceField = vanillaPalace?.ToString() ?? "null";
+        var room = new Room($$"""
+            {
+                "name":"Source room", "author":"Test", "group":"{{group}}",
+                "palaceNumber":{{palaceField}}, "vanillaPalaceNumber":{{vanillaPalaceField}},
+                "map":0, "connections":"00FCFC00", "sideviewData":"04600F08", "enemies":"01"
+            }
+            """);
+        Assert.IsNull(room.FinalPalaceNumber);
+        int definitionHash = room.GetDeterministicHash();
+
+        room.FinalPalaceNumber = placedPalace;
+        var copy = new Room(room);
+
+        Assert.AreEqual(vanillaPalace, copy.VanillaPalaceNumber);
+        Assert.AreEqual(sourcePalace, copy.TargetPalaceNumber);
+        Assert.AreEqual(placedPalace, copy.FinalPalaceNumber);
+        Assert.AreEqual(Util.AsPalaceGrouping(placedPalace), copy.PalaceGroup);
+        Assert.AreEqual(definitionHash, copy.GetDeterministicHash());
+        using var serialized = JsonDocument.Parse(copy.Serialize());
+        Assert.AreEqual(palaceField, serialized.RootElement.GetProperty("palaceNumber").GetRawText());
+        Assert.AreEqual(vanillaPalaceField, serialized.RootElement.GetProperty("vanillaPalaceNumber").GetRawText());
+        Assert.IsFalse(serialized.RootElement.TryGetProperty("finalPalaceNumber", out _));
+    }
+
+    [TestMethod]
     public void CopyPreservesRoomDataAndKeepsMutableFieldsSeparate()
     {
         var source = new Room
