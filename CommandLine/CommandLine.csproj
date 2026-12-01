@@ -27,6 +27,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Update="README.txt" CopyToPublishDirectory="PreserveNewest" />
     <None Update="DefaultPlayerOptions.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
