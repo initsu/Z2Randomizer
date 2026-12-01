@@ -6,6 +6,8 @@ using NLog;
 
 namespace Z2Randomizer.RandomizerCore.Sidescroll.Palace;
 
+using Z2Randomizer.RandomizerCore.Sidescroll.Room;
+
 public abstract class CoordinatePalaceGenerator : PalaceGenerator
 {
     private static readonly RoomExitType[] PRIORITY_ROOM_SHAPES = [RoomExitType.DROP_STUB, RoomExitType.DROP_T];

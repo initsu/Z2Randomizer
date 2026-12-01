@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Z2Randomizer.RandomizerCore;
 using Z2Randomizer.RandomizerCore.Sidescroll.Palace;
+using Z2Randomizer.RandomizerCore.Sidescroll.Room;
 
 namespace Z2Randomizer.Tests;
 

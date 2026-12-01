@@ -2,7 +2,7 @@ using System;
 using System.Linq;
 using Z2Randomizer.RandomizerCore.Sidescroll.Palace;
 
-namespace Z2Randomizer.RandomizerCore.Sidescroll;
+namespace Z2Randomizer.RandomizerCore.Sidescroll.Room;
 
 /// <summary>Reads vanilla room data at a palace group and map index.</summary>
 public sealed class VanillaRoomData

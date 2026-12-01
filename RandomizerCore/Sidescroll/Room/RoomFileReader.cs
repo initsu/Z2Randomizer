@@ -5,9 +5,8 @@ using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using YamlDotNet.Core;
-using Z2Randomizer.RandomizerCore.Sidescroll.Palace;
 
-namespace Z2Randomizer.RandomizerCore.Sidescroll;
+namespace Z2Randomizer.RandomizerCore.Sidescroll.Room;
 
 /// <summary>File contents, source ROM, and default group used to read their definitions.</summary>
 /// <remarks>IsBundled routes this file's rooms to the bundled output collection when supplied.</remarks>

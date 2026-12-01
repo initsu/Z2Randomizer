@@ -5,6 +5,8 @@ using YamlDotNet.Core.Tokens;
 
 namespace Z2Randomizer.RandomizerCore.Sidescroll.Palace;
 
+using Z2Randomizer.RandomizerCore.Sidescroll.Room;
+
 public class RandomItemRoomSelectionStrategy : ItemRoomSelectionStrategy
 {
     private const int MAX_ATTEMPTS = 200;

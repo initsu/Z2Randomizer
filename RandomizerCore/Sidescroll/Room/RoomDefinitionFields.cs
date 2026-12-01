@@ -5,9 +5,8 @@ using System.Linq;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using Z2Randomizer.RandomizerCore.Sidescroll.Palace;
 
-namespace Z2Randomizer.RandomizerCore.Sidescroll;
+namespace Z2Randomizer.RandomizerCore.Sidescroll.Room;
 
 /// <summary>
 /// Shared room-file rules for runtime loading and bundled-room aggregation.

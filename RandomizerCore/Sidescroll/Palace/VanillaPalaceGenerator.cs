@@ -6,6 +6,8 @@ using NLog;
 
 namespace Z2Randomizer.RandomizerCore.Sidescroll.Palace;
 
+using Z2Randomizer.RandomizerCore.Sidescroll.Room;
+
 public class VanillaPalaceGenerator() : PalaceGenerator
 {
     private static readonly Logger logger = LogManager.GetCurrentClassLogger();

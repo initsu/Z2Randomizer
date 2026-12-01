@@ -8,6 +8,8 @@ using Z2Randomizer.RandomizerCore.Enemy;
 
 namespace Z2Randomizer.RandomizerCore.Sidescroll.Palace;
 
+using Z2Randomizer.RandomizerCore.Sidescroll.Room;
+
 public class MirrorPalaceGenerator : RandomWalkCoordinatePalaceGenerator
 {
     private const float DROP_CHANCE = 0.3f;
