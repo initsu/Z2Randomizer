@@ -44,7 +44,7 @@ the trace build. The trace can include spoilers, room maps and RNG state.
 
    | What repeats | Where to look |
    |---|---|
-   | `config.item-allocation` with `phase=initial-roll` or `phase=palace-room-reroll` | `RandomizerConfiguration.Export`. Each line is a roll rejected by `HasEnoughSpaceToAllocateItems`. Compare the start/max container counts and item-pool settings. The late loop rerolls only palace room counts. |
+   | `config.item-allocation` with `phase=initial-roll` | `RandomizerConfiguration.Export`. Each line is a candidate rejected by `HasEnoughSpaceToAllocateItems`. Compare the start/max container counts, resolved item-pool settings and palace item-room counts. |
    | `palace.retry`, with the same `palace.validation` failure | The outer palace-set loop in `Hyrule.Randomize`. Follow `failed check=...` to `Palaces.ValidatePalaces` and the related `palace.validation.bfs` lines. `palace.generate` tracks attempts at one palace. |
    | `overworld.connections` or `overworld.connector` | `Hyrule.ProcessOverworld`. Check the connector name, endpoints and excluded continents. |
    | `terrain.retry` or `terrain.reject` | Look at the world, biome and rejection reason. `encoding-retry` can repeat inside a single `Terraform` call. |
@@ -90,10 +90,11 @@ Palace-validation failures report every time. Traversal probes such as
 `palace.bfs.loop` sample both the call number and progress within that call.
 They start reporting on otherwise unsampled calls at 1,000 passes or dequeues.
 
-### Example of a stuck configuration
+### Historical example of a stuck configuration
 
-In one run, the config stage stayed active and the trace repeated these lines
-with climbing attempt numbers. The excerpt omits the remaining fields.
+Before removal of the late palace-room reroll, one run kept the config stage
+active and repeated these lines with climbing attempt numbers. The excerpt omits
+the remaining fields.
 
 ```text
 [Z2R:timing] stage=config event=begin
@@ -101,10 +102,14 @@ with climbing attempt numbers. The excerpt omits the remaining fields.
 [Z2R:config.item-allocation] attempt=2 phase=palace-room-reroll reason=insufficient-item-space hearts=3/8 magic=4/8 mixItems=False ...
 ```
 
-The phase points to the second allocation loop in `RandomizerConfiguration.Export`.
+The phase identified the former second allocation loop in `RandomizerConfiguration.Export`.
 In this run, the fifth Heart Container in the item pool needed an extra overworld
 slot. The pools were separate, so rerolling palace room counts could never free
 that slot.
+
+Palace counts are now resolved after the item-pool settings and validated in the
+initial allocation loop. Normalization keeps that validated allocation, and
+`phase=palace-room-reroll` is no longer emitted.
 
 ## Trace reference
 

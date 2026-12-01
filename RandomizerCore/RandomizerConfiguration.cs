@@ -1185,6 +1185,7 @@ public sealed partial class RandomizerConfiguration() : INotifyPropertyChanged
             }
         }
 
+        //Sword techs in the pool mean swapping stabs is meaningless.
         properties.SwapUpAndDownStab = swapUpAndDownStabIncluded() && !properties.IncludeSwordTechsInShuffle
             && (swapUpAndDownStab ?? GetIndeterminateFlagValue(r));
 
@@ -1410,6 +1411,7 @@ public sealed partial class RandomizerConfiguration() : INotifyPropertyChanged
         properties.MagicEffectiveness = magicEffectiveness;
         properties.LifeEffectiveness = includeDifficulty ? lifeEffectiveness : LifeEffectiveness.VANILLA;
         properties.ShuffleLifeRefill = shuffleLifeRefillAmount;
+        //If spells are in the shuffle pool, shuffle spells means nothing, so disable it
         properties.ShuffleSpellLocations = shuffleSpellLocationsIncluded() && !properties.IncludeSpellsInShuffle
             && (shuffleSpellLocations ?? GetIndeterminateFlagValue(r));
         properties.DisableMagicRecs = disableMagicContainerRequirements ?? GetIndeterminateFlagValue(r);
@@ -1547,11 +1549,11 @@ public sealed partial class RandomizerConfiguration() : INotifyPropertyChanged
         properties.DisableHUDLag = disableHUDLag;
         properties.RandomizeKnockback = randomizeKnockback;
 
-        NormalizeProperties(properties, r);
+        NormalizeProperties(properties);
         return properties;
     }
 
-    private void NormalizeProperties(RandomizerProperties properties, Random r)
+    private static void NormalizeProperties(RandomizerProperties properties)
     {
         using var rewrites = properties.AllowRewrites();
 
@@ -1559,33 +1561,15 @@ public sealed partial class RandomizerConfiguration() : INotifyPropertyChanged
         //This is a replication of a bunch of logic from the UI so that configurations from sources other than the UI (YAML?)
         //or indeterminately generated properties still correspond to sanity. Without this you get randomly ungeneratable seeds.
 
-        bool rerollPalaceItemRoomCounts = false;
-
         if (!properties.ShuffleEncounters)
         {
             properties.AllowPathEnemies = false;
             properties.IncludeLavaInEncounterShuffle = false;
         }
 
-        if (properties.IncludeSwordTechsInShuffle)
-        {
-            properties.SwapUpAndDownStab = false;
-        }
-
         if (properties is { ShuffleOverworldEnemies: false, ShufflePalaceEnemies: false })
         {
             properties.MixLargeAndSmallEnemies = false;
-        }
-
-        if (!properties.ShufflePalaceItems || !properties.ShuffleOverworldItems)
-        {
-            properties.MixOverworldPalaceItems = false;
-            rerollPalaceItemRoomCounts = true;
-        }
-
-        if (!properties.ShuffleOverworldItems)
-        {
-            properties.PbagItemShuffle = false;
         }
 
         if (properties.RequireTbird)
@@ -1623,33 +1607,6 @@ public sealed partial class RandomizerConfiguration() : INotifyPropertyChanged
         if (properties.ReplaceFireWithDash)
         {
             Debug.Assert(properties.LinkedFireSpell == null);
-        }
-
-        //If spells are in the shuffle pool, shuffle spells means nothing, so disable it
-        if (properties.IncludeSpellsInShuffle)
-        {
-            properties.ShuffleSpellLocations = false;
-        }
-
-        //Same principle with sword techs in the pool meaning swap stabs is meaningless.
-        if (properties.IncludeSwordTechsInShuffle)
-        {
-            properties.SwapUpAndDownStab = false;
-        }
-
-        if (rerollPalaceItemRoomCounts)
-        {
-#if Z2R_DIAGNOSTICS
-            long palaceRoomRerollFailures = 0;
-#endif
-            while (true)
-            {
-                AssignPalaceItemCounts(properties, r);
-                if (properties.HasEnoughSpaceToAllocateItems()) break;
-#if Z2R_DIAGNOSTICS
-                TraceItemAllocationRetry(++palaceRoomRerollFailures, "palace-room-reroll", properties);
-#endif
-            }
         }
     }
 
