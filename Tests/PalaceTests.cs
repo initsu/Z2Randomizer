@@ -67,6 +67,9 @@ public class PalaceTests
 
     #region Drop bypasses boss
 
+    // The test layouts put their elevator connectors on the first page.
+    private static byte[] SideviewWithElevator() => [0x06, 0x60, 0x88, 0x08, 0xF7, 0x54];
+
     private static Room AddRoom(
     Palace palace, int x, int y, string name,
     bool isEntrance = false, bool hasItem = false,
@@ -86,9 +89,10 @@ public class PalaceTests
             IsBossRoom = isBossRoom,
             HasDrop = hasDrop,
             IsDropZone = isDropZone,
-            ElevatorScreen = 0, // The test layouts put their vertical connectors on the same screen.
             coords = new(x, y),
-            SideView = [0x04, 0x60, 0x00, 0x08],
+            SideView = hasUpExit || (hasDownExit && !hasDrop)
+                ? SideviewWithElevator()
+                : [0x04, 0x60, 0x00, 0x08],
             Enemies = [0x01],
             ItemPresenceBits = [0x0F],
             Connections = BuildConnections(hasLeftExit, hasRightExit, hasUpExit, hasDownExit),
@@ -239,6 +243,8 @@ public class PalaceTests
         var H = palace.AllRooms.First(room => room.Name == "H");
         D.SetConnections(BuildConnections(hasLeftExit: true, hasRightExit: true, hasDownExit: true));
         H.SetConnections(BuildConnections(hasLeftExit: true, hasRightExit: true, hasUpExit: true));
+        D.SideView = SideviewWithElevator();
+        H.SideView = SideviewWithElevator();
         ShapeFirstCoordinatePalaceGenerator.ConnectRooms(palace).Wait();
         return palace;
     }
@@ -258,6 +264,8 @@ public class PalaceTests
         var J = palace.AllRooms.First(room => room.Name == "J");
         I.SetConnections(BuildConnections(hasLeftExit: true, hasDownExit: true));
         J.SetConnections(BuildConnections(hasLeftExit: true, hasUpExit: true));
+        I.SideView = SideviewWithElevator();
+        J.SideView = SideviewWithElevator();
         ShapeFirstCoordinatePalaceGenerator.ConnectRooms(palace).Wait();
         return palace;
     }

@@ -25,7 +25,6 @@ namespace Z2Randomizer.RandomizerCore.Sidescroll.Room;
 internal static class RoomDefinitionFields
 {
     internal const byte DefaultItemBits = 0xF;
-    internal const int DefaultElevatorScreen = -1;
     internal const bool DefaultEnabled = true;
     internal const RoomGroup DefaultGroup = RoomGroup.NONE;
     internal const Boss DefaultBoss = Boss.NONE;
@@ -51,8 +50,6 @@ internal static class RoomDefinitionFields
                 JsonValueKind.Number => value.TryGetInt32(out int group) && group == (int)DefaultGroup,
                 _ => false,
             },
-            "elevatorscreen" => value.ValueKind == JsonValueKind.Number &&
-                value.TryGetInt32(out int screen) && screen == DefaultElevatorScreen,
             "boss" => value.ValueKind switch
             {
                 JsonValueKind.String => string.Equals(value.GetString(), DefaultBoss.ToString(), StringComparison.OrdinalIgnoreCase),
@@ -216,6 +213,7 @@ internal static class RoomDefinitionFields
         }
         room.Remove("palaceGroup");
         room.Remove("memoryAddress");
+        room.Remove("elevatorScreen");
         return room;
     }
 

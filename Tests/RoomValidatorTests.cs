@@ -45,7 +45,6 @@ public class RoomValidatorTests
         var room = ReadRoom("regular");
         room.SideView = [4, 0x40, 0x0F, 0x08]; // Three pages.
         room.Enemies = [1];
-        room.ElevatorScreen = -1;
         room.SetConnections([0, 0xFC, 0xFC, 0]); // Both sides: the warning also applies after mirroring.
         RoomValidationInput[] inputs = [new(room, "room.yml", 1)];
 
@@ -64,7 +63,7 @@ public class RoomValidatorTests
         var primary = rooms[0];
         var secondary = rooms[1];
         secondary.SetConnections([0xFC, 0xFC, 0, 0xFC]);
-        secondary.ElevatorScreen = -1;
+        secondary.SideView = [4, 0x60, 0x0F, 0x08];
         RoomValidationInput[] inputs = [new(secondary, "secondary.json")];
 
         Assert.IsTrue(RoomValidator.Validate(inputs).Any(d => d.Id == "InvalidLinkedRoom"));
