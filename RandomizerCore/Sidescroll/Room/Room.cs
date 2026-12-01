@@ -6,7 +6,6 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using NLog;
-using js65;
 using Z2Randomizer.RandomizerCore.Enemy;
 using Z2Randomizer.RandomizerCore.Sidescroll.Palace;
 
@@ -86,7 +85,6 @@ public class Room : IJsonOnDeserialized, IDeterministicHash
     [JsonIgnore] public byte Map { get; set; }
     [JsonIgnore] public PalaceGrouping? PalaceGroup => Util.AsPalaceGrouping(FinalPalaceNumber);
     // Output ROM address assigned after the room has its final palace and map.
-    [JsonIgnore] public int ConnectionStartAddress { get; private set; }
     [JsonIgnore] public byte[] NewEnemies { get; set; }
     [JsonIgnore] public Collectable? Collectable { get; set; }
 
@@ -159,7 +157,6 @@ public class Room : IJsonOnDeserialized, IDeterministicHash
 
         FinalPalaceNumber = room.FinalPalaceNumber;
         Map = room.Map;
-        ConnectionStartAddress = room.ConnectionStartAddress;
         NewEnemies = new byte[Enemies.Length];
         coords = room.coords;
     }
@@ -213,111 +210,6 @@ public class Room : IJsonOnDeserialized, IDeterministicHash
     {
         return JsonSerializer.Serialize(this, RoomSerializationContext.Default.Room);
     }
-
-    public void WriteSideViewPtr(AsmModule a, string label)
-    {
-        var tableAddr = PalaceGroup switch
-        {
-            PalaceGrouping.Palace125 => RomMap.SIDEVIEW_PTR_TABLE_P125,
-            PalaceGrouping.Palace346 => RomMap.SIDEVIEW_PTR_TABLE_P346,
-            PalaceGrouping.PalaceGp => RomMap.SIDEVIEW_PTR_TABLE_GP,
-            _ => throw new NotImplementedException(),
-        };
-        tableAddr += Map * 2;
-        a.Segment(PalaceGroup == PalaceGrouping.PalaceGp ? "PRG5" : "PRG4");
-        a.RomOrg(tableAddr);
-        a.Word(AsmModule.Symbol(label));
-    }
-
-    public int UpdateEnemies(AsmModule a, int enemyAddr, bool hardCarock)
-    {
-        //If we're using vanilla enemies, just clone them to newenemies so the logic can be the same for shuffled vs not
-        if (NewEnemies[0] == 0)
-        {
-            NewEnemies = Enemies;
-        }
-        int? enemySourcePalaceNumber = VanillaPalaceNumber ?? TargetPalaceNumber;
-        if (enemySourcePalaceNumber != FinalPalaceNumber)
-        {
-        if (NewEnemies.Length > 1 && PalaceGroup == PalaceGrouping.Palace346)
-        {
-            for (var i = 2; i < NewEnemies.Length; i += 2)
-            {
-                // Replace any "Rebo Unhorsed" enemies, as that's a generator in P125
-                int enemyId = (NewEnemies[i] & 0x3F);
-                    if (enemyId == 0x0A && Boss == Boss.NONE && !HasItem)
-                {
-                    NewEnemies[i] = (byte)(0x0F + (NewEnemies[i] & 0xC0));
-                }
-
-                if (hardCarock && enemyId == (int)EnemiesPalace346.CAROCK)
-                {
-                    // move Hard Carock 1 tile to the right
-                    NewEnemies[i - 1] = 0x6C;
-                }
-            }
-        }
-        }
-
-        //Reconstructed palaces require us to rewrite the enemy pointers table.
-        var enemyDataAddr = enemyAddr;
-        var tableAddr = 0;
-        switch (PalaceGroup)
-        {
-            //Write the updated pointers
-            case PalaceGrouping.Palace125:
-                enemyDataAddr -= 0x98b0;
-                tableAddr = Enemy.Enemies.Palace125EnemyPtr + Map * 2;
-                break;
-            case PalaceGrouping.Palace346:
-                enemyDataAddr -= 0x98b0;
-                tableAddr = Enemy.Enemies.Palace346EnemyPtr + Map * 2;
-                break;
-            default:
-                enemyDataAddr -= 0xd8b0;
-                tableAddr = Enemy.Enemies.GPEnemyPtr + Map * 2;
-                break;
-        }
-
-        a.RomOrg(tableAddr);
-        a.Word((ushort)enemyDataAddr);
-
-        a.RomOrg(enemyAddr);
-        a.Byt(NewEnemies);
-        return NewEnemies.Length;
-    }
-
-    public void PutItemPresenceBitsIntoFinalTable(Dictionary<PalaceGrouping, byte[]> palaceItemBits)
-    {
-        PalaceGrouping palaceGroup = PalaceGroup ?? throw new Exception("Unable to assign ItemPresenceBits on a room with no palace group");
-
-        var old = palaceItemBits[palaceGroup][Map / 2];
-        if (Map % 2 == 0)
-        {
-            old = (byte)(old & 0x0F);
-            old = (byte)((ItemPresenceBits[0] << 4) | old);
-        }
-        else
-        {
-            old = (byte)(old & 0xF0);
-            old = (byte)((ItemPresenceBits[0]) | old);
-        }
-        palaceItemBits[palaceGroup][Map / 2] = old;
-    }
-
-    public void UpdateConnectionStartAddress()
-    {
-        var group = PalaceGroup ?? throw new ImpossibleException("Cannot update connection address without a palace group.");
-        ConnectionStartAddress = GetConnectionStartAddress(group, Map);
-    }
-
-    internal static int GetConnectionStartAddress(PalaceGrouping group, byte map) => (group switch
-    {
-        PalaceGrouping.Palace125 => RomMap.PALACE_CONNECTIONS_P125,
-        PalaceGrouping.Palace346 => RomMap.PALACE_CONNECTIONS_P346,
-        PalaceGrouping.PalaceGp => RomMap.PALACE_CONNECTIONS_GP,
-        _ => throw new ArgumentOutOfRangeException(nameof(group), group, null),
-    }) + map * 4;
 
     public int CountExits()
     {
@@ -373,6 +265,37 @@ public class Room : IJsonOnDeserialized, IDeterministicHash
             sb.Append(HasDrop ? "Drop " : "Down ");
         }
         return sb.ToString();
+    }
+
+    internal void PrepareEnemiesForPalace(bool hardCarock)
+    {
+        // Use the room's original enemy data when enemy shuffling did not supply a list.
+        if (NewEnemies[0] == 0)
+        {
+            NewEnemies = Enemies;
+        }
+
+        int? enemySourcePalaceNumber = VanillaPalaceNumber ?? TargetPalaceNumber;
+        if (enemySourcePalaceNumber == FinalPalaceNumber || PalaceGroup != PalaceGrouping.Palace346)
+        {
+            return;
+        }
+
+        for (int i = 2; i < NewEnemies.Length; i += 2)
+        {
+            // In P346, the P125 generator's ID is used by unhorsed Rebonack.
+            int enemyId = NewEnemies[i] & 0x3F;
+            if (enemyId == 0x0A && Boss == Boss.NONE)
+            {
+                NewEnemies[i] = (byte)(0x0F + (NewEnemies[i] & 0xC0));
+            }
+
+            if (hardCarock && enemyId == (int)EnemiesPalace346.CAROCK)
+            {
+                // Move Hard Carock one tile to the right.
+                NewEnemies[i - 1] = 0x6C;
+            }
+        }
     }
 
     public void AdjustContinuingBossRoom()
@@ -1091,19 +1014,6 @@ public class Room : IJsonOnDeserialized, IDeterministicHash
                 sideviewIndex++;
             }
         }
-    }
-
-    /// Get the ROM address for the room's sideview NES pointer
-    public int GetSideviewPtrRomAddr()
-    {
-        int basePtr = PalaceGroup switch
-        {
-            PalaceGrouping.Palace125 => RomMap.SIDEVIEW_PTR_TABLE_P125,
-            PalaceGrouping.Palace346 => RomMap.SIDEVIEW_PTR_TABLE_P346,
-            PalaceGrouping.PalaceGp => RomMap.SIDEVIEW_PTR_TABLE_GP,
-            _ => throw new NotImplementedException(),
-        };
-        return basePtr + Map * 2;
     }
 
     public int GetDeterministicHash()
