@@ -243,7 +243,6 @@ public class Hyrule
             ROMData = new ROM(vanillaRomData.ToArray(), true);
 
             bool raftIsRequired = IsRaftAlwaysRequired(props);
-            bool passedValidation = false;
             HashSet<int> freeBanks = [];
             if (ct.IsCancellationRequested)
             {
@@ -256,10 +255,10 @@ public class Hyrule
 #if Z2R_DIAGNOSTICS
             long palaceAttempts = 0;
 #endif
-            while (palaces.Count != 7 || passedValidation == false)
+            while (palaces.Count != 7)
             {
 #if Z2R_DIAGNOSTICS
-                Diag.Retry("palace.retry", ++palaceAttempts, $"event=begin count={palaces.Count} packed={passedValidation}");
+                Diag.Retry("palace.retry", ++palaceAttempts, $"event=begin count={palaces.Count}");
 #endif
                 freeBanks = new(ROM.FreeRomBanks);
                 var palaceGenerator = new Palaces();
@@ -289,11 +288,8 @@ public class Hyrule
                     //palaces[6].RandomizeSmallItems(RNG, props.ExtraKeys);
                 }
 
-                AsmModule sideviewModule = new();
-                passedValidation = await FillPalaceRooms(sideviewModule);
-
-                Diag.Trace("palace", $"event=packed count={palaces.Count} valid={passedValidation}");
-                assembler.Add(sideviewModule);
+                assembler.Add(PalaceRoomRomWriter.BuildRoomDataModule(palaces, ROMData, props.HardBosses));
+                Diag.Trace("palace", $"event=packed count={palaces.Count}");
             }
 
 #if Z2R_DIAGNOSTICS
@@ -1321,143 +1317,6 @@ public class Hyrule
             itemIndex += collectableCount;
             location.SetCollectables(newCollectables, true);
         }
-    }
-
-    private async Task<bool> FillPalaceRooms(AsmModule sideviewModule)
-    {
-        //AssemblerCommon.AssemblerCommon validation_sideview_module = new();
-        //AssemblerCommon.AssemblerCommon validation_gp_sideview_module = new();
-
-        //This is an awful hack. We need to make a determination about whether the sideviews can fit in the available space,
-        //but there is (at present) no way to test whether that is possible without rendering the entire engine into an irrecoverably
-        //broken state, so we'll just run it twice. As long as this is the first modification that gets made on the engine, this is
-        //guaranteed to succeed iff running on the original engine would succeed.
-        //Jrowe feel free to engineer a less insane fix here.
-        using Assembler validationEngine = CreateAssemblyEngine();
-
-        int i = 0;
-        //If multiple palaces use the same item room, they'll get consolidated under a single sideview
-        //with multiple pointers, but then when the item update happens later, it will affect all the rooms,
-        //so do a first pass with distinct items so all item rooms are always separate sideviews
-        int itemRoomIndex = 0;
-        Collectable[] temporaryCollectables = Enum.GetValues<Collectable>().Where(i => !i.IsInternalUse() && !i.IsMinorItem()).ToArray();
-        foreach (Palace palace in palaces)
-        {
-            foreach (Room itemRoom in palace.ItemRooms)
-            {
-                while (((Collectable)itemRoomIndex).IsMinorItem())
-                {
-                    itemRoomIndex++;
-                }
-                itemRoom.UpdateSideviewItem(temporaryCollectables[itemRoomIndex++]);
-            }
-        }
-        //In Reconstructed, enemy pointers aren't separated between 125 and 346, they're just all in 1 big pile,
-        //so we just start at the 125 pointer address
-        // int enemyAddr = Enemies.NormalPalaceEnemyAddr;
-        Dictionary<byte[], List<Room>> sideviews = new(new Util.StandardByteArrayEqualityComparer());
-        Dictionary<byte[], List<Room>> sideviewsgp = new(new Util.StandardByteArrayEqualityComparer());
-        foreach (Room room in palaces.Where(palace => palace.Number < 7).SelectMany(palace => palace.AllRooms).Where(room => room.Enabled))
-        {
-            if (sideviews.TryGetValue(room.SideView, out var value))
-            {
-                value.Add(room);
-            }
-            else
-            {
-                sideviews.Add(room.SideView, [room]);
-            }
-        }
-        foreach (Room room in palaces.Where(palace => palace.Number == 7).SelectMany(palace => palace.AllRooms).Where(room => room.Enabled))
-        {
-            if (sideviewsgp.TryGetValue(room.SideView, out var value))
-            {
-                value.Add(room);
-            }
-            else
-            {
-                sideviewsgp.Add(room.SideView, [room]);
-            }
-        }
-
-        var palaceItemBits = new Dictionary<PalaceGrouping, byte[]>
-        {
-            [PalaceGrouping.Palace125] = ROMData.GetBytes(RomMap.PALACE_ITEM_PRESENCE_BITS_P125, 0x20),
-            [PalaceGrouping.Palace346] = ROMData.GetBytes(RomMap.PALACE_ITEM_PRESENCE_BITS_P346, 0x20),
-            [PalaceGrouping.PalaceGp] = ROMData.GetBytes(RomMap.PALACE_ITEM_PRESENCE_BITS_GP, 0x20),
-        };
-
-        int enemyAddr = Enemies.NormalPalaceEnemyAddr;
-        foreach (var sv in sideviews.Keys)
-        {
-            var name = "Sideview_" + i++;
-            sideviewModule.Segment(["PRG1C", "PRG1D"]);
-            sideviewModule.Reloc();
-            sideviewModule.Label(name);
-            sideviewModule.Byt(sv);
-            //var j = 0;
-            foreach (var room in sideviews[sv])
-            {
-                room.WriteSideViewPtr(sideviewModule, name);
-                room.PutItemPresenceBitsIntoFinalTable(palaceItemBits);
-                enemyAddr += room.UpdateEnemies(sideviewModule, enemyAddr, props.HardBosses);
-                room.UpdateConnectionStartAddress();
-            }
-        }
-
-        i = 0;
-        enemyAddr = Enemies.GPEnemyAddr;
-        //GP Reconstructed
-        foreach (var sv in sideviewsgp.Keys)
-        {
-            var name = "SideviewGP_" + i++;
-            sideviewModule.Segment(["PRG1C", "PRG1D"]);
-            sideviewModule.Reloc();
-            sideviewModule.Label(name);
-            sideviewModule.Byt(sv);
-            //var j = 0;
-            foreach (var room in sideviewsgp[sv])
-            {
-                room.WriteSideViewPtr(sideviewModule, name);
-                room.PutItemPresenceBitsIntoFinalTable(palaceItemBits);
-                enemyAddr += room.UpdateEnemies(sideviewModule, enemyAddr, props.HardBosses);
-                room.UpdateConnectionStartAddress();
-            }
-        }
-
-        // Add the palace item bits to the assembler
-        sideviewModule.Segment("PRG5");
-        foreach (var (palaceGroup, itemBits) in palaceItemBits)
-        {
-            sideviewModule.Org((ushort)(0xBB95 + ((byte)palaceGroup) * 0x20));
-            sideviewModule.Byt(itemBits);
-        }
-
-        /* this shouldn't be needed anymore
-        try
-        {
-            ROM testRom = new(ROMData);
-            Random testRng = new(SeedHash);
-            //This continues to get worse, the text is based on the palaces and asm patched, so it needs to
-            //be tested here, but we don't actually know what they will be until later, for now i'm just
-            //testing with the vanilla text, but this could be an issue down the line.
-            ApplyAsmPatches(props, validationEngine, testRng, ROMData.GetGameText(), testRom, new StatRandomizer(testRom, props));
-            validationEngine.Add(sideviewModule);
-            await testRom.ApplyAsm(validationEngine); //.Wait(ct);
-        }
-        catch (Exception e)
-        {
-            // Microsoft.ClearScript.ScriptEngine needs to be abstracted for browser
-            if (e.Message.Contains("Could not find space for"))
-            {
-                logger.Debug(e, "Room packing failed. Retrying.");
-                return false;
-            }
-            logger.Error(e, "Failed to build assembly patches");
-            throw;
-        }
-        */
-        return true;
     }
 
     private bool IsEverythingReachable()
@@ -2506,9 +2365,10 @@ public class Hyrule
 
         foreach (Palace palace in palaces)
         {
-            palace.AssertItemRoomsAreUnique(ROMData);
+            PalaceRoomRomWriter.AssertItemRoomsAreUnique(palace.ItemRooms, ROMData);
             palace.ValidateRoomConnections();
-            palace.WriteConnections(ROMData);
+            palace.MergeLinkedRooms();
+            PalaceRoomRomWriter.WriteConnections(palace.AllRooms, ROMData);
         }
 
         /*
@@ -2552,7 +2412,7 @@ public class Hyrule
                 foreach (Room itemRoom in loc.Palace.ItemRooms)
                 {
                     Debug.Assert(itemRoom.Collectable != null, $"Item room {itemRoom.Name} map {itemRoom.Map} in palace {loc.Palace.Number} is missing its item");
-                    ROMData.UpdateItem((Collectable)itemRoom.Collectable, itemRoom);
+                    PalaceRoomRomWriter.WriteItemRoomCollectable(itemRoom, (Collectable)itemRoom.Collectable, ROMData);
                 }
             }
 

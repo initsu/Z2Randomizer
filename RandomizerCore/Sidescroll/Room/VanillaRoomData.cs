@@ -22,15 +22,9 @@ public sealed class VanillaRoomData
 
     public byte[] ReadSideview(PalaceGrouping group, byte map)
     {
-        int table = group switch
-        {
-            PalaceGrouping.Palace125 => RomMap.SIDEVIEW_PTR_TABLE_P125,
-            PalaceGrouping.Palace346 => RomMap.SIDEVIEW_PTR_TABLE_P346,
-            PalaceGrouping.PalaceGp => RomMap.SIDEVIEW_PTR_TABLE_GP,
-            _ => throw new ArgumentOutOfRangeException(nameof(group)),
-        };
+        int pointer = RomMap.GetPalaceSideviewPointerAddress(group, map);
         int offset = group == PalaceGrouping.PalaceGp ? RomMap.VANILLA_GP_SIDEVIEW_POINTER_BASE : RomMap.VANILLA_PALACE_SIDEVIEW_POINTER_BASE;
-        return ReadRecord(table, offset, map);
+        return ReadRecord(pointer, offset, map);
     }
 
     public byte[] ReadEnemies(PalaceGrouping group, byte map)
@@ -43,33 +37,26 @@ public sealed class VanillaRoomData
             _ => throw new ArgumentOutOfRangeException(nameof(group)),
         };
         int offset = group == PalaceGrouping.PalaceGp ? RomMap.VANILLA_GP_ENEMY_POINTER_BASE : RomMap.VANILLA_PALACE_ENEMY_POINTER_BASE;
-        return ReadRecord(table, offset, map);
+        return ReadRecord(table + map * 2, offset, map);
     }
 
     public byte[] ReadConnections(PalaceGrouping group, byte map)
     {
         ArgumentOutOfRangeException.ThrowIfGreaterThan(map, LastMap);
-        return rom.GetBytes(Room.GetConnectionStartAddress(group, map), 4);
+        return rom.GetBytes(RomMap.GetPalaceConnectionAddress(group, map), 4);
     }
 
     public byte ReadItemBits(PalaceGrouping group, byte map)
     {
         ArgumentOutOfRangeException.ThrowIfGreaterThan(map, LastMap);
-        int table = group switch
-        {
-            PalaceGrouping.Palace125 => RomMap.PALACE_ITEM_PRESENCE_BITS_P125,
-            PalaceGrouping.Palace346 => RomMap.PALACE_ITEM_PRESENCE_BITS_P346,
-            PalaceGrouping.PalaceGp => RomMap.PALACE_ITEM_PRESENCE_BITS_GP,
-            _ => throw new ArgumentOutOfRangeException(nameof(group)),
-        };
+        int table = RomMap.GetPalaceItemPresenceBitsTable(group);
         byte bothMaps = rom.GetByte(table + map / 2);
         return (byte)(map % 2 == 0 ? bothMaps >> 4 : bothMaps & 0xF);
     }
 
-    private byte[] ReadRecord(int table, int offset, byte map)
+    private byte[] ReadRecord(int pointer, int offset, byte map)
     {
         ArgumentOutOfRangeException.ThrowIfGreaterThan(map, LastMap);
-        int pointer = table + map * 2;
         int address = offset + rom.GetShort(pointer + 1, pointer);
         if (address >= ROM.VanillaChrRomOffs)
         {

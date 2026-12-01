@@ -20,7 +20,6 @@ public partial class Palace(int number, bool palaceItemsAreShufflable)
     private const double DROPS_CAN_LEAD_TO_BOSS_CHANCE = 0.4;
 
     //private const bool DROPS_ARE_BLOCKERS = false;
-    private const byte OUTSIDE_ROOM_EXIT = 0b11111100;
     private readonly SortedDictionary<int, List<Room>> rooms = [];
     internal bool IsValid { get; set; } = false;
     /// <summary>True when key logic has been solved granted all requireables</summary>
@@ -739,7 +738,7 @@ public partial class Palace(int number, bool palaceItemsAreShufflable)
         }
     }
 
-    public void WriteConnections(ROM ROMData)
+    internal void MergeLinkedRooms()
     {
         List<Room> roomsToRemove = [];
         //Unify the parts of segmented rooms back together
@@ -782,121 +781,7 @@ public partial class Palace(int number, bool palaceItemsAreShufflable)
             }
         }
         AllRooms = AllRooms.Except(roomsToRemove).ToList();
-
-        foreach (Room room in AllRooms)
-        {
-            byte leftByte = (byte)(room.Left == null ? OUTSIDE_ROOM_EXIT : (room.Left.Map * 4 + 3));
-            byte downByte = (byte)(room.Down == null ? OUTSIDE_ROOM_EXIT : (room.Down.Map * 4));
-            byte upByte = (byte)(room.Up == null ? OUTSIDE_ROOM_EXIT : (room.Up.Map * 4));
-            byte rightByte = (byte)(room.Right == null ? OUTSIDE_ROOM_EXIT : (room.Right.Map * 4));
-            int pageCount = ((room.SideView[1] & 0b01100000) >> 5) + 1;
-
-            //if the up/down exit is an elevator type, go to the page the elevator is on on that screen
-            if (room.Down?.ElevatorScreen >= 0)
-            {
-                downByte = (byte)(downByte + room.Down.ElevatorScreen);
-            }
-            if (room.Up?.ElevatorScreen >= 0)
-            {
-                upByte = (byte)(upByte + room.Up.ElevatorScreen);
-            }
-
-            if (room.HasDroppableElevator)
-            {
-                byte? elevatorDropByte = null;
-                if (room.Down?.ElevatorScreen == room.ElevatorScreen)
-                {
-                    // best option: drop into the room below if the elevator screen is the same
-                    elevatorDropByte = downByte;
-                }
-                else if (room.HasUpExit || room.IsDropZone)
-                {
-                    // 2nd best option: loop onto self
-                    elevatorDropByte = (byte)(room.Map * 4);
-                }
-                if (elevatorDropByte.HasValue)
-                {
-                    switch (room.ElevatorScreen)
-                    {
-                        case 0:
-                            if (leftByte == OUTSIDE_ROOM_EXIT) { leftByte = elevatorDropByte.Value; }
-                            break;
-                        case 2:
-                            if (upByte == OUTSIDE_ROOM_EXIT) { upByte = elevatorDropByte.Value; }
-                            break;
-                        case 3:
-                            if (rightByte == OUTSIDE_ROOM_EXIT) { rightByte = elevatorDropByte.Value; }
-                            break;
-                    }
-                }
-            }
-
-            if (room.IsUpDownReversed)
-            {
-                (downByte, upByte) = (upByte, downByte);
-            }
-
-            //if the room on the left is a 2/3 page room, make the left exit go to the rightmost page in that room
-            if (room.Left != null)
-            {
-                int leftPageCount = ((room.Left.SideView[1] & 0b01100000) >> 5) + 1;
-                if (leftPageCount < 4)
-                {
-                    leftByte -= (byte)(4 - leftPageCount);
-                }
-            }
-
-            if (pageCount < 1)
-            {
-                throw new Exception("Palace rooms must have at least one page");
-            }
-            if (pageCount > 4)
-            {
-                throw new Exception("Palace rooms cannot have more than 4 pages");
-            }
-
-            // How the connection bytes work: Each byte can be
-            // multipurpose, and you generally should only use them
-            // for one of the things in each room.
-            //
-            // Byte 0, "left" can be:
-            //   - The room to the left
-            //   - A drop on the first page
-            //
-            // Byte 1, "down" can be:
-            //   - If the room has an elevator going down: the room below
-            //   - If the room is 2 pages long: the room to the right
-            //   - A drop on the second page
-            //
-            // Byte 2, "up" can be:
-            //   - If the room has an elevator going up: the room above
-            //   - If the room is 3 pages long: the room to the right
-            //   - A drop on the third page
-            //
-            // Byte 3, "right" can be:
-            //   - If the room is 4 pages long: the room to the right
-            //   - A drop on the fourth page
-            if (pageCount == 2 && room.HasRightExit)
-            {
-                Debug.Assert(downByte == OUTSIDE_ROOM_EXIT);
-                downByte = rightByte;
-                rightByte = 0xFF;
-            }
-            else if (pageCount == 3 && room.HasRightExit)
-            {
-                Debug.Assert(upByte == OUTSIDE_ROOM_EXIT);
-                upByte = rightByte;
-                rightByte = 0xFF;
-            }
-            ROMData.Put(room.ConnectionStartAddress + 0, leftByte);
-            ROMData.Put(room.ConnectionStartAddress + 1, downByte);
-            ROMData.Put(room.ConnectionStartAddress + 2, upByte);
-            ROMData.Put(room.ConnectionStartAddress + 3, rightByte);
-
-
-        }
     }
-
 
     public void CreateTree(bool removeTbird)
     {
@@ -1609,31 +1494,6 @@ public partial class Palace(int number, bool palaceItemsAreShufflable)
         }
         room.Collectable = replacement;
         return true;
-    }
-
-    [Conditional("DEBUG")]
-    public void AssertItemRoomsAreUnique(ROM rom)
-    {
-        var sideviewComparer = new StandardByteArrayEqualityComparer();
-        HashSet<byte[]> usedBytes = new(sideviewComparer);
-        foreach (var room in ItemRooms)
-        {
-            if (!usedBytes.Add(room.SideView))
-            {
-                Debug.Assert(false, "Item rooms share sideview bytes");
-            }
-        }
-
-        HashSet<int> usedPtrs = new();
-        foreach (var room in ItemRooms)
-        {
-            int sideviewPtrAddr = room.GetSideviewPtrRomAddr();
-            int sideviewNesPtr = rom.GetShort(sideviewPtrAddr + 1, sideviewPtrAddr);
-            if (!usedPtrs.Add(sideviewNesPtr))
-            {
-                Debug.Assert(false, "Item rooms share pointer");
-            }
-        }
     }
 
     public void ValidateRoomConnections()

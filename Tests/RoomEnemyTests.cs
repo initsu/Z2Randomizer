@@ -1,6 +1,4 @@
-using Desktop.Common;
 using Z2Randomizer.RandomizerCore;
-using Z2Randomizer.RandomizerCore.Enemy;
 using Z2Randomizer.RandomizerCore.Sidescroll.Room;
 
 namespace Z2Randomizer.Tests;
@@ -22,7 +20,7 @@ public class RoomEnemyTests
         byte[] expected = shuffled ? [5, 0x39, 0x03, 0x6A, 0x60] : room.Enemies.ToArray();
         if (shuffled) { room.NewEnemies = expected.ToArray(); }
 
-        WriteEnemies(room);
+        room.PrepareEnemiesForPalace(hardCarock: false);
 
         CollectionAssert.AreEqual(expected, room.NewEnemies);
     }
@@ -43,7 +41,7 @@ public class RoomEnemyTests
         Assert.IsTrue(room.HasItem);
         var expected = room.Enemies.ToArray();
 
-        WriteEnemies(room);
+        room.PrepareEnemiesForPalace(hardCarock: false);
 
         CollectionAssert.AreEqual(expected, room.NewEnemies);
     }
@@ -56,18 +54,20 @@ public class RoomEnemyTests
         var room = CreateRoom(palaceNumber, enemies);
         var expected = room.Enemies.ToArray();
 
-        WriteEnemies(room, hardCarock);
+        room.PrepareEnemiesForPalace(hardCarock);
 
         CollectionAssert.AreEqual(expected, room.NewEnemies);
     }
 
     [TestMethod]
-    public void CrossPalaceRoomStillConvertsTheP125GeneratorToAP346Generator()
+    [DataRow(false)]
+    [DataRow(true)]
+    public void CrossPalaceRoomStillConvertsTheP125GeneratorToAP346Generator(bool hasItem)
     {
-        var room = CreateRoom(1, "035A4A");
+        var room = CreateRoom(1, "035A4A", hasItem: hasItem);
         room.FinalPalaceNumber = 3;
 
-        WriteEnemies(room);
+        room.PrepareEnemiesForPalace(hardCarock: false);
 
         CollectionAssert.AreEqual(new byte[] { 3, 0x5A, 0x4F }, room.NewEnemies);
     }
@@ -81,14 +81,5 @@ public class RoomEnemyTests
             }
             """) { Boss = hasBoss ? Boss.HORSEHEAD : Boss.NONE, HasItem = hasItem, FinalPalaceNumber = palaceNumber };
         return room;
-    }
-
-    private static void WriteEnemies(Room room, bool hardCarock = false)
-    {
-        using var assembler = new DesktopJsEngine();
-        var module = assembler.Module();
-        module.Segment("PRG4");
-        int bytesWritten = room.UpdateEnemies(module, Enemies.NormalPalaceEnemyAddr, hardCarock);
-        Assert.AreEqual(room.NewEnemies.Length, bytesWritten);
     }
 }

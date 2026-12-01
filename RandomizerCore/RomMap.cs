@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Z2Randomizer.RandomizerCore.Overworld;
+using Z2Randomizer.RandomizerCore.Sidescroll.Palace;
 
 namespace Z2Randomizer.RandomizerCore;
 
@@ -28,6 +29,30 @@ class RomMap
     public const int PALACE_ITEM_PRESENCE_BITS_P125 = 0x17BA5;
     public const int PALACE_ITEM_PRESENCE_BITS_P346 = 0x17BC5;
     public const int PALACE_ITEM_PRESENCE_BITS_GP = 0x17BE5;
+
+    internal static int GetPalaceSideviewPointerAddress(PalaceGrouping group, byte map) => (group switch
+    {
+        PalaceGrouping.Palace125 => SIDEVIEW_PTR_TABLE_P125,
+        PalaceGrouping.Palace346 => SIDEVIEW_PTR_TABLE_P346,
+        PalaceGrouping.PalaceGp => SIDEVIEW_PTR_TABLE_GP,
+        _ => throw new ArgumentOutOfRangeException(nameof(group), group, null),
+    }) + map * 2;
+
+    internal static int GetPalaceConnectionAddress(PalaceGrouping group, byte map) => (group switch
+    {
+        PalaceGrouping.Palace125 => PALACE_CONNECTIONS_P125,
+        PalaceGrouping.Palace346 => PALACE_CONNECTIONS_P346,
+        PalaceGrouping.PalaceGp => PALACE_CONNECTIONS_GP,
+        _ => throw new ArgumentOutOfRangeException(nameof(group), group, null),
+    }) + map * 4;
+
+    internal static int GetPalaceItemPresenceBitsTable(PalaceGrouping group) => group switch
+    {
+        PalaceGrouping.Palace125 => PALACE_ITEM_PRESENCE_BITS_P125,
+        PalaceGrouping.Palace346 => PALACE_ITEM_PRESENCE_BITS_P346,
+        PalaceGrouping.PalaceGp => PALACE_ITEM_PRESENCE_BITS_GP,
+        _ => throw new ArgumentOutOfRangeException(nameof(group), group, null),
+    };
 
     //Start with item bytes
     public const int START_CANDLE = 0x17B01;

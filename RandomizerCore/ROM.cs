@@ -10,7 +10,6 @@ using System.Threading.Tasks;
 using Z2Randomizer.RandomizerCore.Enemy;
 using Z2Randomizer.RandomizerCore.Overworld;
 using Z2Randomizer.RandomizerCore.Sidescroll.Palace;
-using Z2Randomizer.RandomizerCore.Sidescroll.Room;
 using Z2Randomizer.RandomizerCore.Sidescroll.Town;
 using static js65.AsmModule;
 
@@ -3173,37 +3172,6 @@ SetInitialEncounterTimer := $8879
 .endif
 
 """);
-    }
-
-    public void UpdateItem(Collectable item, Room room)
-    {
-        int sideviewPtrAddr = room.GetSideviewPtrRomAddr();
-        int sideviewNesPtr = GetShort(sideviewPtrAddr + 1, sideviewPtrAddr);
-        // Sideview data is moved to the expanded banks at $1c/$1d
-        // Currently no palace rooms are added to bank 7 but keeping this anyway.
-        // Using $1c for both works because $1c address range is directly followed by $1d.
-        int sideviewBank = sideviewNesPtr >= 0xC000 ? 0x7 : 0x1c;
-        int sideviewRomPtr = NesPointer.ConvertNesPtrToPrgRomAddr(sideviewBank, sideviewNesPtr);
-
-        byte sideviewLength = GetByte(sideviewRomPtr);
-        int offset = 4;
-
-        do
-        {
-            int yPos = GetByte(sideviewRomPtr + offset++);
-            yPos = (byte)(yPos & 0xF0);
-            yPos = (byte)(yPos >> 4);
-            int byte2 = GetByte(sideviewRomPtr + offset++);
-
-            if (yPos >= 13 || byte2 != 0x0F) continue;
-            int byte3 = GetByte(sideviewRomPtr + offset++);
-
-            if (((Collectable)byte3).IsMinorItem()) continue;
-            Put(sideviewRomPtr + offset - 1, item.GetROMCollectableIndex());
-            return;
-        } while (offset < sideviewLength);
-        logger.Warn($"Could not write Collectable {item} to Item room {room.GetDebuggerDisplay()} in palace {room.FinalPalaceNumber}");
-        //throw new Exception("Could not write Collectable to Item room in palace " + PalaceNumber);
     }
 
     /// Validates the ROM. Tries to fix headerless or bad header ROMs.
