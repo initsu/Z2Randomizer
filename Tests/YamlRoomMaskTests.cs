@@ -33,10 +33,42 @@ public class YamlRoomMaskTests
     }
 
     [TestMethod]
+    public void CanonicalMasksInheritAndAllowExplicitZeroes()
+    {
+        const string definitions = """
+            - name: Base
+              author: Test
+              target_palace_number: null
+              connections: "1001"
+              item_presence_bits: "1000"
+              sideview: "04600F08"
+              enemies: "01"
+            - name: Inherited
+              overrides: Base
+            - name: Closed
+              overrides: Base
+              connections: "0000"
+              item_presence_bits: "0000"
+            """;
+        var rooms = new List<RoomValidationInput>();
+        var diagnostics = new List<RoomDiagnostic>();
+        RoomFileReader.Read("rooms.yaml", definitions, rooms, diagnostics);
+
+        Assert.IsEmpty(diagnostics, string.Join(Environment.NewLine, diagnostics));
+        var inherited = rooms[1].Room;
+        Assert.AreEqual((byte)8, inherited.ItemPresenceBits.Single());
+        Assert.IsTrue(inherited.HasLeftExit && inherited.HasRightExit);
+        Assert.IsFalse(inherited.HasDownExit || inherited.HasUpExit);
+        var closed = rooms[2].Room;
+        Assert.AreEqual((byte)0, closed.ItemPresenceBits.Single());
+        Assert.AreEqual(0, closed.CountExits());
+    }
+
+    [TestMethod]
     [DataRow("name", "InvalidRoomDefinition", "name")]
     [DataRow("author", "InvalidRoomDefinition", "author")]
-    [DataRow("palaceNumber", "InvalidRoomDefinition", "palaceNumber")]
-    [DataRow("sideviewData", "InvalidRoomDefinition", "sideviewData")]
+    [DataRow("palaceNumber", "InvalidRoomDefinition", "targetPalaceNumber")]
+    [DataRow("sideviewData", "InvalidRoomDefinition", "sideview")]
     [DataRow("enemies", "InvalidRoomDefinition", "enemies")]
     [DataRow("connections", "InvalidConnections", "connection")]
     public void MissingRequiredFieldsReportAnError(string field, string errorId, string message)
@@ -60,8 +92,10 @@ public class YamlRoomMaskTests
     [DataRow("itembits: 0b10000", "itembits")]
     [DataRow("itembits: 0b0120", "itembits")]
     [DataRow("itembits: 16", "itembits")]
-    [DataRow("itembits: 0b0000\nbitmask: '00'", "itembits or bitmask")]
-    [DataRow("group: VANILLA", "destination maps")]
+    [DataRow("itembits: 0b0000\nbitmask: '00'", "itemPresenceBits")]
+    [DataRow("item_presence_bits: 1111", "itemPresenceBits")]
+    [DataRow("item_presence_bits: '1111'\nbitmask: '00'", "itemPresenceBits")]
+    [DataRow("sideview: '04600000'\nsideviewData: '04600000'", "sideview")]
     public void InvalidYamlMasksReportAnError(string roomFields, string expectedMessage)
     {
         var rooms = new List<RoomValidationInput>();

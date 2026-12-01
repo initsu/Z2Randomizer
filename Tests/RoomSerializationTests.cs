@@ -16,12 +16,12 @@ public class RoomSerializationTests
             {
                 "name": "Example",
                 "author": "Test",
-                "connections": "00FCFC00",
-                "sideviewData": "04600F08",
+                "connections": "1001",
+                "sideview": "04600F08",
                 "enemies": "01",
                 "enabled": true,
                 "group": "NONE",
-                "bitmask": "0F",
+                "itemPresenceBits": "1111",
                 "elevatorScreen": -1,
                 "boss": "NONE",
                 "hasDrop": false,
@@ -35,30 +35,30 @@ public class RoomSerializationTests
                 "priority": 0,
                 "duplicateGroup": "",
                 "requirements": [],
-                "suppressWarning": [],
+                "suppressWarnings": [],
                 "tags": [],
                 "linkedRoomName": null,
-                "mirrorSideviewData": null,
-                "palaceNumber": null,
-                "map": null
+                "mirrorSideview": null,
+                "targetPalaceNumber": null,
+                "vanillaMap": null
             }
             """;
         const string minimalJson = """
-            {"name":"Example","author":"Test","palaceNumber":null,"connections":"00FCFC00","sideviewData":"04600F08","enemies":"01"}
+            {"name":"Example","author":"Test","targetPalaceNumber":null,"connections":"1001","sideview":"04600F08","enemies":"01"}
             """;
         const string minimalYaml = """
             name: Example
             author: Test
-            palaceNumber: null
-            connections: 0b1001
-            sideviewData: "04600F08"
+            target_palace_number: null
+            connections: "1001"
+            sideview: "04600F08"
             enemies: "01"
             """;
 
         using var document = JsonDocument.Parse(explicitDefaults);
         var fields = RoomDefinitionFields.Read(document.RootElement);
         CollectionAssert.AreEquivalent(
-            new[] { "name", "author", "palaceNumber", "connections", "sideviewData", "enemies" },
+            new[] { "name", "author", "targetPalaceNumber", "connections", "sideview", "enemies" },
             fields.Where(field => !RoomDefinitionFields.IsDefaultValue(field.Key, field.Value, vanilla: false))
                 .Select(field => field.Key).ToArray());
 
@@ -91,8 +91,8 @@ public class RoomSerializationTests
         var room = new Room($$"""
             {
                 "name":"Source room", "author":"Test", "group":"{{group}}",
-                "palaceNumber":{{palaceField}}, "vanillaPalaceNumber":{{vanillaPalaceField}},
-                "map":0, "connections":"00FCFC00", "sideviewData":"04600F08", "enemies":"01"
+                "targetPalaceNumber":{{palaceField}}, "vanillaPalaceNumber":{{vanillaPalaceField}},
+                "vanillaMap":0, "connections":"1001", "sideview":"04600F08", "enemies":"01"
             }
             """);
         Assert.IsNull(room.FinalPalaceNumber);
@@ -107,7 +107,7 @@ public class RoomSerializationTests
         Assert.AreEqual(Util.AsPalaceGrouping(placedPalace), copy.PalaceGroup);
         Assert.AreEqual(definitionHash, copy.GetDeterministicHash());
         using var serialized = JsonDocument.Parse(copy.Serialize());
-        Assert.AreEqual(palaceField, serialized.RootElement.GetProperty("palaceNumber").GetRawText());
+        Assert.AreEqual(palaceField, serialized.RootElement.GetProperty("targetPalaceNumber").GetRawText());
         Assert.AreEqual(vanillaPalaceField, serialized.RootElement.GetProperty("vanillaPalaceNumber").GetRawText());
         Assert.IsFalse(serialized.RootElement.TryGetProperty("finalPalaceNumber", out _));
     }
@@ -125,7 +125,7 @@ public class RoomSerializationTests
             IsUpDownReversed = true,
             Priority = 7,
             Tags = ["Custom"],
-            SuppressWarning = ["ElevatorMissing"],
+            SuppressWarnings = ["ElevatorMissing"],
             Left = new Room(),
             LinkRequirements = new Requirements([RequirementType.JUMP]),
         };
@@ -144,10 +144,10 @@ public class RoomSerializationTests
 
         copy.Connections[1] = 0xFC;
         copy.Tags.Clear();
-        copy.SuppressWarning.Clear();
+        copy.SuppressWarnings.Clear();
         Assert.AreEqual((byte)0, source.Connections[1]);
         CollectionAssert.AreEqual(new[] { "Custom" }, source.Tags);
-        CollectionAssert.AreEqual(new[] { "ElevatorMissing" }, source.SuppressWarning);
+        CollectionAssert.AreEqual(new[] { "ElevatorMissing" }, source.SuppressWarnings);
     }
 
     [TestMethod]
@@ -159,11 +159,11 @@ public class RoomSerializationTests
     "enabled": true,
     "group": "vanilla",
     "author": "palace1vanilla",
-    "map": 4,
+    "vanillaMap": 4,
     "connections": "0F000214",
     "enemies": "050F0B00CB",
-    "sideviewData": "3A600E08D208420022C8420022C8420022C8420022C8420022C8420022C84200D40E07F1F050B071D708420022C8420022C8420022C84200D20E",
-    "bitmask": "0F",
+    "sideview": "3A600E08D208420022C8420022C8420022C8420022C8420022C8420022C84200D40E07F1F050B071D708420022C8420022C8420022C84200D20E",
+    "itemPresenceBits": "1111",
     "isFairyBlocked": false,
     "isGloveBlocked": false,
     "isDownstabBlocked": false,
@@ -191,7 +191,7 @@ public class RoomSerializationTests
         //string roomJson = "{\"name\": \"testName\", \"enabled\": true, \"group\": \"palace1vanilla\", \"map\": 4, \"connections\": \"0F000214\", \"enemies\": \"050F0B00CB\", \"sideviewData\": \"3A600E08D208420022C8420022C8420022C8420022C8420022C8420022C84200D40E07F1F050B071D708420022C8420022C8420022C84200D20E\", \"bitmask\": \"0F\", \"isFairyBlocked\": false, \"isGloveBlocked\": false, \"isDownstabBlocked\": false, \"isUpstabBlocked\": false, \"isJumpBlocked\": false, \"hasItem\": false, \"hasBoss\": false, \"hasDrop\": false, \"elevatorScreen\": 2, \"memoryAddress\": \"01073B\", \"IsUpDownReversed\": false, \"isDropZone\": false}";
         string roomJson = """
             {
-            "bitmask": "0F",
+            "itemPresenceBits": "1111",
             "connections": "0F000214",
             "elevatorScreen": 2,
             "enabled": true,
@@ -201,19 +201,18 @@ public class RoomSerializationTests
             "boss": "NONE",
             "hasDrop": false,
             "hasItem": false,
-            "isEntrance": false,
-            "palaceNumber": null,
+            "targetPalaceNumber": null,
             "linkedRoomName": null,
             "isDropZone": false,
             "isEntrance": false,
             "IsUpDownReversed": false,
-            "map": 4,
+            "vanillaMap": 4,
             "memoryAddress": 67387,
             "name": "testName",
             "requirements":
                 [
                 ],
-            "sideviewData": "3A600E08D208420022C8420022C8420022C8420022C8420022C8420022C84200D40E07F1F050B071D708420022C8420022C8420022C84200D20E"
+            "sideview": "3A600E08D208420022C8420022C8420022C8420022C8420022C8420022C84200D40E07F1F050B071D708420022C8420022C8420022C84200D20E"
             }
             """;
 

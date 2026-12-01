@@ -19,9 +19,9 @@ public class RoomValidatorTests
         var badConnections = ReadRoom("regular");
         badConnections.Connections = [0, 0xFC];
         badConnections.Enabled = false;
-        badConnections.SuppressWarning.Add("InvalidConnections");
+        badConnections.SuppressWarnings.Add("InvalidConnections");
         var laterRoom = ReadRoom("suppressed");
-        laterRoom.SuppressWarning.Clear();
+        laterRoom.SuppressWarnings.Clear();
 
         var diagnostics = RoomValidator.Validate([
             new(badConnections, "connections.yaml", 2),
@@ -53,7 +53,7 @@ public class RoomValidatorTests
         CollectionAssert.AreEqual(new[] { false, true }, warnings.Select(d => d.IsMirrored).ToArray());
         Assert.IsTrue(warnings.All(d => d.Source == "room.yml" && d.RoomIndex == 1 && d.RoomName == room.Name));
 
-        room.SuppressWarning.Add("ThreePageRightExit");
+        room.SuppressWarnings.Add("ThreePageRightExit");
         Assert.IsFalse(RoomValidator.Validate(inputs).Any(d => d.Id == "ThreePageRightExit"));
     }
 
@@ -92,7 +92,7 @@ public class RoomValidatorTests
         var first = RoomValidator.Validate(inputs, [bundled]);
         Assert.AreEqual("\"duplicateGroup\": \"Shared layout\"",
             first.Single(d => d.Id == "DuplicateGroupMismatch").SuggestedChange);
-        Assert.AreEqual("duplicateGroup: \"Shared layout\"",
+        Assert.AreEqual("duplicate_group: \"Shared layout\"",
             RoomValidator.Validate([new(room, "custom.yaml")], [bundled])
                 .Single(d => d.Id == "DuplicateGroupMismatch").SuggestedChange);
         CollectionAssert.AreEqual(first.ToArray(), RoomValidator.Validate(inputs, [bundled]).ToArray());
@@ -133,7 +133,7 @@ public class RoomValidatorTests
         room.Enemies = new byte[25]; // Length header and twelve enemy records.
         room.Enemies[0] = 25;
         room.Enabled = false;
-        room.SuppressWarning.Add("UnsafeEnemyCount");
+        room.SuppressWarnings.Add("UnsafeEnemyCount");
         RoomValidationInput[] inputs = [new(room, "enemies.json")];
 
         Assert.AreEqual(0, RoomValidator.Validate(inputs).Count);

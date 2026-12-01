@@ -1,6 +1,6 @@
 Custom palace rooms
 
-Put .json, .yaml, or .yml room files directly here in Rooms/, then select
+Put .json or .yaml room files directly here in Rooms/, then select
 Custom under Palaces → Room Pool. The app refreshes the files before generation.
 
 CustomRoomPool.yaml controls which rooms are included. Rooms in this folder
@@ -26,11 +26,10 @@ JSON example
 {
   "name": "Example Room",
   "author": "Your name",
-  "palaceNumber": null,
+  "targetPalaceNumber": null,
   "tags": ["Local"],
-  "bitmask": "0B",
-  "connections": "FC00FC00",
-  "sideviewData": "27600F08F75010F1D2071082138F1305D9136071D409A021D20B7102D10EE30082C29080A00F08",
+  "connections": "0101",
+  "sideview": "27600F08F75010F1D2071082138F1305D9136071D409A021D20B7102D10EE30082C29080A00F08",
   "enemies": "0739445E8B7C44",
   "elevatorScreen": 0
 }
@@ -39,10 +38,9 @@ YAML example
 
 name: Example Room
 author: Your name
-palaceNumber: null
+target_palace_number: null
 tags: [Local]
-itembits: 0b1011
-connections: 0b0101
-sideviewData: "27600F08F75010F1D2071082138F1305D9136071D409A021D20B7102D10EE30082C29080A00F08"
+connections: "0101"
+sideview: "27600F08F75010F1D2071082138F1305D9136071D409A021D20B7102D10EE30082C29080A00F08"
 enemies: "0739445E8B7C44"
-elevatorScreen: 0
+elevator_screen: 0

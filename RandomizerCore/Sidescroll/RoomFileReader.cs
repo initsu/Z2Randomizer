@@ -94,7 +94,7 @@ public static class RoomFileReader
     /// Its JSON data owns a clone that survives disposal of the file's parse document.
     /// </summary>
     private sealed record RoomDefinition(RoomFileInput File, int? Index, string? Name,
-        JsonElement Data, Dictionary<string, JsonElement> Fields, bool FromYaml, bool UsesConnectionMask);
+        JsonElement Data, Dictionary<string, JsonElement> Fields, bool LegacyConnectionsOptional);
 
     /// <summary>Parses one object or an ordered list, converts supported aliases, and records parse errors.</summary>
     private static void ReadDefinitions(RoomFileInput file, List<RoomDefinition> definitions,
@@ -141,10 +141,9 @@ public static class RoomFileReader
                 {
                     name = nameField.GetString();
                 }
-                var normalized = RoomDefinitionFields.Normalize(definition, fields, fromYaml, out bool usesConnectionMask);
-                var data = normalized == null ? definition : ToElement(normalized);
-                if (normalized != null) { fields = RoomDefinitionFields.Read(data); }
-                definitions.Add(new(file, index, name, data, fields, fromYaml, usesConnectionMask));
+                bool legacyConnectionsOptional = fields.ContainsKey("palaceNumber");
+                var data = ToElement(RoomDefinitionFields.Normalize(definition, fromYaml));
+                definitions.Add(new(file, index, name, data, RoomDefinitionFields.Read(data), legacyConnectionsOptional));
             }
             catch (FormatException exception)
             {
@@ -224,6 +223,7 @@ public static class RoomFileReader
         {
             var fields = definition.Fields;
             var data = definition.Data;
+            byte[]? inheritedVanillaConnections = null;
             if (RoomDefinitionFields.OverrideTarget(fields) is { } targetName)
             {
                 if (string.IsNullOrWhiteSpace(definition.Name)) { throw new FormatException("Room needs a name."); }
@@ -246,10 +246,16 @@ public static class RoomFileReader
                     var sourceTarget = sourceTargets.FirstOrDefault();
                     var target = sourceTarget == null ? catalogueTargets.First() : Resolve(sourceTarget);
                     if (target == null) { return null; }
-                    if (fields.ContainsKey("palaceNumber") &&
-                        RoomDefinitionFields.ReadPalaceNumber(fields) != target.SourcePalaceNumber)
+                    if (fields.ContainsKey("targetPalaceNumber") &&
+                        RoomDefinitionFields.ReadTargetPalaceNumber(fields) != target.TargetPalaceNumber)
                     {
-                        throw new FormatException($"An override must keep the palaceNumber of its base room \"{targetName}\".");
+                        throw new FormatException($"An override must keep the targetPalaceNumber of its base room \"{targetName}\".");
+                    }
+
+                    if (target.Group == RoomGroup.VANILLA && !fields.ContainsKey("connections") &&
+                        !fields.ContainsKey("vanillaPalaceNumber") && !fields.ContainsKey("vanillaMap"))
+                    {
+                        inheritedVanillaConnections = target.Connections;
                     }
 
                     var merged = JsonNode.Parse(target.Serialize(), new JsonNodeOptions { PropertyNameCaseInsensitive = true })!.AsObject();
@@ -268,50 +274,54 @@ public static class RoomFileReader
 
             var defaultGroup = definition.File.DefaultGroup;
             bool isVanilla = RoomDefinitionFields.IsVanilla(fields, defaultGroup);
-            JsonObject? roomData = null;
-            if (!fields.ContainsKey("group") && defaultGroup is { } fallback)
+            var connectionField = fields.GetValueOrDefault("connections");
+            if (connectionField.ValueKind != JsonValueKind.String &&
+                !(connectionField.ValueKind == JsonValueKind.Undefined && isVanilla && definition.LegacyConnectionsOptional))
             {
-                roomData = RoomDefinitionFields.ParseObject(data);
-                roomData["group"] = fallback.ToString();
-            }
-            if (isVanilla && definition.UsesConnectionMask) { throw new FormatException("Vanilla rooms need four connection bytes with destination maps."); }
-            if (isVanilla)
-            {
-                roomData = ResolveVanillaFields(data, fields, definition.File.VanillaRoomData, roomData,
-                    RoomDefinitionFields.ReadVanillaPalaceNumber(fields));
-            }
-            string? connections = null;
-            if (roomData?["connections"] is JsonValue resolvedConnections)
-            {
-                resolvedConnections.TryGetValue(out connections);
-            }
-            else if (fields.GetValueOrDefault("connections") is { ValueKind: JsonValueKind.String } value)
-            {
-                connections = value.GetString();
-            }
-            // Exit flags are derived during deserialization, so check this field before invoking it.
-            if (connections is not { Length: 8 })
-            {
-                Report(definition, "InvalidConnections", RoomDiagnosticSeverity.Error, definition.FromYaml
-                    ? "Room connections must be a four-bit mask such as 0b1010 or a four-byte hexadecimal string."
-                    : "Room must have four connection bytes encoded as a hexadecimal string.");
+                Report(definition, "InvalidConnections", RoomDiagnosticSeverity.Error,
+                    "Room needs connections as a quoted string of four 0 or 1 characters.");
                 return null;
             }
-            RoomDefinitionFields.ReadPalaceNumber(fields);
+            string? connectionText = connectionField.ValueKind == JsonValueKind.String ? connectionField.GetString() : null;
+            byte[]? connections = null;
+            try
+            {
+                if (connectionText != null) { connections = RoomDefinitionFields.ReadConnections(connectionText); }
+            }
+            catch (FormatException exception)
+            {
+                Report(definition, "InvalidConnections", RoomDiagnosticSeverity.Error, exception.Message);
+                return null;
+            }
+
+            RoomDefinitionFields.ReadTargetPalaceNumber(fields);
             RoomDefinitionFields.CheckRequired(fields, isVanilla);
-            return roomData == null
-                ? data.Deserialize(RoomSerializationContext.Default.Room)!
-                : roomData.Deserialize(RoomSerializationContext.Default.Room)!;
+            var roomData = RoomDefinitionFields.ParseObject(data);
+            if (!fields.ContainsKey("group") && defaultGroup is { } fallback)
+            {
+                roomData["group"] = fallback.ToString();
+            }
+
+            if (isVanilla)
+            {
+                // Older materialized definitions already supply their destination bytes.
+                byte[]? destinations = inheritedVanillaConnections;
+                if (connectionText is { Length: 8 }) { destinations = connections; }
+                ResolveVanillaFields(roomData, fields, definition.File.VanillaRoomData, connections, destinations);
+            }
+            else
+            {
+                roomData["connections"] = RoomDefinitionFields.FormatConnections(connections!);
+            }
+            return roomData.Deserialize(RoomSerializationContext.Default.Room)!;
         }
 
-        /// <summary>
-        /// Checks whether a missing-target override supplies the fields needed
-        /// to attempt loading independently. Their values are validated during construction.
-        /// </summary>
+        /// <summary>Checks whether an override can load independently of a missing target.</summary>
         private static bool HasRequiredFields(Dictionary<string, JsonElement> fields, RoomGroup? defaultGroup) =>
-            fields.ContainsKey("name") && fields.ContainsKey("author") && fields.ContainsKey("palaceNumber") &&
-            (RoomDefinitionFields.IsVanilla(fields, defaultGroup) && fields.ContainsKey("map") ||
-                fields.ContainsKey("connections") && fields.ContainsKey("sideviewData") && fields.ContainsKey("enemies"));
+            fields.ContainsKey("name") && fields.ContainsKey("author") && fields.ContainsKey("targetPalaceNumber") &&
+            (RoomDefinitionFields.IsVanilla(fields, defaultGroup)
+                ? fields.ContainsKey("vanillaMap") && fields.ContainsKey("vanillaPalaceNumber") && fields.ContainsKey("connections")
+                : fields.ContainsKey("connections") && fields.ContainsKey("sideview") && fields.ContainsKey("enemies"));
 
         private void Report(RoomDefinition definition, string id, RoomDiagnosticSeverity severity, string message) =>
             diagnostics.Add(new(id, severity, definition.File.Filename, definition.Index, definition.Name, false, message));
@@ -324,33 +334,44 @@ public static class RoomFileReader
         return document.RootElement.Clone();
     }
 
-    /// <summary>Fills omitted connections, sideview, enemies, and item bits from the source palace/map.</summary>
-    /// <remarks>
-    /// Explicit data takes precedence over ROM values. A ROM and valid map are
-    /// required whenever one of those fields needs lookup. Returns the supplied
-    /// normalized object or a new copy when lookup is needed.
-    /// </remarks>
-    private static JsonObject? ResolveVanillaFields(JsonElement definition, Dictionary<string, JsonElement> fields,
-        VanillaRoomData? vanillaRoomData, JsonObject? normalized, int vanillaPalaceNumber)
+    /// <summary>Fills omitted vanilla bytes and applies the exit mask to the ROM destinations.</summary>
+    private static void ResolveVanillaFields(JsonObject roomData, Dictionary<string, JsonElement> fields,
+        VanillaRoomData? vanillaRoomData, byte[]? mask, byte[]? destinations)
     {
-        bool hasItemBits = fields.ContainsKey("bitmask") || normalized?.ContainsKey("bitmask") == true;
-        if (fields.ContainsKey("connections") && fields.ContainsKey("sideviewData") &&
-            fields.ContainsKey("enemies") && hasItemBits) { return normalized; }
-
-        var mapNumber = fields.GetValueOrDefault("map");
+        int vanillaPalaceNumber = RoomDefinitionFields.ReadVanillaPalaceNumber(fields);
+        var mapNumber = fields.GetValueOrDefault("vanillaMap");
         if (mapNumber.ValueKind != JsonValueKind.Number || !mapNumber.TryGetByte(out byte map) || map > VanillaRoomData.LastMap)
         {
-            throw new FormatException($"A vanilla ROM reference needs a map from 0–{VanillaRoomData.LastMap}.");
+            throw new FormatException($"A vanilla ROM reference needs a vanillaMap from 0–{VanillaRoomData.LastMap}.");
         }
-        if (vanillaRoomData == null) { throw new FormatException("A base ROM is required to load this vanilla room."); }
+
+        bool needsSideview = !fields.ContainsKey("sideview");
+        bool needsEnemies = !fields.ContainsKey("enemies");
+        bool needsItemBits = !fields.ContainsKey("itemPresenceBits");
+        if (vanillaRoomData == null && (destinations == null || needsSideview || needsEnemies || needsItemBits))
+        {
+            throw new FormatException("A base ROM is required to load this vanilla room.");
+        }
 
         var sourceGroup = Util.AsPalaceGrouping(vanillaPalaceNumber)!.Value;
-        var resolved = normalized ?? RoomDefinitionFields.ParseObject(definition);
-        if (!fields.ContainsKey("connections")) { resolved["connections"] = Convert.ToHexString(vanillaRoomData.ReadConnections(sourceGroup, map)); }
-        if (!fields.ContainsKey("sideviewData")) { resolved["sideviewData"] = Convert.ToHexString(vanillaRoomData.ReadSideview(sourceGroup, map)); }
-        if (!fields.ContainsKey("enemies")) { resolved["enemies"] = Convert.ToHexString(vanillaRoomData.ReadEnemies(sourceGroup, map)); }
-        if (!hasItemBits) { resolved["bitmask"] = vanillaRoomData.ReadItemBits(sourceGroup, map).ToString("X2"); }
-        return resolved;
+        byte[] sourceConnections = destinations ?? vanillaRoomData!.ReadConnections(sourceGroup, map);
+        byte[] resolvedConnections = new byte[4];
+        for (int slot = 0; slot < resolvedConnections.Length; slot++)
+        {
+            bool open = mask != null
+                ? mask[slot] < RoomDefinitionFields.ClosedConnection
+                : sourceConnections[slot] < RoomDefinitionFields.ClosedConnection;
+            if (open && sourceConnections[slot] >= RoomDefinitionFields.ClosedConnection)
+            {
+                throw new FormatException($"The connections mask opens slot {slot + 1}, which has no ROM destination.");
+            }
+            resolvedConnections[slot] = open ? sourceConnections[slot] : RoomDefinitionFields.ClosedConnection;
+        }
+
+        roomData["connections"] = Convert.ToHexString(resolvedConnections);
+        if (needsSideview) { roomData["sideview"] = Convert.ToHexString(vanillaRoomData!.ReadSideview(sourceGroup, map)); }
+        if (needsEnemies) { roomData["enemies"] = Convert.ToHexString(vanillaRoomData!.ReadEnemies(sourceGroup, map)); }
+        if (needsItemBits) { roomData["itemPresenceBits"] = RoomDefinitionFields.FormatMask(vanillaRoomData!.ReadItemBits(sourceGroup, map)); }
     }
 
     /// <summary>

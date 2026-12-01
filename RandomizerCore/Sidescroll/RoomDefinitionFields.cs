@@ -1,5 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Z2Randomizer.RandomizerCore.Sidescroll.Palace;
@@ -41,8 +44,8 @@ internal static class RoomDefinitionFields
         field.ToLowerInvariant() switch
         {
             "enabled" => value.ValueKind == (DefaultEnabled ? JsonValueKind.True : JsonValueKind.False),
-            "bitmask" => !vanilla && value.ValueKind == JsonValueKind.String &&
-                string.Equals(value.GetString(), DefaultItemBits.ToString("X2"), StringComparison.OrdinalIgnoreCase),
+            "itempresencebits" => !vanilla && value.ValueKind == JsonValueKind.String &&
+                value.GetString() == FormatMask(DefaultItemBits),
             "group" => value.ValueKind switch
             {
                 JsonValueKind.String => string.Equals(value.GetString(), DefaultGroup.ToString(), StringComparison.OrdinalIgnoreCase),
@@ -59,9 +62,9 @@ internal static class RoomDefinitionFields
             },
             "hasdrop" or "hasdroppableelevator" or "hasitem" or "isbossroom" or "isdropzone" or
                 "isentrance" or "isstub" or "isupdownreversed" => value.ValueKind == JsonValueKind.False,
-            "linkedroomname" or "overrides" or "mirrorsideviewdata" or "map" =>
+            "linkedroomname" or "overrides" or "mirrorsideview" or "vanillamap" or "vanillapalacenumber" =>
                 value.ValueKind == JsonValueKind.Null,
-            "requirements" or "mariorequirements" or "suppresswarning" or "tags" =>
+            "requirements" or "mariorequirements" or "suppresswarnings" or "tags" =>
                 value.ValueKind == JsonValueKind.Array && value.GetArrayLength() == 0,
             "duplicategroup" => value.ValueKind == JsonValueKind.String && value.GetString() == DefaultDuplicateGroup,
             "priority" => value.ValueKind == JsonValueKind.Number &&
@@ -96,16 +99,16 @@ internal static class RoomDefinitionFields
     }
 
     /// <summary>Reads the pool restriction. Null allows sharing across regular palaces.</summary>
-    internal static int? ReadPalaceNumber(Dictionary<string, JsonElement> fields)
+    internal static int? ReadTargetPalaceNumber(Dictionary<string, JsonElement> fields)
     {
-        var value = fields.GetValueOrDefault("palaceNumber");
+        var value = fields.GetValueOrDefault("targetPalaceNumber");
         if (value.ValueKind == JsonValueKind.Null) { return null; }
         if (value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out int number) && number is >= 1 and <= 7)
         {
             return number;
         }
 
-        throw new FormatException("Room needs a palaceNumber field. Use null for a shared regular-palace room or a number from 1–7.");
+        throw new FormatException("Room needs a targetPalaceNumber field. Use null for a shared regular-palace room or a number from 1–7.");
     }
 
     /// <summary>Reads the required vanilla ROM source palace.</summary>
@@ -127,7 +130,7 @@ internal static class RoomDefinitionFields
     /// <summary>Checks the required name, author, sideview data, and enemy fields.</summary>
     /// <remarks>
     /// Vanilla definitions may leave their byte data for ROM lookup. Callers check
-    /// palaceNumber and connections separately and resolve inherited fields before
+    /// targetPalaceNumber and connections separately and resolve inherited fields before
     /// applying this check to an override.
     /// </remarks>
     internal static void CheckRequired(Dictionary<string, JsonElement> fields, bool vanilla)
@@ -142,7 +145,7 @@ internal static class RoomDefinitionFields
         {
             throw new FormatException("Room needs an author field.");
         }
-        CheckData("sideviewData");
+        CheckData("sideview");
         CheckData("enemies");
 
         void CheckData(string field)
@@ -156,60 +159,133 @@ internal static class RoomDefinitionFields
         }
     }
 
-    /// <summary>
-    /// Converts legacy boss flags, YAML connection masks, itembits, and the
-    /// override sideview alias to boss, connections, bitmask, and sideviewData.
-    /// </summary>
-    /// <returns>An editable copy when conversion is needed, or null to reuse the input.</returns>
-    /// <remarks>
-    /// Preserves the input and omitted fields. The connection-mask flag lets the
-    /// caller reject mask syntax for vanilla rooms, which use destination bytes.
-    /// </remarks>
-    internal static JsonObject? Normalize(JsonElement definition, Dictionary<string, JsonElement> fields, bool fromYaml, out bool usesConnectionMask)
+    /// <summary>Normalizes field names and legacy values while preserving omitted fields.</summary>
+    internal static JsonObject Normalize(JsonElement definition, bool fromYaml)
     {
-        JsonObject? normalized = null;
-        JsonObject Normalize() => normalized ??= ParseObject(definition);
-        // The checksum-pinned CustomRooms.json and older loose files still use these flags.
-        if (fields.ContainsKey("hasBoss") || fields.ContainsKey("isThunderBirdRoom"))
+        var input = Read(definition);
+        var original = ParseObject(definition);
+        var room = new JsonObject(new JsonNodeOptions { PropertyNameCaseInsensitive = true });
+        foreach (var (key, value) in input)
         {
-            if (fields.ContainsKey("boss")) { throw new FormatException("Specify boss instead of hasBoss/isThunderBirdRoom, not both."); }
-            var room = Normalize();
-            room["boss"] = ReadLegacyBoss(fields).ToString();
+            string field = fromYaml ? JsonFieldName(key) : key;
+            string canonicalName = field.ToLowerInvariant() switch
+            {
+                "palacenumber" => "targetPalaceNumber",
+                "map" => "vanillaMap",
+                "sideviewdata" => "sideview",
+                "mirrorsideviewdata" => "mirrorSideview",
+                "suppresswarning" => "suppressWarnings",
+                "bitmask" or "itembits" => "itemPresenceBits",
+                _ => field,
+            };
+            if (room.ContainsKey(canonicalName))
+            {
+                throw new FormatException($"Specify {canonicalName} only once, including its legacy aliases.");
+            }
+
+            JsonNode? converted = original[key]?.DeepClone();
+            if (field.Equals("bitmask", StringComparison.OrdinalIgnoreCase))
+            {
+                if (value.ValueKind != JsonValueKind.String ||
+                    !byte.TryParse(value.GetString(), NumberStyles.AllowHexSpecifier,
+                        CultureInfo.InvariantCulture, out byte mask) || mask > 0xF)
+                {
+                    throw new FormatException("bitmask must be a hexadecimal value from 00 to 0F.");
+                }
+                converted = JsonValue.Create(FormatMask(mask));
+            }
+            else if (field.Equals("itembits", StringComparison.OrdinalIgnoreCase) ||
+                fromYaml && field.Equals("connections", StringComparison.OrdinalIgnoreCase) && IsLegacyMask(value))
+            {
+                converted = JsonValue.Create(FormatMask(ReadLegacyMask(value, field)));
+            }
+            room.Add(canonicalName, converted);
+        }
+
+        if (room.ContainsKey("itemPresenceBits"))
+        {
+            string? bits = room["itemPresenceBits"] is JsonValue value && value.TryGetValue<string>(out string? text) ? text : null;
+            ReadMask(bits, "itemPresenceBits");
+        }
+        NormalizeLegacyVanillaOrigin(input, room);
+        if (input.ContainsKey("hasBoss") || input.ContainsKey("isThunderBirdRoom"))
+        {
+            if (room.ContainsKey("boss")) { throw new FormatException("Specify boss or its legacy flags only once."); }
+            room["boss"] = ReadLegacyBoss(input, room).ToString();
             room.Remove("hasBoss");
             room.Remove("isThunderBirdRoom");
         }
-        var connections = fields.GetValueOrDefault("connections");
-        usesConnectionMask = fromYaml && (connections.ValueKind == JsonValueKind.Number ||
-            (connections.ValueKind == JsonValueKind.String && connections.GetString()!.StartsWith("0b", StringComparison.Ordinal)));
-        if (usesConnectionMask)
+        room.Remove("palaceGroup");
+        room.Remove("memoryAddress");
+        return room;
+    }
+
+    // The full old catalogue used palaceNumber for fixed rooms and
+    // palaceGroup plus map for shared regular rooms.
+    private static void NormalizeLegacyVanillaOrigin(Dictionary<string, JsonElement> input, JsonObject room)
+    {
+        if (!IsVanilla(input) || !input.ContainsKey("palaceNumber") || room.ContainsKey("vanillaPalaceNumber") ||
+            !input.TryGetValue("map", out var mapValue) || mapValue.ValueKind != JsonValueKind.Number ||
+            !mapValue.TryGetInt32(out int map) ||
+            input.GetValueOrDefault("connections") is not { ValueKind: JsonValueKind.String } connections ||
+            connections.GetString() is not { Length: 8 })
         {
-            byte mask = ReadFourBits(connections, "connections");
-            var exits = new byte[4];
-            for (int index = 0; index < exits.Length; index++)
+            return;
+        }
+
+        if (input["palaceNumber"] is { ValueKind: JsonValueKind.Number } number && number.TryGetInt32(out int palace))
+        {
+            room["vanillaPalaceNumber"] = palace;
+            if (palace < 7 && input.GetValueOrDefault("isEntrance").ValueKind != JsonValueKind.True &&
+                input.GetValueOrDefault("isBossRoom").ValueKind != JsonValueKind.True)
             {
-                exits[index] = (mask & (0b1000 >> index)) == 0 ? (byte)0xFC : (byte)0x00;
+                room["targetPalaceNumber"] = null;
             }
-            Normalize()["connections"] = Convert.ToHexString(exits);
+            return;
         }
-        bool hasOverride = OverrideTarget(fields) != null;
-        if (hasOverride && fields.ContainsKey("sideview"))
+
+        var palaceGroup = input.GetValueOrDefault("palaceGroup");
+        if (palaceGroup.ValueKind == JsonValueKind.Number && palaceGroup.TryGetInt32(out int group))
         {
-            if (fields.ContainsKey("sideviewData")) { throw new FormatException("Specify sideview or sideviewData once per room."); }
-            var room = Normalize();
-            room["sideviewData"] = room["sideview"]?.DeepClone();
-            room.Remove("sideview");
+            room["vanillaPalaceNumber"] = group switch
+            {
+                1 => map <= 13 ? 1 : map <= 34 ? 2 : 5,
+                2 => map <= 14 ? 3 : map <= 35 ? 4 : 6,
+                3 => 7,
+                _ => throw new FormatException($"Invalid legacy palaceGroup {group}."),
+            };
         }
-        if ((fromYaml || hasOverride) && fields.TryGetValue("itembits", out var itemBits))
+        else if (input.GetValueOrDefault("hasItem").ValueKind == JsonValueKind.True)
         {
-            if (fields.ContainsKey("bitmask")) { throw new FormatException("Specify itembits or bitmask once per room."); }
-            Normalize().Remove("itembits");
-            Normalize()["bitmask"] = ReadFourBits(itemBits, "itembits").ToString("X2");
+            // The six legacy vanilla item rooms omit palaceGroup.
+            int? origin = map switch { 8 => 1, 20 => 2, 11 => 3, 31 => 4, 61 => 5, 44 => 6, _ => null };
+            if (origin.HasValue) { room["vanillaPalaceNumber"] = origin.Value; }
         }
-        return normalized;
+    }
+
+    internal static string YamlFieldName(string field)
+    {
+        var name = new StringBuilder();
+        foreach (char character in field)
+        {
+            if (char.IsUpper(character) && name.Length > 0) { name.Append('_'); }
+            name.Append(char.ToLowerInvariant(character));
+        }
+        return name.ToString();
+    }
+
+    private static string JsonFieldName(string field)
+    {
+        if (!field.Contains('_')) { return field; }
+
+        var words = field.Split('_');
+        return words[0] + string.Concat(words.Skip(1)
+            .Where(word => word.Length > 0)
+            .Select(word => char.ToUpperInvariant(word[0]) + word[1..]));
     }
 
     /// <summary>Converts the former boss flags while retaining generic final-boss definitions.</summary>
-    private static Boss ReadLegacyBoss(Dictionary<string, JsonElement> fields)
+    private static Boss ReadLegacyBoss(Dictionary<string, JsonElement> fields, JsonObject room)
     {
         bool ReadFlag(string field) => fields.GetValueOrDefault(field).ValueKind switch
         {
@@ -220,8 +296,8 @@ internal static class RoomDefinitionFields
 
         if (ReadFlag("isThunderBirdRoom")) { return Boss.THUNDERBIRD; }
         if (!ReadFlag("hasBoss")) { return Boss.NONE; }
-        var palace = fields.GetValueOrDefault(IsVanilla(fields) ? "vanillaPalaceNumber" : "palaceNumber");
-        int? source = palace.ValueKind == JsonValueKind.Number && palace.TryGetInt32(out int number) ? number : null;
+        int? source = room[IsVanilla(fields) ? "vanillaPalaceNumber" : "targetPalaceNumber"] is JsonValue palace &&
+            palace.TryGetValue<int>(out int number) ? number : null;
         if (!ReadFlag("isBossRoom"))
         {
             // Legacy shared miniboss rooms contain the Rebonack/Horsehead enemy ID.
@@ -245,7 +321,7 @@ internal static class RoomDefinitionFields
     internal static JsonObject ParseObject(JsonElement definition) =>
         JsonNode.Parse(definition.GetRawText(), new JsonNodeOptions { PropertyNameCaseInsensitive = true })!.AsObject();
 
-    private static byte ReadFourBits(JsonElement value, string field)
+    private static byte ReadLegacyMask(JsonElement value, string field)
     {
         if (value.ValueKind == JsonValueKind.Number && value.TryGetByte(out byte bits) && bits <= 0xF)
         {
@@ -265,5 +341,52 @@ internal static class RoomDefinitionFields
         throw InvalidMask();
 
         FormatException InvalidMask() => new($"{field} must be a four-bit mask written as 0b0000 through 0b1111 or an integer from 0 to 15.");
+    }
+    private static bool IsLegacyMask(JsonElement value) => value.ValueKind == JsonValueKind.Number ||
+        value.ValueKind == JsonValueKind.String && value.GetString()!.StartsWith("0b", StringComparison.Ordinal);
+
+    internal static byte ReadMask(string? value, string field)
+    {
+        if (value is not { Length: 4 })
+        {
+            throw new FormatException($"{field} must be a quoted string of four 0 or 1 characters.");
+        }
+
+        byte mask = 0;
+        foreach (char digit in value)
+        {
+            if (digit is not ('0' or '1'))
+            {
+                throw new FormatException($"{field} must be a quoted string of four 0 or 1 characters.");
+            }
+            mask = (byte)((mask << 1) | (digit - '0'));
+        }
+        return mask;
+    }
+
+    internal static string FormatMask(int mask) => Convert.ToString(mask, 2).PadLeft(4, '0');
+
+    internal const byte ClosedConnection = 0xFC;
+
+    internal static byte[] ReadConnections(string? value)
+    {
+        if (value is { Length: 8 }) { return Convert.FromHexString(value); }
+        byte mask = ReadMask(value, "connections");
+        var exits = new byte[4];
+        for (int slot = 0; slot < exits.Length; slot++)
+        {
+            exits[slot] = (mask & (0b1000 >> slot)) != 0 ? (byte)0 : ClosedConnection;
+        }
+        return exits;
+    }
+
+    internal static string FormatConnections(byte[] connections)
+    {
+        int mask = 0;
+        foreach (byte value in connections)
+        {
+            mask = (mask << 1) | (value < ClosedConnection ? 1 : 0);
+        }
+        return FormatMask(mask);
     }
 }

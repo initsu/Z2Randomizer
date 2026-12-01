@@ -149,8 +149,8 @@ public static class CustomRoomLoader
             var input = sourceRooms[key].FirstOrDefault();
             if (input == null) { continue; }
             string field = Path.GetExtension(diagnostic.Source).Equals(".json", StringComparison.OrdinalIgnoreCase)
-                ? "\"suppressWarning\"" : "suppressWarning";
-            var existing = input.Room.SuppressWarning ?? [];
+                ? "\"suppressWarnings\"" : "suppress_warnings";
+            var existing = input.Room.SuppressWarnings ?? [];
             string FormatLine(IEnumerable<string> ids)
             {
                 var entries = existing.Concat(ids).Distinct(StringComparer.Ordinal)

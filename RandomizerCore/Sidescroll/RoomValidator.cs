@@ -18,7 +18,7 @@ internal sealed record RoomFieldSuggestion(string Field, string Value)
 {
     public string FormatLine(string source) =>
         Path.GetExtension(source).Equals(".json", StringComparison.OrdinalIgnoreCase)
-            ? $"\"{Field}\": {Value}" : $"{Field}: {Value}";
+            ? $"\"{Field}\": {Value}" : $"{RoomDefinitionFields.YamlFieldName(Field)}: {Value}";
 }
 
 public sealed record RoomDiagnostic(
@@ -66,7 +66,7 @@ public static class RoomValidator
             if (findRoom(targetName) is not { } target)
             {
                 const string id = "MissingOverrideTarget";
-                if (room.SuppressWarning?.Contains(id) != true)
+                if (room.SuppressWarnings?.Contains(id) != true)
                 {
                     yield return new(id, RoomDiagnosticSeverity.Warning, input.Source, input.RoomIndex,
                         room.Name, false, $"Room to override \"{targetName}\" was not found.");
@@ -836,7 +836,7 @@ public static class RoomValidator
 
         private void Warning(string id, string message, RoomFieldSuggestion? suggestion = null)
         {
-            if (currentInput.Room.SuppressWarning?.Contains(id) == true) { return; }
+            if (currentInput.Room.SuppressWarnings?.Contains(id) == true) { return; }
             Add(id, RoomDiagnosticSeverity.Warning, message, isMirrored ? null : suggestion);
         }
 

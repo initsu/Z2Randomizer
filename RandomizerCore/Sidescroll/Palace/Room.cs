@@ -44,19 +44,16 @@ public class Room : IJsonOnDeserialized, IDeterministicHash
     public List<string> Tags { get; set; } = [];
     [JsonIgnore] public bool IsStub { get; set; }
 
-    [JsonPropertyName("sideviewData"), JsonConverter(typeof(HexStringConverter))]
+    [JsonPropertyName("sideview"), JsonConverter(typeof(HexStringConverter))]
     public byte[] SideView { get; set; }
-    [JsonPropertyName("mirrorSideviewData"), JsonConverter(typeof(HexStringConverter))]
+    [JsonPropertyName("mirrorSideview"), JsonConverter(typeof(HexStringConverter))]
     public byte[]? MirrorSideView { get; set; }
 
     [JsonConverter(typeof(HexStringConverter))]
     public byte[] Enemies { get; set; }
 
-    //This still exists just to facilitate serialization because I didn't want to mess with it.
-    //It's also used for the vanilla rooms to build the vanilla room tree, which should probably just be
-    //handled elsewhere.
-    //Please do not reference it outside of that
-    [JsonConverter(typeof(HexStringConverter))]
+    // Open slots carry ROM destinations in vanilla rooms for Palace.CreateTree.
+    [JsonConverter(typeof(RoomConnectionConverter))]
     public byte[] Connections { get; set; }
 
     public bool IsUpDownReversed { get; set; }
@@ -72,7 +69,7 @@ public class Room : IJsonOnDeserialized, IDeterministicHash
     //Specifically indicates this is a "boss room" i.e. boss then a gem statue, then an exit.
     public bool IsBossRoom { get; set; }
 
-    [JsonPropertyName("bitmask"), JsonConverter(typeof(HexStringConverter))]
+    [JsonConverter(typeof(ItemPresenceBitsConverter))]
     public byte[] ItemPresenceBits { get; set; } = [RoomDefinitionFields.DefaultItemBits];
 
     [JsonPropertyName("requirements"), JsonConverter(typeof(RequirementsJsonConverter))]
@@ -80,7 +77,7 @@ public class Room : IJsonOnDeserialized, IDeterministicHash
     private Requirements MarioRequirements { get; set; } = Requirements.NONE;
 
     public int Priority { get; set; } = RoomDefinitionFields.DefaultPriority;
-    public List<string> SuppressWarning { get; set; } = [];
+    public List<string> SuppressWarnings { get; set; } = [];
 
     // Generation state.
     /// <summary>The palace assigned during generation. Null before placement.</summary>
@@ -156,7 +153,7 @@ public class Room : IJsonOnDeserialized, IDeterministicHash
         LinkRequirements = room.LinkRequirements;
         MarioRequirements = room.MarioRequirements;
         Priority = room.Priority;
-        SuppressWarning = room.SuppressWarning?.ToList() ?? [];
+        SuppressWarnings = room.SuppressWarnings?.ToList() ?? [];
         IsStub = room.IsStub;
 
         FinalPalaceNumber = room.FinalPalaceNumber;
@@ -167,8 +164,7 @@ public class Room : IJsonOnDeserialized, IDeterministicHash
     }
 
     public Room(string json)
-        : this(JsonSerializer.Deserialize(json, RoomSerializationContext.Default.Room)
-            ?? throw new JsonException("Expected a room definition."))
+        : this(DeserializeDefinition(json))
     {
         int length = SideView.Length == 0 ? 0 : SideView[0];
         if (length == 0 || SideView.Length != length)
@@ -177,6 +173,13 @@ public class Room : IJsonOnDeserialized, IDeterministicHash
         }
     }
 #pragma warning restore CS8618
+
+    private static Room DeserializeDefinition(string json)
+    {
+        using var document = JsonDocument.Parse(json);
+        return RoomDefinitionFields.Normalize(document.RootElement, fromYaml: false)
+            .Deserialize(RoomSerializationContext.Default.Room)!;
+    }
 
     public void SetConnections(byte[] connections)
     {

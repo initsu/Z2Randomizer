@@ -29,7 +29,7 @@ internal static class TestRoomFiles
         {
             var fields = fieldsByName[name];
             if (RoomDefinitionFields.IsVanilla(fields)) { return true; }
-            bool hasRoomData = new[] { "author", "palaceNumber", "sideviewData", "enemies", "connections" }
+            bool hasRoomData = new[] { "author", "targetPalaceNumber", "sideview", "enemies", "connections" }
                 .All(fields.ContainsKey);
             return !hasRoomData && RoomDefinitionFields.OverrideTarget(fields) is { } target &&
                 RequiresRom(target);
@@ -37,13 +37,15 @@ internal static class TestRoomFiles
     }
 
     // For tests that use the bundled room names and metadata but do not exercise vanilla geometry.
-    internal static PalaceRooms LoadBundledWithSyntheticRom()
+    internal static PalaceRooms LoadBundledWithSyntheticRom() => new(ReadBundledJson(), false, CreateSyntheticVanillaRoomData());
+
+    internal static VanillaRoomData CreateSyntheticVanillaRoomData()
     {
         var rom = new ROM(new byte[ROM.VanillaRomSize]);
         AddRoomTables(RomMap.SIDEVIEW_PTR_TABLE_P125, Enemies.Palace125EnemyPtr, 0x8010, 0x98B0);
         AddRoomTables(RomMap.SIDEVIEW_PTR_TABLE_P346, Enemies.Palace346EnemyPtr, 0x8010, 0x98B0);
         AddRoomTables(RomMap.SIDEVIEW_PTR_TABLE_GP, Enemies.GPEnemyPtr, 0xC010, 0xD8B0);
-        return new PalaceRooms(ReadBundledJson(), false, new VanillaRoomData(rom));
+        return new VanillaRoomData(rom);
 
         void AddRoomTables(int sideviewTable, int enemyTable, int sideviewBase, int enemyBase)
         {
@@ -63,7 +65,7 @@ internal static class TestRoomFiles
 
     internal static PalaceRooms LoadBundledWithBaseRom() => new(ReadBundledJson(), false, ReadBaseRom());
 
-    private static VanillaRoomData ReadBaseRom()
+    internal static VanillaRoomData ReadBaseRom()
     {
         var path = Environment.GetEnvironmentVariable("Z2R_TEST_ROM");
         if (string.IsNullOrWhiteSpace(path))
