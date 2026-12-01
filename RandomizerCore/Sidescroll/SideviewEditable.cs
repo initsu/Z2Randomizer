@@ -26,7 +26,7 @@ public class SideviewEditable<T> where T : struct, Enum
     /// <summary>
     /// Create a SideViewEditable from an array of bytes for a side view.
     /// </summary>
-    /// <param name="bytes"><see cref="Room.SideView"/> goes here.</param>
+    /// <param name="bytes"><see cref="Room.Room.SideView"/> goes here.</param>
     public SideviewEditable(byte[] bytes)
     {
         if (bytes.Length < 4) { throw new ArgumentException("Sideview data has no header."); }

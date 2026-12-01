@@ -1,6 +1,6 @@
 using System.Text;
 using Z2Randomizer.RandomizerCore;
-using Z2Randomizer.RandomizerCore.Sidescroll;
+using Z2Randomizer.RandomizerCore.Sidescroll.Room;
 
 const string defaultRomPath = @"C:\emu\NES\roms\Zelda2.nes";
 string? romPath = File.Exists(defaultRomPath) ? defaultRomPath : null;

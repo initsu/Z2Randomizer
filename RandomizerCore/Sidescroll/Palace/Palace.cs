@@ -12,6 +12,8 @@ using static Z2Randomizer.RandomizerCore.Util;
 
 namespace Z2Randomizer.RandomizerCore.Sidescroll.Palace;
 
+using Z2Randomizer.RandomizerCore.Sidescroll.Room;
+
 public partial class Palace(int number, bool palaceItemsAreShufflable)
 {
     private static readonly Logger logger = LogManager.GetCurrentClassLogger();

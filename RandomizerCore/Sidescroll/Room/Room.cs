@@ -8,8 +8,9 @@ using System.Text.Json.Serialization;
 using NLog;
 using js65;
 using Z2Randomizer.RandomizerCore.Enemy;
+using Z2Randomizer.RandomizerCore.Sidescroll.Palace;
 
-namespace Z2Randomizer.RandomizerCore.Sidescroll.Palace;
+namespace Z2Randomizer.RandomizerCore.Sidescroll.Room;
 
 [DebuggerDisplay("{" + nameof(GetDebuggerDisplay) + "(),nq}")]
 public class Room : IJsonOnDeserialized, IDeterministicHash

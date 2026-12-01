@@ -8,6 +8,8 @@ using System.Threading.Tasks;
 
 namespace Z2Randomizer.RandomizerCore.Sidescroll.Palace;
 
+using Z2Randomizer.RandomizerCore.Sidescroll.Room;
+
 public abstract class ShapeFirstCoordinatePalaceGenerator() : CoordinatePalaceGenerator()
 {
 

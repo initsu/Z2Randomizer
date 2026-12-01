@@ -6,6 +6,7 @@ using System.Text.Json;
 using Z2Randomizer.RandomizerCore;
 using Z2Randomizer.RandomizerCore.Sidescroll;
 using Z2Randomizer.RandomizerCore.Sidescroll.Palace;
+using Z2Randomizer.RandomizerCore.Sidescroll.Room;
 
 var vanillaRoomData = new VanillaRoomData(File.ReadAllBytes(args[0]));
 StringBuilder sb = new StringBuilder("[");

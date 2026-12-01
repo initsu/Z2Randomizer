@@ -7,6 +7,8 @@ using System.Threading.Tasks;
 
 namespace Z2Randomizer.RandomizerCore.Sidescroll.Palace;
 
+using Z2Randomizer.RandomizerCore.Sidescroll.Room;
+
 public class RandomWalkCoordinatePalaceGenerator : ShapeFirstCoordinatePalaceGenerator
 {
     private const float DROP_CHANCE = .06f;

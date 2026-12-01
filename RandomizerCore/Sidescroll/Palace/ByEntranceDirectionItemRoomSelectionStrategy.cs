@@ -6,6 +6,8 @@ using Z2Randomizer.RandomizerCore;
 
 namespace Z2Randomizer.RandomizerCore.Sidescroll.Palace;
 
+using Z2Randomizer.RandomizerCore.Sidescroll.Room;
+
 internal class ByEntranceDirectionItemRoomSelectionStrategy : ItemRoomSelectionStrategy
 {
     private const int MAX_ATTEMPTS = 200;

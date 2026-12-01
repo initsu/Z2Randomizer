@@ -8,8 +8,8 @@ using System.Runtime.CompilerServices;
 using NLog;
 using Z2Randomizer.RandomizerCore.Diagnostics;
 using Z2Randomizer.RandomizerCore.Flags;
-using Z2Randomizer.RandomizerCore.Sidescroll;
 using Z2Randomizer.RandomizerCore.Sidescroll.Palace;
+using Z2Randomizer.RandomizerCore.Sidescroll.Room;
 // ReSharper disable InconsistentNaming
 // ReSharper disable RedundantDefaultMemberInitializer
 

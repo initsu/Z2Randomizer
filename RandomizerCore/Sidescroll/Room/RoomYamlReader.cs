@@ -7,7 +7,7 @@ using System.Text.Json;
 using YamlDotNet.Core;
 using YamlDotNet.Core.Events;
 
-namespace Z2Randomizer.RandomizerCore.Sidescroll;
+namespace Z2Randomizer.RandomizerCore.Sidescroll.Room;
 
 // Convert the supported YAML subset to the same schema consumed by generated JSON metadata.
 internal static class RoomYamlReader

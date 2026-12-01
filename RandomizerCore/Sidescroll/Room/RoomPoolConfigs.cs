@@ -1,6 +1,6 @@
 using System;
 
-namespace Z2Randomizer.RandomizerCore.Sidescroll;
+namespace Z2Randomizer.RandomizerCore.Sidescroll.Room;
 
 public static class RoomPoolConfigs
 {

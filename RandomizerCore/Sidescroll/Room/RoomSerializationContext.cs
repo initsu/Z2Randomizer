@@ -3,8 +3,9 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Z2Randomizer.RandomizerCore.Sidescroll.Palace;
 
-namespace Z2Randomizer.RandomizerCore.Sidescroll.Palace;
+namespace Z2Randomizer.RandomizerCore.Sidescroll.Room;
 
 [JsonSourceGenerationOptions(
     UseStringEnumConverter = true,

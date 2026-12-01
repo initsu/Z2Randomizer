@@ -5,8 +5,7 @@ using Desktop.Common;
 using McMaster.Extensions.CommandLineUtils;
 using NLog;
 using Z2Randomizer.RandomizerCore;
-using Z2Randomizer.RandomizerCore.Sidescroll;
-using Z2Randomizer.RandomizerCore.Sidescroll.Palace;
+using Z2Randomizer.RandomizerCore.Sidescroll.Room;
 
 namespace Z2Randomizer.CommandLine;
 

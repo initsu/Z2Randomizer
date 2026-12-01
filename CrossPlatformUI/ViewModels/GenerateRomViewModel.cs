@@ -13,7 +13,7 @@ using RUISG = ReactiveUI.SourceGenerators;
 using ReactiveUI.Primitives.Disposables;
 using RxVoid = ReactiveUI.Primitives.RxVoid;
 using Z2Randomizer.RandomizerCore;
-using Z2Randomizer.RandomizerCore.Sidescroll;
+using Z2Randomizer.RandomizerCore.Sidescroll.Room;
 using CrossPlatformUI.Services;
 
 namespace CrossPlatformUI.ViewModels;

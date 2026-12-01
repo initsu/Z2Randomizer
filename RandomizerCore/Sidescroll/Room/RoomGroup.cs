@@ -1,4 +1,4 @@
-﻿namespace Z2Randomizer.RandomizerCore.Sidescroll.Palace;
+﻿namespace Z2Randomizer.RandomizerCore.Sidescroll.Room;
 
 public enum RoomGroup
 {

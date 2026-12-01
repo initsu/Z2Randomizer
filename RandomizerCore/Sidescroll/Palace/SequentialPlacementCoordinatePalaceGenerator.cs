@@ -7,6 +7,8 @@ using System.Threading.Tasks;
 
 namespace Z2Randomizer.RandomizerCore.Sidescroll.Palace;
 
+using Z2Randomizer.RandomizerCore.Sidescroll.Room;
+
 public class SequentialPlacementCoordinatePalaceGenerator : CoordinatePalaceGenerator
 {
     public static int[] dropFailureCounts = [0, 0, 0, 0, 0, 0, 0];

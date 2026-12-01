@@ -3,9 +3,8 @@ using System.Collections.Generic;
 using System.Linq;
 using YamlDotNet.Core;
 using YamlDotNet.Serialization;
-using Z2Randomizer.RandomizerCore.Sidescroll.Palace;
 
-namespace Z2Randomizer.RandomizerCore.Sidescroll;
+namespace Z2Randomizer.RandomizerCore.Sidescroll.Room;
 
 /// <summary>
 /// Source generator definition providing static serialization metadata for Blazor WASM / AOT compatibility.

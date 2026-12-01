@@ -2,8 +2,9 @@
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using Z2Randomizer.RandomizerCore.Sidescroll.Palace;
 
-namespace Z2Randomizer.RandomizerCore.Sidescroll.Palace;
+namespace Z2Randomizer.RandomizerCore.Sidescroll.Room;
 
 public class RoomPool
 {
@@ -388,11 +389,11 @@ public class RoomPool
         }
 
         DefaultUpEntrance = roomsForDefaults.Entrances(RoomGroup.V5_0)
-            .FirstOrDefault(i => CanUseFallback(i) && i.IsEntrance && i.CategorizeExits() == RoomExitType.DEADEND_EXIT_UP && i.TargetPalaceNumber == palaceNumber);
+            .FirstOrDefault(i => CanUseFallback(i) && i.IsEntrance && i.CategorizeExits() == RoomExitType.DEADEND_EXIT_UP && i.TargetPalaceNumber == palaceNumber)!;
 
         DefaultDownBossRoom = roomsForDefaults.BossRooms(RoomGroup.V4_0)
             .FirstOrDefault(i => CanUseFallback(i) && i.CategorizeExits() == RoomExitType.DEADEND_EXIT_DOWN
-                      && (palaceNumber >= 6 ? i.TargetPalaceNumber == palaceNumber : i.TargetPalaceNumber == null));
+                      && (palaceNumber >= 6 ? i.TargetPalaceNumber == palaceNumber : i.TargetPalaceNumber == null))!;
 
         RemoveRooms(isBlocked);
 
