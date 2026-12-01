@@ -47,6 +47,9 @@ public class RoomPoolSpec : IDeterministicHash
     [YamlMember(Alias = "rooms")]
     public List<RoomOverride>? Rooms { get; set; }
 
+    [YamlMember(Alias = "rooms_include")]
+    public List<string>? RoomsInclude { get; set; }
+
     [YamlMember(Alias = "rooms_exclude")]
     public List<string>? RoomsExclude { get; set; }
 
@@ -71,6 +74,9 @@ public class RoomPoolSpec : IDeterministicHash
         hash = DeterministicHash.Combine(hash, TagsExclude);
         hash = DeterministicHash.Combine(hash, Tags);
         hash = DeterministicHash.Combine(hash, Rooms);
+        hash = DeterministicHash.Combine(hash, RoomsInclude?.Count ?? -1);
+        hash = DeterministicHash.Combine(hash, RoomsInclude);
+        hash = DeterministicHash.Combine(hash, RoomsExclude?.Count ?? -1);
         hash = DeterministicHash.Combine(hash, RoomsExclude);
         return hash;
     }

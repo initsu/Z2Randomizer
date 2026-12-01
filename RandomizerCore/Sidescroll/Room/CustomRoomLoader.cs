@@ -104,7 +104,7 @@ public static class CustomRoomLoader
                 effectiveInputs.Add(changedRoom with { Room = linked });
             }
         }
-        // Validate against the effective catalogue so link and duplicate checks see the generation inputs.
+        // Validate against the combined room set so link and duplicate checks see the generation inputs.
         diagnostics.AddRange(originalDiagnostics.Where(d => d.Severity == RoomDiagnosticSeverity.Error || d.RoomName == null || !effectiveNames.Contains(d.RoomName)));
         var originalSuggestions = originalDiagnostics.Where(d => d.SuggestedField != null)
             .Select(d => (d.Source, d.RoomIndex, d.RoomName, d.Id, d.SuggestedField)).ToHashSet();
@@ -182,6 +182,8 @@ public static class CustomRoomLoader
         {
             Error("InvalidTagOverride", "Each tag override must name a tag.");
         }
+        ValidateRoomNames(spec.RoomsInclude, "rooms_include");
+        ValidateRoomNames(spec.RoomsExclude, "rooms_exclude");
         int index = 0;
         foreach (var rule in spec.Rooms ?? [])
         {
@@ -210,6 +212,17 @@ public static class CustomRoomLoader
             }
         }
         return changed;
+
+        void ValidateRoomNames(List<string>? names, string field)
+        {
+            foreach (string name in (names ?? []).Distinct(StringComparer.Ordinal))
+            {
+                if (string.IsNullOrWhiteSpace(name) || !rooms.ContainsKey(name))
+                {
+                    Error("UnknownRoomName", $"{field} references unknown or invalid room '{name}'.", name: name);
+                }
+            }
+        }
 
         void Error(string id, string message, int? roomIndex = null, string? name = null) =>
             diagnostics.Add(new(id, RoomDiagnosticSeverity.Error, SpecFilename, roomIndex, name, false, message));

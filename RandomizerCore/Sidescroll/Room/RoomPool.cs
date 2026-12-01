@@ -113,13 +113,17 @@ public class RoomPool
             }
         }
 
+        foreach (var name in roomPoolSpec.RoomsInclude ?? [])
+        {
+            if (roomsForPalace.GetRoomByName(name) is { } room) { AddRoomIfEnabledOrOverride(room); }
+        }
+
         foreach (var roomOverride in roomPoolSpec.Rooms ?? [])
         {
             var name = roomOverride.Name;
             Room? room = roomsForPalace.GetRoomByName(name);
             if (room == null)
             {
-                // Throw if the room does not actually exist. Ignore if it does not apply to this palace.
                 if (sourceRooms.GetRoomByName(name) == null)
                 {
                     throw new UserFacingException("Custom Room Pool Issue", $"Room with name {name} not found.");
@@ -128,14 +132,18 @@ public class RoomPool
             }
 
             roomOverride.ApplyTo(room);
+            AddRoomIfEnabledOrOverride(room);
+        }
 
+        return roomList;
+
+        void AddRoomIfEnabledOrOverride(Room room)
+        {
             if ((room.Enabled || room.Overrides != null) && !roomList.Contains(room, ReferenceEqualityComparer.Instance))
             {
                 roomList.Add(room);
             }
         }
-
-        return roomList.ToList();
     }
 
     static List<Room> GatherRoomsFromProps(PalaceRooms palaceRooms, int palaceNumber, RandomizerProperties props)

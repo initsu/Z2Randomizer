@@ -288,6 +288,8 @@ public class CustomRoomLoaderTests
         var bundled = Bundled();
         var result = await Load(bundled, RoomPoolSpecDeserializer.FromString("""
             groups_include: [FakeGroup]
+            rooms_include: [TriforceOfCourage M5]
+            rooms_exclude: [Missing excluded room]
             rooms:
               - name: triforceOfCourage M5
                 enemies: "03"
@@ -302,7 +304,10 @@ public class CustomRoomLoaderTests
 
         Assert.IsNull(result.Rooms);
         CollectionAssert.AreEquivalent(new[] { "InvalidRoomFile", "InvalidConnections", "DuplicateRoomName",
-            "UnknownRoomGroup", "UnknownRoomOverride", "InvalidEnemies" }, errors.Select(d => d.Id).ToArray());
+            "UnknownRoomGroup", "UnknownRoomName", "UnknownRoomName", "UnknownRoomOverride", "InvalidEnemies" },
+            errors.Select(d => d.Id).ToArray());
+        StringAssert.Contains(errors.Single(d => d.RoomName == "TriforceOfCourage M5").Message, "rooms_include");
+        StringAssert.Contains(errors.Single(d => d.RoomName == "Missing excluded room").Message, "rooms_exclude");
         var effective = errors.Single(d => d.Id == "InvalidEnemies");
         Assert.AreEqual("CustomRoomPool.yaml", effective.Source);
         Assert.AreEqual("triforceOfCourage M5", effective.RoomName);
