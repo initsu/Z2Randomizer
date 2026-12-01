@@ -14,7 +14,6 @@ mirrorSideview
 enemies
 connections
 isUpDownReversed
-elevatorScreen
 hasDroppableElevator
 hasDrop
 isDropZone

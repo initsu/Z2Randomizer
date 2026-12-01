@@ -44,8 +44,19 @@ public class Room : IJsonOnDeserialized, IDeterministicHash
     public List<string> Tags { get; set; } = [];
     [JsonIgnore] public bool IsStub { get; set; }
 
+    private int? cachedElevatorScreen;
+
+    private byte[] sideView;
     [JsonPropertyName("sideview"), JsonConverter(typeof(HexStringConverter))]
-    public byte[] SideView { get; set; }
+    public byte[] SideView
+    {
+        get => sideView;
+        set
+        {
+            sideView = value;
+            cachedElevatorScreen = null;
+        }
+    }
     [JsonPropertyName("mirrorSideview"), JsonConverter(typeof(HexStringConverter))]
     public byte[]? MirrorSideView { get; set; }
 
@@ -57,7 +68,21 @@ public class Room : IJsonOnDeserialized, IDeterministicHash
     public byte[] Connections { get; set; }
 
     public bool IsUpDownReversed { get; set; }
-    public int ElevatorScreen { get; set; } = RoomDefinitionFields.DefaultElevatorScreen;
+    /// <summary>The elevator command's page, or -1 if the room has no elevator connection.</summary>
+    [JsonIgnore]
+    public int ElevatorScreen
+    {
+        get
+        {
+            // A linked segment can share the elevator used by its companion's vertical exit.
+            bool usesElevator = HasUpExit || (HasDownExit && !HasDrop) || HasDroppableElevator || LinkedRoomName != null;
+            if (!usesElevator) { return -1; }
+
+            return cachedElevatorScreen ??= TargetPalaceNumber == 7
+                ? FindElevatorScreen<GreatPalaceObject>()
+                : FindElevatorScreen<PalaceObject>();
+        }
+    }
     public bool HasDroppableElevator { get; set; }
     public bool HasDrop { get; set; }
     public bool IsDropZone { get; set; }
@@ -132,13 +157,13 @@ public class Room : IJsonOnDeserialized, IDeterministicHash
         Tags = room.Tags?.ToList() ?? [];
 
         SideView = room.SideView.ToArray();
+        cachedElevatorScreen = room.cachedElevatorScreen;
         MirrorSideView = room.MirrorSideView?.ToArray();
         Enemies = room.Enemies.ToArray();
 
         // SetConnections uses the orientation to derive the up and down exits.
         IsUpDownReversed = room.IsUpDownReversed;
         SetConnections(room.Connections.ToArray());
-        ElevatorScreen = room.ElevatorScreen;
         HasDroppableElevator = room.HasDroppableElevator;
         HasDrop = room.HasDrop;
         IsDropZone = room.IsDropZone;
@@ -809,11 +834,6 @@ public class Room : IJsonOnDeserialized, IDeterministicHash
         ];
         mirror.SetConnections(mirroredConnections);
 
-        if (ElevatorScreen != -1)
-        {
-            mirror.ElevatorScreen = 3 - ElevatorScreen;
-        }
-
         mirror.ItemPresenceBits = [(byte)(
              ((ItemPresenceBits[0] & 0b0001) != 0 ? 0b1000 : 0) |
              ((ItemPresenceBits[0] & 0b0010) != 0 ? 0b0100 : 0) |
@@ -1013,6 +1033,23 @@ public class Room : IJsonOnDeserialized, IDeterministicHash
                 }
                 sideviewIndex++;
             }
+        }
+    }
+
+    private int FindElevatorScreen<T>() where T : struct, Enum
+    {
+        if (SideView is not { Length: > 4 }) { return -1; }
+
+        try
+        {
+            var sideview = new SideviewEditable<T>(SideView);
+            int width = sideview.PageCount * 16;
+            return sideview.Find(command => command.IsElevator() && command.AbsX + 1 < width)?.Page ?? -1;
+        }
+        catch (Exception exception) when (exception is ArgumentException or NotImplementedException)
+        {
+            // Let room validation report malformed sideview data.
+            return -1;
         }
     }
 

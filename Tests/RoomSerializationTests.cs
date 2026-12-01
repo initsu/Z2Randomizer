@@ -1,6 +1,8 @@
 ﻿using System.Diagnostics;
 using System.Text.Json;
 using Z2Randomizer.RandomizerCore;
+using Z2Randomizer.RandomizerCore.Enemy;
+using Z2Randomizer.RandomizerCore.Sidescroll;
 using Z2Randomizer.RandomizerCore.Sidescroll.Room;
 
 namespace Z2Randomizer.Tests;
@@ -8,6 +10,30 @@ namespace Z2Randomizer.Tests;
 [TestClass]
 public class RoomSerializationTests
 {
+    [TestMethod]
+    public void ElevatorPageFollowsSideviewAndMirroredWidth()
+    {
+        var room = new Room("""
+            {"name":"Elevator","author":"Test","targetPalaceNumber":null,"connections":"0010",
+             "sideview":"06208808F754","enemies":"01","elevatorScreen":3}
+            """);
+
+        Assert.AreEqual(0, room.ElevatorScreen);
+        Assert.AreEqual(1, room.Mirror<PalaceObject, EnemiesPalace125>().ElevatorScreen);
+        using var serialized = JsonDocument.Parse(room.Serialize());
+        Assert.IsFalse(serialized.RootElement.TryGetProperty("elevatorScreen", out _));
+
+        room.SideView = Convert.FromHexString("08208808E100F754");
+        Assert.AreEqual(1, room.ElevatorScreen);
+
+        room.SetConnections([0xFC, 0, 0xFC, 0xFC]);
+        room.HasDrop = true;
+        Assert.AreEqual(-1, room.ElevatorScreen);
+
+        room.LinkedRoomName = "Companion";
+        Assert.AreEqual(1, room.ElevatorScreen);
+    }
+
     [TestMethod]
     public void OmittedOptionalFieldsMatchExplicitDefaultsInBothFormats()
     {
@@ -21,7 +47,6 @@ public class RoomSerializationTests
                 "enabled": true,
                 "group": "NONE",
                 "itemPresenceBits": "1111",
-                "elevatorScreen": -1,
                 "boss": "NONE",
                 "hasDrop": false,
                 "hasDroppableElevator": false,

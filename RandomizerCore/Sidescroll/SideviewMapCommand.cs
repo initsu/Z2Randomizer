@@ -232,6 +232,23 @@ public class SideviewMapCommand<T> where T : struct, Enum
         return Y == 15 && (Bytes[1] & 0xF0) == 0x50;
     }
 
+    internal bool HasOpenElevatorShaft(bool[,] solidGrid) =>
+        AbsX + 1 < solidGrid.GetLength(0) && (CanElevatorGoUp(solidGrid) || CanElevatorGoDown(solidGrid));
+
+    internal bool CanElevatorGoDown(bool[,] solidGrid)
+    {
+        // Check for a one-tile-wide path from the default spawn height to the bottom.
+        return SolidGridHelper.AreaIsOpen(solidGrid, AbsX, 8, 1, 5) ||
+            SolidGridHelper.AreaIsOpen(solidGrid, AbsX + 1, 8, 1, 5);
+    }
+
+    internal bool CanElevatorGoUp(bool[,] solidGrid)
+    {
+        int spawnY = 10 - Param * 2;
+        return SolidGridHelper.AreaIsOpen(solidGrid, AbsX, 0, 1, spawnY) ||
+            SolidGridHelper.AreaIsOpen(solidGrid, AbsX + 1, 0, 1, spawnY);
+    }
+
     public int Width
     {
         get

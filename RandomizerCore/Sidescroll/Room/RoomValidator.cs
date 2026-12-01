@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
@@ -603,33 +602,6 @@ public static class RoomValidator
 
         private void CheckElevatorsAndDrops<T>(Room room, SideviewEditable<T> sv, bool[,] solidGrid, List<SideviewMapCommand<T>> allElevators, SortedSet<int> dropTiles) where T : struct, Enum
         {
-            bool IsDownElevator(SideviewMapCommand<T> o)
-            {
-                // check if there is at least a 1 tile wide open path down
-                // from the default elevator y start position
-                int x = o.AbsX;
-                int y = 8;
-                for (; y < 13; y++)
-                {
-                    if (solidGrid[x, y]) { break; }
-                }
-                if (y != 13)
-                {
-                    x = o.AbsX + 1;
-                    y = 8;
-                    for (; y < 13; y++)
-                    {
-                        if (solidGrid[x, y]) { break; }
-                    }
-                }
-                return y == 13;
-            }
-            bool IsUpElevator(SideviewMapCommand<T> elev)
-            {
-                var elevatorY = 10 - elev.Param * 2;
-                return SolidGridHelper.AreaIsOpen(solidGrid, elev.AbsX, 0, 1, elevatorY) || SolidGridHelper.AreaIsOpen(solidGrid, elev.AbsX + 1, 0, 1, elevatorY);
-            }
-
             bool hasMultipleElevators = allElevators.Count > 1;
             if (hasMultipleElevators) { Warning("MultipleExitElevators", "Room has more than one elevator"); }
             int gridWidth = solidGrid.GetLength(0);
@@ -639,11 +611,10 @@ public static class RoomValidator
                 allElevators = allElevators.Where(elevator => elevator.AbsX + 1 < gridWidth).ToList();
             }
 
-
             foreach (var elevator in allElevators)
             {
                 // calculate optimal elevator param (y position)
-                if (IsDownElevator(elevator))
+                if (elevator.CanElevatorGoDown(solidGrid))
                 {
                     // if you go above param 2 for down elevators you will respawn below the elevator
                     if (elevator.Param > 2)
@@ -668,31 +639,23 @@ public static class RoomValidator
             }
 
             // skip non-exit elevators
-            var exitElevators = allElevators.TakeWhile(o => IsUpElevator(o) || IsDownElevator(o)).ToList();
+            var exitElevators = allElevators.Where(elevator => elevator.HasOpenElevatorShaft(solidGrid)).ToList();
 
             foreach (var elevator in exitElevators)
             {
                 var x = elevator.AbsX;
-                int screen = x / 16;
-                if (screen != room.ElevatorScreen)
-                {
-                    Warning("ElevatorWrongScreen", $"ElevatorScreen={room.ElevatorScreen} but elevator.xpos={x}",
-                        hasMultipleElevators ? null : new("elevatorScreen", screen.ToString(CultureInfo.InvariantCulture)));
-                }
                 var pageX = x % 16;
                 if (pageX < 7) { Warning("ElevatorNotCentered", $"Elevator.xpos={x} is too far left on the page"); }
                 if (pageX > 7) { Warning("ElevatorNotCentered", $"Elevator.xpos={x} is too far right on the page"); }
             }
 
-            if (room.ElevatorScreen != -1 && room.IsUpDownReversed) { Warning("IsUpDownReversedElevator", $"IsUpDownReversed does not apply to elevators"); }
-            if (room.ElevatorScreen != -1 && exitElevators.Count == 0) { Warning("ElevatorMissing", $"ElevatorScreen={room.ElevatorScreen} but room has no exit elevator"); }
+            if (exitElevators.Count > 0 && room.IsUpDownReversed) { Warning("IsUpDownReversedElevator", "IsUpDownReversed does not apply to elevators"); }
             if (room.HasUpExit)
             {
-                if (room.ElevatorScreen == -1) { Warning("ElevatorMissing", $"Room is marked as having an up exit but ElevatorScreen=-1"); }
                 if (exitElevators.Count == 0) { Warning("ElevatorMissing", "Room has no exit elevator but is marked as having an up exit"); }
                 else
                 {
-                    if (exitElevators.Find(o => IsUpElevator(o)) == null)
+                    if (!exitElevators.Any(elevator => elevator.CanElevatorGoUp(solidGrid)))
                     {
                         Warning("ElevatorCannotGoUp", "Elevator cannot go up but room is marked as having an up exit");
                     }
@@ -701,11 +664,10 @@ public static class RoomValidator
             }
             if (room.HasDownExit && !room.HasDrop)
             {
-                if (room.ElevatorScreen == -1) { Warning("ElevatorMissing", "Room is marked as having a down exit but ElevatorScreen=-1"); }
                 if (exitElevators.Count == 0) { Warning("ElevatorMissing", "Room has no exit elevator but is marked as having a down exit"); }
                 else
                 {
-                    if (exitElevators.Find(o => IsDownElevator(o)) == null)
+                    if (!exitElevators.Any(elevator => elevator.CanElevatorGoDown(solidGrid)))
                     {
                         Warning("ElevatorCannotGoDown", "Elevator cannot go down but room is marked as having a down exit");
                     }
@@ -714,7 +676,7 @@ public static class RoomValidator
             }
             if (room.IsDropZone)
             {
-                if (exitElevators.Find(o => IsUpElevator(o)) != null)
+                if (exitElevators.Any(elevator => elevator.CanElevatorGoUp(solidGrid)))
                 {
                     Warning("ElevatorUpInDropZone", "Room cannot be a drop zone that has an up elevator");
                 }
@@ -754,8 +716,8 @@ public static class RoomValidator
             }
             if (room.HasDroppableElevator)
             {
-                if (room.ElevatorScreen < 0) { Warning("ElevatorMissing", $"HasDroppableElevator==true but room has no elevator"); }
-                else { CheckDropConnector(room, sv, room.ElevatorScreen); }
+                if (exitElevators.Count == 0) { Warning("ElevatorMissing", "HasDroppableElevator==true but room has no elevator"); }
+                else { CheckDropConnector(room, sv, exitElevators[0].Page); }
             }
         }
 
