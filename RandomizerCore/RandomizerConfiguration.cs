@@ -1017,11 +1017,13 @@ public sealed partial class RandomizerConfiguration() : INotifyPropertyChanged
         ResolveStartingTechniques(properties, r, includeDifficulty);
 
         //Properties that can affect available minor item replacements
+        bool retryItemAllocation = false;
 #if Z2R_DIAGNOSTICS
         long initialAllocationFailures = 0;
 #endif
         while (true)
         {
+            using var rewrites = retryItemAllocation ? properties.AllowRewrites() : null;
             //Start Configuration
             ShuffleStartingCollectables(includeDifficulty ? POSSIBLE_STARTING_ITEMS : POSSIBLE_SHARED_STARTING_ITEMS,
                 startItemsLimit, shuffleStartingItems, properties, r);
@@ -1129,6 +1131,7 @@ public sealed partial class RandomizerConfiguration() : INotifyPropertyChanged
 
             if (properties.HasEnoughSpaceToAllocateItems())
                 break;
+            retryItemAllocation = true;
 #if Z2R_DIAGNOSTICS
             TraceItemAllocationRetry(++initialAllocationFailures, "initial-roll", properties);
 #endif
@@ -1175,8 +1178,11 @@ public sealed partial class RandomizerConfiguration() : INotifyPropertyChanged
         }
         if (marioMode)
         {
-            properties.LinkedFireSpell = null;
-            properties.ReplaceFireWithDash = false;
+            using (properties.AllowRewrites())
+            {
+                properties.LinkedFireSpell = null;
+                properties.ReplaceFireWithDash = false;
+            }
         }
 
         properties.SwapUpAndDownStab = swapUpAndDownStabIncluded() && !properties.IncludeSwordTechsInShuffle
@@ -1186,7 +1192,6 @@ public sealed partial class RandomizerConfiguration() : INotifyPropertyChanged
         properties.PermanentBeam = permanentBeamSword;
         properties.MarioMode = marioMode;
         properties.UseCommunityText = useCommunityText;
-        properties.StartingLocation = startingLocation;
 
         // If shared difficulty is enabled and we're setting up the shared
         // part of the properties, just set the attributes to basic values
@@ -1301,11 +1306,14 @@ public sealed partial class RandomizerConfiguration() : INotifyPropertyChanged
         }
         else
         {
+            bool retryRoomPool = false;
             do
             {
-            properties.AllowVanillaRooms = includeVanillaRooms ?? GetIndeterminateFlagValue(r);
-            properties.AllowV4Rooms = includev4_0Rooms ?? GetIndeterminateFlagValue(r);
-            properties.AllowV5_0Rooms = includev5_0Rooms ?? GetIndeterminateFlagValue(r);
+                using var rewrites = retryRoomPool ? properties.AllowRewrites() : null;
+                properties.AllowVanillaRooms = includeVanillaRooms ?? GetIndeterminateFlagValue(r);
+                properties.AllowV4Rooms = includev4_0Rooms ?? GetIndeterminateFlagValue(r);
+                properties.AllowV5_0Rooms = includev5_0Rooms ?? GetIndeterminateFlagValue(r);
+                retryRoomPool = true;
             } while (!(properties.AllowVanillaRooms || properties.AllowV4Rooms || properties.AllowV5_0Rooms));
         }
         properties.RoomPoolOption = roomPoolOption;
@@ -1426,8 +1434,10 @@ public sealed partial class RandomizerConfiguration() : INotifyPropertyChanged
         properties.ShuffleItemDropFrequency = shuffleItemDropFrequency;
         if (randomizeDrops)
         {
+            bool retrySmallDrops = false;
             do
             {
+                using var rewrites = retrySmallDrops ? properties.AllowRewrites() : null;
                 properties.Smallbluejar = !smallEnemiesCanDropBlueJar && randomizeDrops ? r.Next(2) == 1 : smallEnemiesCanDropBlueJar;
                 properties.Smallredjar = !smallEnemiesCanDropRedJar && randomizeDrops ? r.Next(2) == 1 : smallEnemiesCanDropRedJar;
                 properties.Small50 = !smallEnemiesCanDropSmallBag && randomizeDrops ? r.Next(2) == 1 : smallEnemiesCanDropSmallBag;
@@ -1436,6 +1446,7 @@ public sealed partial class RandomizerConfiguration() : INotifyPropertyChanged
                 properties.Small500 = !smallEnemiesCanDropXLBag && randomizeDrops ? r.Next(2) == 1 : smallEnemiesCanDropXLBag;
                 properties.Small1up = !smallEnemiesCanDrop1up && randomizeDrops ? r.Next(2) == 1 : smallEnemiesCanDrop1up;
                 properties.Smallkey = !smallEnemiesCanDropKey && randomizeDrops ? r.Next(2) == 1 : smallEnemiesCanDropKey;
+                retrySmallDrops = true;
             } while (properties is { Smallbluejar: false, Smallredjar: false, Small50: false, Small100: false, Small200: false, Small500: false, Small1up: false, Smallkey: false });
         }
         else
@@ -1451,8 +1462,10 @@ public sealed partial class RandomizerConfiguration() : INotifyPropertyChanged
         }
         if (randomizeDrops)
         {
+            bool retryLargeDrops = false;
             do
             {
+                using var rewrites = retryLargeDrops ? properties.AllowRewrites() : null;
                 properties.Largebluejar = !largeEnemiesCanDropBlueJar && randomizeDrops ? r.Next(2) == 1 : largeEnemiesCanDropBlueJar;
                 properties.Largeredjar = !largeEnemiesCanDropRedJar && randomizeDrops ? r.Next(2) == 1 : largeEnemiesCanDropRedJar;
                 properties.Large50 = !largeEnemiesCanDropSmallBag && randomizeDrops ? r.Next(2) == 1 : largeEnemiesCanDropSmallBag;
@@ -1461,6 +1474,7 @@ public sealed partial class RandomizerConfiguration() : INotifyPropertyChanged
                 properties.Large500 = !largeEnemiesCanDropXLBag && randomizeDrops ? r.Next(2) == 1 : largeEnemiesCanDropXLBag;
                 properties.Large1up = !largeEnemiesCanDrop1up && randomizeDrops ? r.Next(2) == 1 : largeEnemiesCanDrop1up;
                 properties.Largekey = !largeEnemiesCanDropKey && randomizeDrops ? r.Next(2) == 1 : largeEnemiesCanDropKey;
+                retryLargeDrops = true;
             } while (properties is { Largebluejar: false, Largeredjar: false, Large50: false, Large100: false, Large200: false, Large500: false, Large1up: false, Largekey: false });
         }
         else
@@ -1532,6 +1546,14 @@ public sealed partial class RandomizerConfiguration() : INotifyPropertyChanged
         properties.UpdatedHud = updatedHud;
         properties.DisableHUDLag = disableHUDLag;
         properties.RandomizeKnockback = randomizeKnockback;
+
+        NormalizeProperties(properties, r);
+        return properties;
+    }
+
+    private void NormalizeProperties(RandomizerProperties properties, Random r)
+    {
+        using var rewrites = properties.AllowRewrites();
 
         //"Server" side validation
         //This is a replication of a bunch of logic from the UI so that configurations from sources other than the UI (YAML?)
@@ -1629,8 +1651,6 @@ public sealed partial class RandomizerConfiguration() : INotifyPropertyChanged
 #endif
             }
         }
-
-        return properties;
     }
 
 #if Z2R_DIAGNOSTICS
@@ -1722,6 +1742,7 @@ public sealed partial class RandomizerConfiguration() : INotifyPropertyChanged
 
     public void ApplyDifficultyOnlySettings(RandomizerProperties properties, Random r)
     {
+        using var rewrites = properties.AllowRewrites();
         ShuffleStartingCollectables(POSSIBLE_DIFFICULTY_STARTING_ITEMS, startItemsLimit, shuffleStartingItems, properties, r);
         ResolveStartingTechniques(properties, r, includeDifficulty: true);
         properties.StartLives = ResolveStartingLives(r, includeDifficulty: true);
