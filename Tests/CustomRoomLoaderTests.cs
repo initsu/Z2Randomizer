@@ -183,7 +183,7 @@ public class CustomRoomLoaderTests
         var replacement = catalogue.GetRoomByName(variant)!;
         Assert.AreEqual(RoomGroup.CUSTOM, replacement.Group);
         Assert.AreEqual(original.Author, replacement.Author);
-        CollectionAssert.AreEqual(original.SuppressWarning, replacement.SuppressWarning);
+        CollectionAssert.AreEqual(original.SuppressWarnings, replacement.SuppressWarnings);
         CollectionAssert.AreEqual(original.SideView, replacement.SideView);
         CollectionAssert.AreEqual(original.Connections, replacement.Connections);
         CollectionAssert.AreEqual(new byte[] { 1 }, replacement.Enemies);
@@ -339,7 +339,7 @@ public class CustomRoomLoaderTests
             connections: 0b1001
             enemies: "01"
             sideviewData: "04600F08"
-            suppressWarning: [Existing]
+            suppress_warnings: [Existing]
             """;
         var expected = await Load(bundled, new RoomPoolSpec(), new()
         {
@@ -378,7 +378,7 @@ public class CustomRoomLoaderTests
             sideviewData: "04400F08"
             elevatorScreen: -1
             hasItem: true
-            suppressWarning: [Existing]
+            suppress_warnings: [Existing]
             """;
         var files = new Dictionary<string, string> { ["room.yaml"] = definition };
         var bundled = new PalaceRooms(Array.Empty<Room>());
@@ -389,15 +389,15 @@ public class CustomRoomLoaderTests
         var first = await Load(bundled, spec, files);
         var warning = first.Diagnostics.First(d => d.Id == "ThreePageRightExit");
         Assert.AreEqual("room.yaml", warning.Source);
-        Assert.AreEqual("suppressWarning: [\"Existing\", \"ThreePageRightExit\"]", warning.SuppressionLine);
+        Assert.AreEqual("suppress_warnings: [\"Existing\", \"ThreePageRightExit\"]", warning.SuppressionLine);
         var hasItem = first.Diagnostics.Single(d => d.Id == "HasItemMismatch");
-        Assert.AreEqual("hasItem: false", hasItem.SuggestedChange);
+        Assert.AreEqual("has_item: false", hasItem.SuggestedChange);
         var combined = warning.AllRoomWarningsSuppressionLine!;
-        Assert.StartsWith("suppressWarning: [\"Existing\",", combined);
+        Assert.StartsWith("suppress_warnings: [\"Existing\",", combined);
         StringAssert.Contains(combined, "\"HasItemMismatch\"");
         StringAssert.Contains(combined, "\"ThreePageRightExit\"");
 
-        files["room.yaml"] = definition.Replace("suppressWarning: [Existing]", combined);
+        files["room.yaml"] = definition.Replace("suppress_warnings: [Existing]", combined);
         var reloaded = await Load(bundled, spec, files);
         Assert.AreEqual(first.LoadedRoomsHash, reloaded.LoadedRoomsHash);
         Assert.IsFalse(reloaded.Diagnostics.Any(d => d.Severity == RoomDiagnosticSeverity.Warning));

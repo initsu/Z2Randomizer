@@ -117,7 +117,7 @@ public class RoomBossTests
         var room = new Room
         {
             Boss = boss,
-            SourcePalaceNumber = boss == Boss.THUNDERBIRD ? 7 : null,
+            TargetPalaceNumber = boss == Boss.THUNDERBIRD ? 7 : null,
         };
         var eligible = Enumerable.Range(1, 7).Where(room.InPoolForPalace).ToArray();
         CollectionAssert.AreEqual(expected, eligible);
@@ -137,7 +137,7 @@ public class RoomBossTests
     [TestMethod]
     public void ExplicitPalaceNumberStillRestrictsAMinibossWithinItsGroup()
     {
-        var room = new Room { Boss = Boss.HORSEHEAD, SourcePalaceNumber = 1 };
+        var room = new Room { Boss = Boss.HORSEHEAD, TargetPalaceNumber = 1 };
         CollectionAssert.AreEqual(new[] { 1 }, Enumerable.Range(1, 7).Where(room.InPoolForPalace).ToArray());
     }
 
@@ -146,7 +146,7 @@ public class RoomBossTests
     {
         var generic = new Room { Boss = Boss.PALACE_DEFAULT, IsBossRoom = true };
         CollectionAssert.AreEqual(new[] { 1, 2, 3, 4, 5 }, Enumerable.Range(1, 7).Where(generic.InPoolForPalace).ToArray());
-        var gooma = new Room { Boss = Boss.GOOMA, IsBossRoom = true, SourcePalaceNumber = 5 };
+        var gooma = new Room { Boss = Boss.GOOMA, IsBossRoom = true, TargetPalaceNumber = 5 };
         CollectionAssert.AreEqual(new[] { 5 }, Enumerable.Range(1, 7).Where(gooma.InPoolForPalace).ToArray());
     }
 

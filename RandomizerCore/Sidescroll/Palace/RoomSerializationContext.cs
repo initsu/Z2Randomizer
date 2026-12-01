@@ -34,3 +34,25 @@ public class HexStringConverter : JsonConverter<byte[]?>
         writer.WriteStringValue(Convert.ToHexString(value?.ToArray() ?? []));
     }
 }
+
+internal sealed class RoomConnectionConverter : JsonConverter<byte[]>
+{
+    public RoomConnectionConverter() { }
+
+    public override byte[] Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
+        RoomDefinitionFields.ReadConnections(reader.GetString());
+
+    public override void Write(Utf8JsonWriter writer, byte[] value, JsonSerializerOptions options) =>
+        writer.WriteStringValue(RoomDefinitionFields.FormatConnections(value));
+}
+
+internal sealed class ItemPresenceBitsConverter : JsonConverter<byte[]>
+{
+    public ItemPresenceBitsConverter() { }
+
+    public override byte[] Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
+        [RoomDefinitionFields.ReadMask(reader.GetString(), "itemPresenceBits")];
+
+    public override void Write(Utf8JsonWriter writer, byte[] value, JsonSerializerOptions options) =>
+        writer.WriteStringValue(RoomDefinitionFields.FormatMask(value[0]));
+}
