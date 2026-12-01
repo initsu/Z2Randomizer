@@ -595,6 +595,7 @@ public class RoomPoolTests
 
         var mockPalaceRooms = CreateMockPalaceRooms([itemRoom1, itemRoom2, bossRoom]);
         var props = CreateMockProps(allowVanilla: true);
+        using var propsRewrites = props.AllowRewrites();
         props.NoDuplicateRooms = true;
         var pool = new RoomPool(mockPalaceRooms, 1, props);
 
@@ -612,6 +613,7 @@ public class RoomPoolTests
 
         var mockPalaceRooms = CreateMockPalaceRooms([itemRoom1, itemRoom2]);
         var props = CreateMockProps(allowVanilla: false, allowV4: true);
+        using var propsRewrites = props.AllowRewrites();
         props.NoDuplicateRoomsBySideview = true;
         var pool = new RoomPool(mockPalaceRooms, 1, props);
 
@@ -809,6 +811,7 @@ public class RoomPoolTests
         var source = new RoomPool(CreateMockPalaceRooms([template]), 1, CreateMockProps());
         var working = new RoomPool(source);
         var props = CreateMockProps();
+        using var propsRewrites = props.AllowRewrites();
         props.NoDuplicateRooms = !preventBySideview;
         props.NoDuplicateRoomsBySideview = preventBySideview;
         var palace = new Palace(1, false) { Entrance = new Room(source.Entrances[0]) };

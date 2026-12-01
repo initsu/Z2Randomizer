@@ -22,7 +22,11 @@ namespace CoreSourceGenerator;
 /// generated setter records assignment under <c>DEBUG</c>, and the getter throws
 /// an <c>InvalidOperationException</c> naming the property if no setter has run.
 /// Explicitly assigning <c>false</c>, zero, or <c>null</c> still counts as an
-/// assignment. Release accessors contain no tracking fields or checks.
+/// assignment. A second assignment throws unless the caller has opened a
+/// <c>using (properties.AllowRewrites())</c> scope. Scopes are instance-specific,
+/// nestable, and restore write protection on disposal, including exception exits;
+/// they never disable read-before-assignment checks. Release accessors contain no
+/// tracking fields or checks, and rewrite scopes are no-ops.
 /// </para>
 /// <para>
 /// Ordinary auto-properties with explicit declaration initializers are intentional
@@ -63,6 +67,7 @@ public sealed class CheckedInitializationGenerator : IIncrementalGenerator
         source.AppendLine($"namespace {type.ContainingNamespace};");
         source.AppendLine($"public partial class {type.Name}");
         source.AppendLine("{");
+        WriteRewriteScope(source, type.Name);
 
         foreach (var property in declaration.Members.OfType<PropertyDeclarationSyntax>())
         {
@@ -100,6 +105,10 @@ public sealed class CheckedInitializationGenerator : IIncrementalGenerator
             source.AppendLine("        }");
             source.AppendLine("        set");
             source.AppendLine("        {");
+            source.AppendLine("#if DEBUG");
+            source.AppendLine($"            if ({assigned} && __rewriteScopeDepth == 0)");
+            source.AppendLine($"                throw new global::System.InvalidOperationException(\"{type.Name}.{name} was assigned more than once. Use an AllowRewrites() scope for intentional updates.\");");
+            source.AppendLine("#endif");
             source.AppendLine($"            {storage} = value;");
             source.AppendLine("#if DEBUG");
             source.AppendLine($"            {assigned} = true;");
@@ -110,5 +119,42 @@ public sealed class CheckedInitializationGenerator : IIncrementalGenerator
 
         source.AppendLine("}");
         output.AddSource($"{type.Name}.CheckedInitialization.g.cs", source.ToString());
+    }
+
+    private static void WriteRewriteScope(StringBuilder source, string typeName)
+    {
+        source.AppendLine("    /// <summary>Temporarily permits intentional property reassignment; use with a using statement.</summary>");
+        source.AppendLine("    public global::System.IDisposable AllowRewrites()");
+        source.AppendLine("    {");
+        source.AppendLine("#if DEBUG");
+        source.AppendLine("        return new __RewriteScope(this);");
+        source.AppendLine("#else");
+        source.AppendLine("        return __RewriteScope.Instance;");
+        source.AppendLine("#endif");
+        source.AppendLine("    }");
+        source.AppendLine("#if DEBUG");
+        source.AppendLine("    private int __rewriteScopeDepth;");
+        source.AppendLine("    private sealed class __RewriteScope : global::System.IDisposable");
+        source.AppendLine("    {");
+        source.AppendLine($"        private {typeName}? owner;");
+        source.AppendLine($"        public __RewriteScope({typeName} owner)");
+        source.AppendLine("        {");
+        source.AppendLine("            this.owner = owner;");
+        source.AppendLine("            owner.__rewriteScopeDepth++;");
+        source.AppendLine("        }");
+        source.AppendLine("        public void Dispose()");
+        source.AppendLine("        {");
+        source.AppendLine("            if (owner == null) return;");
+        source.AppendLine("            owner.__rewriteScopeDepth--;");
+        source.AppendLine("            owner = null;");
+        source.AppendLine("        }");
+        source.AppendLine("    }");
+        source.AppendLine("#else");
+        source.AppendLine("    private sealed class __RewriteScope : global::System.IDisposable");
+        source.AppendLine("    {");
+        source.AppendLine("        public static readonly __RewriteScope Instance = new();");
+        source.AppendLine("        public void Dispose() { }");
+        source.AppendLine("    }");
+        source.AppendLine("#endif");
     }
 }

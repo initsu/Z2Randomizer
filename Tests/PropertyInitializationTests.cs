@@ -43,7 +43,10 @@ public class PropertyInitializationTests
     {
         var props = new RandomizerProperties { IncludeSpellsInShuffle = true };
         Assert.IsTrue(props.IncludeSpellsInShuffle);
-        props.IncludeSpellsInShuffle = false;
+        using (props.AllowRewrites())
+        {
+            props.IncludeSpellsInShuffle = false;
+        }
         Assert.IsFalse(props.IncludeSpellsInShuffle);
     }
 
@@ -96,10 +99,13 @@ public class PropertyInitializationTests
     public void NotMappedPropertiesAreIncludedInJson()
     {
         var props = new RandomizerConfiguration().Export(new Random(42));
-        props.PalaceStyles = Enumerable.Repeat(PalaceStyle.SEQUENTIAL, 7).ToArray();
-        props.PalaceLengths = [1, 2, 3, 4, 5, 6, 7];
-        props.PalaceItemRoomCounts = [0, 1, 2, 3, 4, 5, 0];
-        props.BossRoomsExitToPalace = [true, false, true, false, true, false, false];
+        using (props.AllowRewrites())
+        {
+            props.PalaceStyles = Enumerable.Repeat(PalaceStyle.SEQUENTIAL, 7).ToArray();
+            props.PalaceLengths = [1, 2, 3, 4, 5, 6, 7];
+            props.PalaceItemRoomCounts = [0, 1, 2, 3, 4, 5, 0];
+            props.BossRoomsExitToPalace = [true, false, true, false, true, false, false];
+        }
         var contract = SourceGenerationContext.Default.RandomizerProperties;
 
         string json = JsonSerializer.Serialize(props, contract);
