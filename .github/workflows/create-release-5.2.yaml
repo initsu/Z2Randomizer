@@ -150,14 +150,11 @@ jobs:
 
       - name: Build Installer
         if: ${{ matrix.platform.type == 'installer' }}
+        id: installer
         shell: pwsh
-        run: |
-          dotnet publish -c Release -r win-x64 -o CrossPlatformUI.Desktop/bin/Release/net10.0/publish/win-x64 CrossPlatformUI.Desktop/CrossPlatformUI.Desktop.csproj
-          $devenv = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -find Common7\IDE\devenv.com | Select-Object -First 1
-          if (-not $devenv) { throw "devenv.com not found via vswhere" }
-          & $devenv Z2Randomizer.sln /build 'Release|x64' /project Z2RandomizerSetup
-          cd Z2RandomizerSetup/Release
-          ren Z2RandomizerSetup.msi Z2Randomizer-${{ inputs.version }}-${{ matrix.platform.name }}.msi
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: .github/scripts/BuildInstaller.ps1 -Version $env:RELEASE_VERSION -OutputDirectory (Join-Path $env:RUNNER_TEMP 'installer')
 
       - name: Build Browser
         if: ${{ matrix.platform.type == 'browser' }}
@@ -183,7 +180,8 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ inputs.version }}
-          files: Z2RandomizerSetup/Release/*.msi
+          files: ${{ steps.installer.outputs.installer }}
+          fail_on_unmatched_files: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 

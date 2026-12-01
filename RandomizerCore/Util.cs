@@ -114,7 +114,7 @@ public class Util
         bool exists = File.Exists(fileName);
         if (!exists)
         {
-            string absoluteFilePath = FilePathFromAssemblyLocation(fileName);
+            string absoluteFilePath = Path.Combine(AppContext.BaseDirectory, fileName);
             exists = File.Exists(absoluteFilePath);
         }
 
@@ -126,18 +126,10 @@ public class Util
         string fileToLoad = fileName;
         if (!File.Exists(fileName))
         {
-            fileToLoad = FilePathFromAssemblyLocation(fileName);
+            fileToLoad = Path.Combine(AppContext.BaseDirectory, fileName);
         }
 
         return File.ReadAllText(fileToLoad);
-    }
-
-    private static string FilePathFromAssemblyLocation(string fileName)
-    {
-        string executingDirectory = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)
-            ?? throw new ImpossibleException("Invalid executing assembly directory");
-
-        return Path.Combine(executingDirectory, fileName);
     }
 
     /// <summary>

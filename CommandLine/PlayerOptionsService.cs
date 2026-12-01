@@ -1,5 +1,4 @@
-﻿using System.Reflection;
-using Newtonsoft.Json;
+﻿using Newtonsoft.Json;
 using NLog;
 using CrossPlatformUI.Services;
 using Desktop.Common;
@@ -47,8 +46,7 @@ namespace Z2Randomizer.CommandLine
             if (path == null)
             {
                 logger.Info("Using DefaultPlayerOptions.json to apply player options.");
-                var directory = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
-                path = Path.Combine(directory!, "DefaultPlayerOptions.json");
+                path = Path.Combine(AppContext.BaseDirectory, "DefaultPlayerOptions.json");
                 logger.Debug(path);
             }
 
