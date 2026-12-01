@@ -481,7 +481,9 @@ public class RoomPoolTests
     #region Constructor - Spec-based
 
     [TestMethod]
-    public void SelectedOverridesRemoveTargetsBeforeFilteringGenerationCandidates()
+    [DataRow(false)]
+    [DataRow(true)]
+    public void SelectedOverridesRemoveTargetsBeforeFilteringGenerationCandidates(bool selectByName)
     {
         var original = CreateMockRoom("Original", RoomGroup.V4_0, palaceNumber: 1);
         var replacement = CreateMockRoom("Replacement", RoomGroup.V5_0, palaceNumber: 1, tags: ["Remix"]);
@@ -492,7 +494,9 @@ public class RoomPoolTests
 
         RoomPool CreatePool(RoomPoolSpec spec) => new(catalogue, 1, props, spec);
 
-        var spec = new RoomPoolSpec { GroupsInclude = ["VANILLA", "V4_0"], TagsInclude = ["Remix"] };
+        var spec = new RoomPoolSpec { GroupsInclude = ["VANILLA", "V4_0"] };
+        if (selectByName) { spec.RoomsInclude = [replacement.Name]; }
+        else { spec.TagsInclude = ["Remix"]; }
         CreatePool(spec).NormalRooms.Select(room => room.Name).Should().Equal(replacement.Name);
 
         spec.TagsExclude = ["Remix"];
@@ -737,6 +741,30 @@ public class RoomPoolTests
         var pool = new RoomPool(mockPalaceRooms, 1, props, spec);
 
         pool.NormalRooms.Should().Contain(r => r.Name == "Tagged1");
+    }
+
+    [TestMethod]
+    public void Constructor_Spec_IncludesExactRoomNamesAlongsideGroups()
+    {
+        var grouped = CreateMockRoom("Already included", RoomGroup.VANILLA, palaceNumber: 1);
+        var selected = CreateMockRoom("Selected room", RoomGroup.NONE);
+        var unselected = CreateMockRoom("Unselected room", RoomGroup.NONE);
+        var laterPalace = CreateMockRoom("Palace 3 only", RoomGroup.NONE, palaceNumber: 3);
+        var disabled = CreateMockRoom("Disabled room", RoomGroup.NONE, enabled: false);
+        var excluded = CreateMockRoom("Excluded room", RoomGroup.NONE);
+        var catalogue = CreateMockPalaceRooms(vanillaRooms: [grouped, selected, unselected, laterPalace, disabled, excluded]);
+        var spec = RoomPoolSpecDeserializer.FromString("""
+            groups_include: [VANILLA]
+            rooms_include: [Selected room, Already included, Selected room, Palace 3 only, Disabled room, Excluded room]
+            rooms_exclude: [Excluded room, Palace 3 only]
+            """);
+
+        var pool = new RoomPool(catalogue, 1, CreateMockProps(), spec);
+
+        pool.NormalRooms.Select(room => room.Name).Should().Equal(grouped.Name, selected.Name);
+        int hash = spec.GetDeterministicHash();
+        spec.RoomsInclude = [];
+        hash.Should().NotBe(spec.GetDeterministicHash());
     }
 
     [TestMethod]
