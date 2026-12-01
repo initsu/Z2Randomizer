@@ -3,58 +3,54 @@
     "name": "Stub up elevator",
     "author": "Ellendar",
     "group": "STUBS",
-    "palaceNumber": null,
-    "sideviewData": "10600F08E100D60DF150B0F1D20DD10F",
+    "targetPalaceNumber": null,
+    "sideview": "10600F08E100D60DF150B0F1D20DD10F",
     "enemies": "01",
-    "connections": "FF11FCFC",
-    "elevatorScreen": 1
+    "connections": "0100"
   },
   {
     "name": "Stub up elevator GP",
     "author": "Ellendar",
     "group": "STUBS",
-    "palaceNumber": 7,
-    "sideviewData": "10600F08E100D60DF150B006B106D20F",
+    "targetPalaceNumber": 7,
+    "sideview": "10600F08E100D60DF150B006B106D20F",
     "enemies": "01",
-    "connections": "FF11FCFC",
-    "elevatorScreen": 1
+    "connections": "0100"
   },
   {
     "name": "Stub down elevator",
     "author": "Ellendar",
     "group": "STUBS",
-    "palaceNumber": null,
-    "sideviewData": "0C600F08E100D687F15ED30F",
+    "targetPalaceNumber": null,
+    "sideview": "0C600F08E100D687F15ED30F",
     "enemies": "01",
-    "connections": "FFFD11FC",
-    "elevatorScreen": 1
+    "connections": "0010"
   },
   {
     "name": "Stub down elevator GP",
     "author": "Ellendar",
     "group": "STUBS",
-    "palaceNumber": 7,
-    "sideviewData": "0C600F08E100D687F15ED30F",
+    "targetPalaceNumber": 7,
+    "sideview": "0C600F08E100D687F15ED30F",
     "enemies": "01",
-    "connections": "FFFD11FC",
-    "elevatorScreen": 1
+    "connections": "0010"
   },
   {
     "name": "Stub exit left",
     "author": "Ellendar",
     "group": "STUBS",
-    "palaceNumber": null,
-    "sideviewData": "0A6000088709A040D10F",
+    "targetPalaceNumber": null,
+    "sideview": "0A6000088709A040D10F",
     "enemies": "01",
-    "connections": "07FFFFFC"
+    "connections": "1000"
   },
   {
     "name": "Stub exit right",
     "author": "Ellendar",
     "group": "STUBS",
-    "palaceNumber": null,
-    "sideviewData": "0C600F08E300D8008009A040",
+    "targetPalaceNumber": null,
+    "sideview": "0C600F08E300D8008009A040",
     "enemies": "01",
-    "connections": "FCFFFF10"
+    "connections": "0001"
   }
 ]
