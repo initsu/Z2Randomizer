@@ -9,6 +9,7 @@ on:
     - extras
     - next
     - keylogic
+    - mirai
     - '5.2'
     - '5.3'
 
