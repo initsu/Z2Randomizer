@@ -155,25 +155,25 @@ public sealed partial class RandomizerConfiguration() : INotifyPropertyChanged
     [Minimum(1)]
     [Maximum(8)]
     [UiNumericPair(nameof(startingHeartContainersMax))]
-    private int? startingHeartContainersMin = 4;
+    private int startingHeartContainersMin = 4;
 
     [Reactive]
     [Minimum(1)]
     [Maximum(8)]
     [UiNumericPair(nameof(startingHeartContainersMin))]
-    private int? startingHeartContainersMax = 4;
+    private int startingHeartContainersMax = 4;
 
     [Reactive]
     [Minimum(1)]
     [Maximum(8)]
     [UiNumericPair(nameof(startingMagicContainersMax))]
-    private int? startingMagicContainersMin = 4;
+    private int startingMagicContainersMin = 4;
 
     [Reactive]
     [Minimum(1)]
     [Maximum(8)]
     [UiNumericPair(nameof(startingMagicContainersMin))]
-    private int? startingMagicContainersMax = 4;
+    private int startingMagicContainersMax = 4;
 
     [Reactive]
     private MaxHeartsOption maxHeartContainers = MaxHeartsOption.EIGHT;
@@ -974,12 +974,10 @@ public sealed partial class RandomizerConfiguration() : INotifyPropertyChanged
     {
         flags.Append(val);
     }
-    public static void SerializeInt(FlagBuilder flags, string name, int? val, int minimum, int maximum)
+    public static void SerializeInt(FlagBuilder flags, string name, int val, int minimum, int maximum)
     {
-        // null values will be coerced to the minimum value
-        // For nullable ints, Enums are our preferred option.
         int extent = maximum - minimum + 1;
-        int value = val - minimum ?? minimum;
+        int value = val - minimum;
         if (value < 0 || value >= extent)
         {
             logger.Warn($"Property ({name}={val}) is out of range.");
@@ -1107,24 +1105,7 @@ public sealed partial class RandomizerConfiguration() : INotifyPropertyChanged
             //Other starting attributes
             (properties.StartHearts, properties.MaxHearts) = ResolveHeartSettings(r);
 
-            int startMagicsMin, startMagicsMax;
-            if (startingMagicContainersMin == null)
-            {
-                startMagicsMin = r.Next(1, 9);
-            }
-            else
-            {
-                startMagicsMin = (int)startingMagicContainersMin;
-            }
-            if (startingMagicContainersMax == null)
-            {
-                startMagicsMax = r.Next(startMagicsMin, 9);
-            }
-            else
-            {
-                startMagicsMax = (int)startingMagicContainersMax;
-            }
-            properties.StartMagicContainers = r.Next(startMagicsMin, startMagicsMax + 1);
+            properties.StartMagicContainers = r.Next(startingMagicContainersMin, startingMagicContainersMax + 1);
 
             //Not settable yet
             properties.MaxMagicContainers = 8;
@@ -1997,9 +1978,7 @@ public sealed partial class RandomizerConfiguration() : INotifyPropertyChanged
 
     private (int StartHearts, int MaxHearts) ResolveHeartSettings(Random r)
     {
-        int startHeartsMin = startingHeartContainersMin ?? r.Next(1, 9);
-        int startHeartsMax = startingHeartContainersMax ?? r.Next(startHeartsMin, 9);
-        int startHearts = r.Next(startHeartsMin, startHeartsMax + 1);
+        int startHearts = r.Next(startingHeartContainersMin, startingHeartContainersMax + 1);
         int maxHearts = ResolveMaxHearts(r, startHearts);
         maxHearts = Math.Max(maxHearts, startHearts);
         return (startHearts, maxHearts);
@@ -2178,19 +2157,19 @@ public sealed partial class RandomizerConfiguration() : INotifyPropertyChanged
             }
         }
 
-        if (8 - (startingHeartContainersMax ?? 4) < mustExistContainers)
+        if (8 - startingHeartContainersMax < mustExistContainers)
         {
             throw new UserFacingException("Heart Container Mismatch", "Unshuffled West and East must each contain their two vanilla Heart Containers. Your starting container configuration does not allow this.");
         }
-        if (8 - (startingMagicContainersMax ?? 4) < mustExistContainers)
+        if (8 - startingMagicContainersMax < mustExistContainers)
         {
             throw new UserFacingException("Magic Container Mismatch", "Unshuffled West and East must each contain their two vanilla Magic Containers. Your starting container configuration does not allow this.");
         }
 
         var effectiveMaxHearts = maxHeartContainers == MaxHeartsOption.RANDOM ? MaxHeartsOption.ONE : maxHeartContainers;
-        var minHeartsInPool = effectiveMaxHearts.HeartsInPool(startingHeartContainersMax ?? 8);
+        var minHeartsInPool = effectiveMaxHearts.HeartsInPool(startingHeartContainersMax);
         overworldMinorItemCount += 4 - minHeartsInPool;
-        var minMagicContainersInPool = 8 - (startingMagicContainersMax ?? 8);
+        var minMagicContainersInPool = 8 - startingMagicContainersMax;
         overworldMinorItemCount += 4 - minMagicContainersInPool;
 
         var palaceLengthsMax = Palaces.VANILLA_LENGTHS[..6].Select(n => Palaces.MaxLengthRoll(n, normalPalaceLength)).ToArray();

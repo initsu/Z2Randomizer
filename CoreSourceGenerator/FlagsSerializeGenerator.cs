@@ -513,7 +513,7 @@ public class ReactiveObjectSerializeGenerator : IIncrementalGenerator
     private static string GetSerializeCall(SerializedFieldInfo field)
     {
         var output = new StringBuilder();
-        if (field.FieldType is "int" or "int?")
+        if (field.FieldType == "int")
         {
             if (field.Minimum == null)
             {
@@ -526,7 +526,7 @@ public class ReactiveObjectSerializeGenerator : IIncrementalGenerator
         }
         output.Append(field.FieldType switch
         {
-            "int" or "int?" => $"SerializeInt(flags, \"{field.FieldName}\", {field.FieldName}, {field.Minimum}, {field.Maximum})",
+            "int" => $"SerializeInt(flags, \"{field.FieldName}\", {field.FieldName}, {field.Minimum}, {field.Maximum})",
             "bool" or "System.Boolean" => $"SerializeBool(flags, \"{field.FieldName}\", {field.FieldName})",
             "bool?" or "System.Boolean?" => $"SerializeNullableBool(flags, \"{field.FieldName}\", {field.FieldName})",
             var type when field.IsEnum => $"SerializeEnum<{type}>(flags, \"{field.FieldName}\", {field.FieldName})",
@@ -541,7 +541,7 @@ public class ReactiveObjectSerializeGenerator : IIncrementalGenerator
         var propName = GetPropertyName(field.FieldName);
         output.Append(field.FieldType switch
         {
-            "int" or "int?" => $"{propName} = DeserializeInt(flags, \"{field.FieldName}\", {field.Minimum}, {field.Maximum})",
+            "int" => $"{propName} = DeserializeInt(flags, \"{field.FieldName}\", {field.Minimum}, {field.Maximum})",
             "bool" or "System.Boolean" => $"{propName} = DeserializeBool(flags, \"{field.FieldName}\")",
             "bool?" or "System.Boolean?" => $"{propName} = DeserializeNullableBool(flags, \"{field.FieldName}\")",
             var type when field.IsEnum => $"{propName} = DeserializeEnum<{type}>(flags, \"{field.FieldName}\")",

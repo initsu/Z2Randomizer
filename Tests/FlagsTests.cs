@@ -71,6 +71,31 @@ public class FlagsTests
     }
 
     [TestMethod]
+    public void ContainerBoundsUseThreeBitsForValuesOneThroughEight()
+    {
+        for (int value = 1; value <= 8; value++)
+        {
+            var builder = new FlagBuilder();
+            RandomizerConfiguration.SerializeInt(builder, "ContainerBound", value, 1, 8);
+            Assert.AreEqual(3, builder.BitCount());
+            Assert.AreEqual(value - 1, new FlagReader(builder.ToString()).ReadInt(8));
+
+            var config = new RandomizerConfiguration
+            {
+                StartingHeartContainersMin = value,
+                StartingHeartContainersMax = value,
+                StartingMagicContainersMin = value,
+                StartingMagicContainersMax = value,
+            };
+            var decoded = new RandomizerConfiguration(config.SerializeFlags());
+            Assert.AreEqual(value, decoded.StartingHeartContainersMin);
+            Assert.AreEqual(value, decoded.StartingHeartContainersMax);
+            Assert.AreEqual(value, decoded.StartingMagicContainersMin);
+            Assert.AreEqual(value, decoded.StartingMagicContainersMax);
+        }
+    }
+
+    [TestMethod]
     public void TestEnumEncodeCycle()
     {
         var index = RandomizerConfiguration.GetEnumIndex(StartingResourceLimit.NO_LIMIT);

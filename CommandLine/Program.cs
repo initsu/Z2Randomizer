@@ -62,7 +62,7 @@ public class Program
                 return -4;
             }
             string configurationString = File.ReadAllText(Configuration);
-            configuration = JsonSerializer.Deserialize(configurationString, SerializationContext.Default.RandomizerConfiguration);
+            configuration = JsonSerializer.Deserialize(configurationString, SerializationContext.ConfigurationReadTypeInfo);
         }
 
         if (!Seed.HasValue)
