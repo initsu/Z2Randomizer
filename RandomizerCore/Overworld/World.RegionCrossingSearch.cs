@@ -80,9 +80,7 @@ public abstract partial class World
             }
         }
 
-        // Preserve Sample's default-tuple fallback for an empty pool. The caller
-        // still runs its bounded attempts and reports the pending-Saria result.
-        internal (IntVector2 Pos, Direction) Sample() => shoreCandidates.Sample(world.RNG);
+        internal (IntVector2 Pos, Direction) Sample() => shoreCandidates[world.RNG.Next(shoreCandidates.Count)];
 
         internal void Discard((IntVector2 Pos, Direction) candidate) => shoreCandidates.Remove(candidate);
 
@@ -240,7 +238,7 @@ public abstract partial class World
         }
 
         /// <summary>
-        /// Labels connected land in the existing recursive visit order.
+        /// Labels cardinally connected land, including routes along the map edges.
         /// </summary>
         /// <param name="y"></param>
         /// <param name="x"></param>
@@ -249,7 +247,7 @@ public abstract partial class World
         private void LabelConnectedLand(int y, int x, int massNo, int[,] mass)
         {
             mass[y, x] = massNo;
-            if (y - 1 > 0 && mass[y - 1, x] == 0 && world.walkableTerrains.Contains(world.map[y - 1, x]))
+            if (y > 0 && mass[y - 1, x] == 0 && world.walkableTerrains.Contains(world.map[y - 1, x]))
             {
                 LabelConnectedLand(y - 1, x, massNo, mass);
             }
@@ -257,7 +255,7 @@ public abstract partial class World
             {
                 LabelConnectedLand(y + 1, x, massNo, mass);
             }
-            if (x - 1 > 0 && mass[y, x - 1] == 0 && world.walkableTerrains.Contains(world.map[y, x - 1]))
+            if (x > 0 && mass[y, x - 1] == 0 && world.walkableTerrains.Contains(world.map[y, x - 1]))
             {
                 LabelConnectedLand(y, x - 1, massNo, mass);
             }

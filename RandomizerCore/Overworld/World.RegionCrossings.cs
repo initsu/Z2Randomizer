@@ -30,7 +30,9 @@ public abstract partial class World
         var simpleCrossing = new SimpleCrossingPainter(this, options);
         int remainingCrossings = options.MaximumCrossings;
 
-        for (int attempt = 0; remainingCrossings > 0 && attempt < REGION_CROSSING_ATTEMPT_LIMIT; attempt++)
+        for (int attempt = 0;
+             remainingCrossings > 0 && search.RemainingCandidates > 0 && attempt < REGION_CROSSING_ATTEMPT_LIMIT;
+             attempt++)
         {
             var pendingFeatures = requestedFeatures & ~(placedFeatures | unavailableFeatures);
             var feature = NextCrossingFeature(pendingFeatures);

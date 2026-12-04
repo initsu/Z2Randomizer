@@ -34,6 +34,21 @@ public class IslandStripeLayoutTests
     }
 
     [TestMethod]
+    public void IslandStripes_AllRequestedColumnsAreInsideTheWaterBorder()
+    {
+        const int seed = 4;
+        var water = Terrain.PREPLACED_WATER;
+        var map = Map(water);
+        int requestedColumns = new Random(seed).Next(2, 4);
+
+        TerrainLayout.DrawIslandStripes(map, 31, 37, water, new Random(seed));
+
+        int paintedColumns = Enumerable.Range(1, 35)
+            .Count(x => Enumerable.Range(1, 29).All(y => map[y, x] == water));
+        paintedColumns.Should().Be(requestedColumns);
+    }
+
+    [TestMethod]
     [DataRow(Terrain.PREPLACED_WATER)]
     [DataRow(Terrain.PREPLACED_WATER_WALKABLE)]
     public void IslandStripes_RowsWanderBeyondTheTwoOrThreeStraightStartingRows(Terrain water)

@@ -46,14 +46,15 @@ internal static class TerrainLayout
     }
 
     /// <summary>Seeds a sampled stretch of one map edge, retaining earlier writes if painting stops.</summary>
-    /// <remarks>
-    /// Non-cardinal directions retain the south-edge fallback. Only the decreasing
-    /// east/west scan reports backing-map bounds failures instead of throwing.
-    /// </remarks>
     internal static OceanPaintResult DrawOcean(OverworldMap map, int rows, int columns,
         Direction edge, Terrain water, bool overwrite, Random rng)
     {
-        bool vertical = edge is Direction.EAST or Direction.WEST;
+        bool vertical = edge.IsHorizontal();
+        if (rows <= 0 || columns <= 0 || rows > map.LogicalRows || columns > map.LogicalColumns)
+        {
+            return OceanPaintResult.BackingMapBoundsFailure;
+        }
+
         int edgeLength = vertical ? rows : columns;
         int startCoordinate = rng.Next(edgeLength);
         int length = rng.Next(Math.Max(startCoordinate, edgeLength - startCoordinate));
@@ -64,27 +65,16 @@ internal static class TerrainLayout
         var step = vertical ? IntVector2.SOUTH : IntVector2.EAST;
         if (!increasing) step = -step;
 
-        OceanPaintResult Paint()
+        for (int i = 0; i < length; i++)
         {
-            for (int i = 0; i < length; i++)
-            {
-                var position = start + i * step;
-                Terrain current = map[position];
-                if (current != Terrain.NONE && !overwrite) return OceanPaintResult.Blocked;
-                map[position] = water;
-            }
-            return OceanPaintResult.Completed;
+            var position = start + i * step;
+            if (map[position] != Terrain.NONE && !overwrite) return OceanPaintResult.Blocked;
+            map[position] = water;
         }
-
-        if (vertical && !increasing)
-        {
-            try { return Paint(); }
-            catch (IndexOutOfRangeException) { return OceanPaintResult.BackingMapBoundsFailure; }
-        }
-        return Paint();
+        return OceanPaintResult.Completed;
     }
 
-    /// <summary>Paints a two-leg river on empty forward cells, with reservation-aware sideways expansion.</summary>
+    /// <summary>Paints a two-leg river, respecting reservations in both directions.</summary>
     internal static void DrawRiver(OverworldMap map, int rows, int columns, Terrain water,
         Func<IntVector2, Terrain, bool> isReserved, Random rng)
     {
@@ -115,17 +105,19 @@ internal static class TerrainLayout
 
         IntVector2 PaintStep(IntVector2 pos, IntVector2 sideDir)
         {
-            // Forward painting requires an empty cell; only sideways expansion consults reservations.
-            if (map[pos] != Terrain.NONE) { return pos; }
+            // Forward steps require empty terrain. Sideways expansion may
+            // replace terrain the caller has left unreserved.
+            if (map[pos] != Terrain.NONE || isReserved(pos, Terrain.NONE)) return pos;
             map[pos] = water;
             int minAdj = (sideDir.X != 0 && pos.X == 1) || (sideDir.Y != 0 && pos.Y == 1) ? 0 : -1;
             int maxAdj = (sideDir.X != 0 && pos.X == columns - 2) || (sideDir.Y != 0 && pos.Y == rows - 2) ? 0 : 1;
             int adjust = rng.Next(minAdj, maxAdj + 1);
             IntVector2 adjusted = pos + adjust * sideDir;
-            if (InBounds(adjusted) && !isReserved(adjusted, map[adjusted]))
+            if (!InBounds(adjusted) || isReserved(adjusted, map[adjusted]))
             {
-                map[adjusted] = water;
+                return pos;
             }
+            map[adjusted] = water;
             return adjusted;
         }
 
@@ -392,8 +384,8 @@ internal static class TerrainLayout
         int remainingRowStripes = rng.Next(2, 4);
         List<int> rowStripeEndRows = [];
 
-        // The right border may be selected and count as a stripe without new painting.
-        DrawColumnStripes(map, rows, columns, water, 1, 0, remainingColumnStripes, rng);
+        // The perimeter is already water and cannot serve as an interior stripe.
+        DrawColumnStripes(map, rows, columns, water, 1, 1, remainingColumnStripes, rng);
 
         while (remainingRowStripes > 0)
         {
