@@ -273,6 +273,27 @@ public class RegionCrossingTests
     [TestMethod]
     [DataRow(false)]
     [DataRow(true)]
+    public void SimpleCrossing_SkipsBanksConnectedAroundAMapEdge(bool westEdge)
+    {
+        var world = River(vertical: westEdge);
+        // The first border tile reaches the near bank. A separate stretch of
+        // border joins that same bank to the far bank via the near bank's interior.
+        world.map[westEdge ? new(0, 1) : new(1, 0)] = Terrain.GRASS;
+        for (int offset = 3; offset <= 10; offset++)
+        {
+            world.map[westEdge ? new(0, offset) : new(offset, 0)] = Terrain.GRASS;
+        }
+        var before = Snapshot(world.map);
+        CanCross(world, vertical: westEdge).Should().BeTrue();
+
+        world.PlaceCrossings(1).PlacedCrossings.Should().Be(0);
+
+        Snapshot(world.map).Should().Equal(before);
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
     public void Result_ReportsAnEmptyPoolAndPendingSaria(bool saria)
     {
         var world = new TestWorld(5, 7, Terrain.GRASS);

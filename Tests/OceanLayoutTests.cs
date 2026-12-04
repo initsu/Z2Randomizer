@@ -80,16 +80,17 @@ public class OceanLayoutTests
     }
 
     [TestMethod]
-    public void Ocean_UnrecognizedDirectionRetainsSouthFallback()
+    public void Ocean_RejectsNonCardinalDirectionsBeforePainting()
     {
         var invalid = Fixture(42);
-        var south = Fixture(42);
+        var untouched = Fixture(42);
 
-        invalid.SeedOcean(Direction.NONE, Terrain.PREPLACED_WATER)
-            .Should().Be(south.SeedOcean(Direction.SOUTH, Terrain.PREPLACED_WATER));
+        Action paint = () => invalid.SeedOcean(Direction.NONE, Terrain.PREPLACED_WATER);
+        paint.Should().Throw<ArgumentException>();
 
-        Positions(invalid).Select(p => invalid.map[p]).Should().Equal(Positions(south).Select(p => south.map[p]));
-        invalid.NextRandom().Should().Be(south.NextRandom());
+        Positions(invalid).Select(p => invalid.map[p]).Should().OnlyContain(t => t == Terrain.NONE);
+        invalid.NextRandom().Should().Be(untouched.NextRandom());
+        AssertPadding(invalid);
     }
 
     [TestMethod]
@@ -168,34 +169,20 @@ public class OceanLayoutTests
     }
 
     [TestMethod]
-    [DataRow(Direction.WEST)]
-    [DataRow(Direction.EAST)]
-    public void Ocean_DecreasingVerticalScanRetainsSuccessForUndersizedBackingMap(Direction edge)
+    [DataRow(Direction.WEST, 0)]
+    [DataRow(Direction.EAST, 42)]
+    [DataRow(Direction.NORTH, 42)]
+    [DataRow(Direction.SOUTH, 0)]
+    public void Ocean_RejectsAnUndersizedBackingMapBeforePainting(Direction edge, int seed)
     {
-        var world = Fixture(0);
+        var world = Fixture(seed);
+        var untouched = Fixture(seed);
         world.map = new OverworldMap(4, 30, Terrain.NONE);
 
-        world.SeedOcean(edge, Terrain.PREPLACED_WATER).Should().BeTrue(
-            "the legacy decreasing vertical scan catches its backing-map bounds failure");
-
+        world.SeedOcean(edge, Terrain.PREPLACED_WATER).Should().BeFalse();
+        world.NextRandom().Should().Be(untouched.NextRandom());
         for (int y = 0; y < 4; y++)
             for (int x = 0; x < 30; x++) world.map[y, x].Should().Be(Terrain.NONE);
-    }
-
-    [TestMethod]
-    [DataRow(Direction.WEST)]
-    [DataRow(Direction.EAST)]
-    public void Ocean_IncreasingVerticalScanPropagatesBackingMapFailureAfterEarlierPainting(Direction edge)
-    {
-        var world = Fixture(42);
-        world.map = new OverworldMap(4, 30, Terrain.NONE);
-
-        Action paint = () => world.SeedOcean(edge, Terrain.PREPLACED_WATER);
-
-        paint.Should().Throw<IndexOutOfRangeException>();
-        int column = edge == Direction.WEST ? 0 : 29;
-        world.map[0, column].Should().Be(Terrain.NONE);
-        for (int y = 1; y < 4; y++) world.map[y, column].Should().Be(Terrain.PREPLACED_WATER);
     }
 
     [TestMethod]
@@ -223,7 +210,7 @@ public class OceanLayoutTests
     }
 
     [TestMethod]
-    public void Service_DistinguishesCaughtBackingMapFailureFromCompletion()
+    public void Service_DistinguishesInvalidMapDimensionsFromCompletion()
     {
         var map = new OverworldMap(4, 30, Terrain.NONE);
 

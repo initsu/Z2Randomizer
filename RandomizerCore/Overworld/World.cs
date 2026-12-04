@@ -678,8 +678,7 @@ public abstract partial class World
         {
             logger.Error($"Ocean painting exceeded the backing map on the {direction} edge");
         }
-        // Preserve the protected adapter's legacy success after a caught bounds failure.
-        return true;
+        return result == OceanPaintResult.Completed;
     }
 
     /// <summary>
@@ -879,7 +878,7 @@ public abstract partial class World
         cave.Pos = newCavePos;
     }
 
-    /// If this tile is reserved, in the context of a river expanding to
+    /// If this tile is reserved, in the context of a river advancing or expanding to
     /// this tile. Most of these are probably logically impossible.
     /// The point is to stop a river opening up VoD.
     /// (This method is overridden in EastHyrule)

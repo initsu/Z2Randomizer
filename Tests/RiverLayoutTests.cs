@@ -71,15 +71,30 @@ public class RiverLayoutTests
     }
 
     [TestMethod]
-    public void River_ReservationPolicyAppliesToSidewaysExpansionRatherThanEmptyForwardCells()
+    public void River_ReservationPolicyProtectsEmptyForwardCells()
     {
         var world = Fixture(42);
         world.RiverReservation = (_, _) => true;
 
         world.SeedRiver(false);
 
-        Positions(world).Select(p => world.map[p]).Should().Contain(Terrain.WATER,
-            "empty forward cells are painted before the sideways reservation check");
+        Positions(world).Select(p => world.map[p]).Should().OnlyContain(t => t == Terrain.NONE);
+        AssertPadding(world);
+    }
+
+    [TestMethod]
+    public void River_ContinuesStraightWhenASidewaysStepIsReserved()
+    {
+        var world = Fixture(2);
+        var start = new IntVector2(11, 20);
+        var reservedSide = start + IntVector2.WEST;
+        world.RiverReservation = (pos, _) => pos == reservedSide;
+
+        world.SeedRiver(false);
+
+        world.map[start].Should().Be(Terrain.WATER);
+        world.map[reservedSide].Should().Be(Terrain.NONE);
+        world.map[start + IntVector2.NORTH].Should().Be(Terrain.WATER);
         AssertPadding(world);
     }
 

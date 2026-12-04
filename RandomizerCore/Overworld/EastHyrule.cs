@@ -831,7 +831,7 @@ public sealed partial class EastHyrule : World
         }
     }
 
-    /// If this tile is reserved, in the context of a river expanding to
+    /// If this tile is reserved, in the context of a river advancing or expanding to
     /// this tile. Most of these are probably logically impossible.
     /// The point is to stop a river opening up VoD.
     protected override bool IsReserved(IntVector2 pos, Terrain terrain)
