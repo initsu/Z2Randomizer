@@ -5,6 +5,7 @@ using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
 using CrossPlatformUI.ViewModels;
 using Z2Randomizer.RandomizerCore;
+using Configuration = Z2Randomizer.RandomizerCore.RandomizerConfiguration;
 
 namespace CrossPlatformUI;
 
@@ -21,6 +22,8 @@ public partial class SerializationContext : JsonSerializerContext
     public static JsonTypeInfo<MainViewModel> SettingsReadTypeInfo =>
         (JsonTypeInfo<MainViewModel>)SettingsContexts.Reader.GetTypeInfo(typeof(MainViewModel));
     public static SerializationContext SettingsWriter => SettingsContexts.Writer;
+    public static JsonTypeInfo<RandomizerConfiguration> ConfigurationReadTypeInfo =>
+        (JsonTypeInfo<RandomizerConfiguration>)SettingsContexts.ConfigurationReader.GetTypeInfo(typeof(RandomizerConfiguration));
     internal static JsonTypeInfo<RandomizerConfiguration> PresetReadTypeInfo =>
         (JsonTypeInfo<RandomizerConfiguration>)SettingsContexts.PresetReader.GetTypeInfo(typeof(RandomizerConfiguration));
 
@@ -29,6 +32,10 @@ public partial class SerializationContext : JsonSerializerContext
         internal static readonly JsonSerializerOptions Reader = CreateReadOptions(CreateSettingsOptions());
         internal static readonly SerializationContext Writer = new(CreateSettingsOptions());
         internal static readonly JsonSerializerOptions PresetReader = CreateReadOptions(new JsonSerializerOptions());
+        internal static readonly JsonSerializerOptions ConfigurationReader = new(Default.Options)
+        {
+            TypeInfoResolver = Default.WithAddedModifier(typeInfo => ConfigureNumericReads(typeInfo, recoverInvalidValues: false))
+        };
     }
 
     private static JsonSerializerOptions CreateSettingsOptions()
@@ -42,12 +49,12 @@ public partial class SerializationContext : JsonSerializerContext
     {
         options.Converters.Add(new SafeBoolConverter());
         AddSavedEnumConverters(options);
-        options.TypeInfoResolver = Default.WithAddedModifier(UseNumericConfigurationDefaults);
+        options.TypeInfoResolver = Default.WithAddedModifier(typeInfo => ConfigureNumericReads(typeInfo, recoverInvalidValues: true));
         options.MakeReadOnly();
         return options;
     }
 
-    private static void UseNumericConfigurationDefaults(JsonTypeInfo typeInfo)
+    private static void ConfigureNumericReads(JsonTypeInfo typeInfo, bool recoverInvalidValues)
     {
         if (typeInfo.Type != typeof(RandomizerConfiguration))
             return;
@@ -55,14 +62,43 @@ public partial class SerializationContext : JsonSerializerContext
         var defaults = new RandomizerConfiguration();
         foreach (var property in typeInfo.Properties)
         {
-            if (property.Get == null || property.Set == null || property.CustomConverter != null)
+            if (property.PropertyType != typeof(int) || property.Get == null || property.Set == null || property.CustomConverter != null)
                 continue;
 
-            if (property.PropertyType == typeof(int))
-                property.CustomConverter = new SafeIntConverter((int)property.Get(defaults)!);
-            else if (property.PropertyType == typeof(int?))
-                property.CustomConverter = new SafeNullableIntConverter((int?)property.Get(defaults));
+            int fallback = (int)property.Get(defaults)!;
+            if (property.Name is nameof(Configuration.StartingHeartContainersMin)
+                or nameof(Configuration.StartingHeartContainersMax)
+                or nameof(Configuration.StartingMagicContainersMin)
+                or nameof(Configuration.StartingMagicContainersMax))
+            {
+                property.CustomConverter = new ContainerBoundConverter(recoverInvalidValues ? fallback : null);
+            }
+            else if (recoverInvalidValues)
+            {
+                property.CustomConverter = new SafeIntConverter(fallback);
+            }
         }
+
+        typeInfo.OnDeserialized = value =>
+        {
+            var config = (RandomizerConfiguration)value;
+            (config.StartingHeartContainersMin, config.StartingHeartContainersMax) = RestoreContainerDefaults(
+                config.StartingHeartContainersMin, config.StartingHeartContainersMax,
+                defaults.StartingHeartContainersMin, defaults.StartingHeartContainersMax);
+            (config.StartingMagicContainersMin, config.StartingMagicContainersMax) = RestoreContainerDefaults(
+                config.StartingMagicContainersMin, config.StartingMagicContainersMax,
+                defaults.StartingMagicContainersMin, defaults.StartingMagicContainersMax);
+        };
+    }
+
+    // Both endpoints are available here, regardless of property order in the JSON.
+    private static (int Min, int Max) RestoreContainerDefaults(int min, int max, int defaultMin, int defaultMax)
+    {
+        if (min == ContainerBoundConverter.LegacyNull)
+            min = max == ContainerBoundConverter.LegacyNull ? defaultMin : Math.Min(defaultMin, max);
+        if (max == ContainerBoundConverter.LegacyNull)
+            max = Math.Max(defaultMax, min);
+        return (min, max);
     }
 }
 
@@ -84,18 +120,22 @@ internal sealed class SafeIntConverter(int fallback) : JsonConverter<int>
     }
 }
 
-internal sealed class SafeNullableIntConverter(int? fallback) : JsonConverter<int?>
+internal sealed class ContainerBoundConverter(int? malformedValueFallback) : JsonConverter<int>
 {
-    public override int? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
-        SafeIntConverter.ReadInt(ref reader) ?? fallback;
+    // An out-of-range marker used only until both bounds have been read.
+    internal const int LegacyNull = int.MinValue;
 
-    public override void Write(Utf8JsonWriter writer, int? value, JsonSerializerOptions options)
+    public override int Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
-        if (value is int number)
-            writer.WriteNumberValue(number);
-        else
-            writer.WriteNullValue();
+        if (reader.TokenType == JsonTokenType.Null)
+            return LegacyNull;
+        if (malformedValueFallback is int fallback)
+            return SafeIntConverter.ReadInt(ref reader) ?? fallback;
+        return reader.GetInt32();
     }
+
+    public override void Write(Utf8JsonWriter writer, int value, JsonSerializerOptions options) =>
+        writer.WriteNumberValue(value);
 }
 
 internal sealed class SafeBoolConverter : JsonConverter<bool>

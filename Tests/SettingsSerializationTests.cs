@@ -178,7 +178,7 @@ public class SettingsSerializationTests
             Assert.AreEqual(defaults.PalacesToCompleteMin, config.PalacesToCompleteMin);
             Assert.AreEqual(3, config.StartingAttackLevel);
             Assert.AreEqual(defaults.StartingHeartContainersMin, config.StartingHeartContainersMin);
-            Assert.IsNull(config.StartingMagicContainersMin);
+            Assert.AreEqual(defaults.StartingMagicContainersMin, config.StartingMagicContainersMin);
             Assert.AreEqual(AttackEffectiveness.HIGH, config.AttackEffectiveness);
             CollectionAssert.AreEqual(new byte[] { 1, 2, 3 }, settings.RomFileViewModel.RomData);
 
@@ -193,6 +193,35 @@ public class SettingsSerializationTests
             Assert.AreEqual(PalaceStyle.SHUFFLED, presets[1].Config.NormalPalaceStyle);
             Assert.AreEqual(5, presets[1].Config.PalacesToCompleteMin);
         }
+    }
+
+    [TestMethod]
+    public void LegacyNullContainerBoundsUseDefaultsWithinTheRemainingBounds()
+    {
+        const string configJson = """
+            {
+              "StartingHeartContainersMax": 2,
+              "StartingHeartContainersMin": null,
+              "StartingMagicContainersMax": null,
+              "StartingMagicContainersMin": 6
+            }
+            """;
+
+        var cliConfig = JsonSerializer.Deserialize(configJson, SerializationContext.ConfigurationReadTypeInfo)!;
+        var preset = new CustomPreset { RawConfig = JsonSerializer.Deserialize<JsonElement>(configJson) };
+        foreach (var config in new[] { cliConfig, preset.Config })
+        {
+            Assert.AreEqual(2, config.StartingHeartContainersMin);
+            Assert.AreEqual(2, config.StartingHeartContainersMax);
+            Assert.AreEqual(6, config.StartingMagicContainersMin);
+            Assert.AreEqual(6, config.StartingMagicContainersMax);
+        }
+
+        var bothNull = JsonSerializer.Deserialize(
+            """{"StartingHeartContainersMin":null,"StartingHeartContainersMax":null}""",
+            SerializationContext.ConfigurationReadTypeInfo)!;
+        Assert.AreEqual(4, bothNull.StartingHeartContainersMin);
+        Assert.AreEqual(4, bothNull.StartingHeartContainersMax);
     }
 
     // Reuse the production contracts for the saved sections without starting Avalonia.
