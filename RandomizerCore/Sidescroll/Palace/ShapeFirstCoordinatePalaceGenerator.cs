@@ -115,12 +115,14 @@ public abstract class ShapeFirstCoordinatePalaceGenerator() : CoordinatePalaceGe
                 {
                     //We need to use a drop zone stub but one does not (and cannot) exist so this graph is doomed.
                     //Debug.WriteLine(GetLayoutDebug(walkGraph, false));
+                    palace.UnfilledRoomShape = roomExitType;
                     return false;
                 }
             }
 
             if (newRoom == null)
             {
+                palace.UnfilledRoomShape = roomExitType;
                 return false;
             }
             else
