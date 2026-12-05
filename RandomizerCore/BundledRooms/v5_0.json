@@ -57,7 +57,7 @@
     "name": "Royal Pain Item Room",
     "author": "valence",
     "group": "V5_0",
-    "tags": ["Expert"],
+    "tags": ["Expert", "NoKeyCreation"],
     "targetPalaceNumber": null,
     "sideview": "5960041060251183D2009109F215506B2600700990C1F11F654061511184A1406153B242429060423139F21FA0406143520F00A24061424290B04261531184A3406151F2156040516B2500700990C1F115662211839009D205",
     "enemies": "07009924D92B19",
