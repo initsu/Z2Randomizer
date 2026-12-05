@@ -178,6 +178,10 @@ public static class CustomRoomLoader
                 Error("UnknownRoomGroup", $"Unrecognized room group '{name}'.");
             }
         }
+        if ((spec.Authors ?? []).Any(author => string.IsNullOrWhiteSpace(author?.Name)))
+        {
+            Error("InvalidAuthorRule", "Each author rule must name an author.");
+        }
         if ((spec.Tags ?? []).Any(tag => string.IsNullOrWhiteSpace(tag?.Name)))
         {
             Error("InvalidTagOverride", "Each tag override must name a tag.");

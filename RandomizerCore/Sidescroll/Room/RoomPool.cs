@@ -42,16 +42,16 @@ public class RoomPool
         BuildPool(allRooms, palaceRooms, palaceNumber, props);
     }
 
-    private void BuildPool(List<Room> rooms, PalaceRooms catalogue, int palaceNumber, RandomizerProperties props)
+    private void BuildPool(List<Room> rooms, PalaceRooms palaceRooms, int palaceNumber, RandomizerProperties props)
     {
         // Incompatible entries cannot enter the pool or remove their override targets.
         rooms.RemoveAll(room => !room.InPoolForPalace(palaceNumber));
         // Remove the targets of all selected overrides before filtering out disabled rooms.
         var overriddenNames = rooms.Select(room => room.Overrides).OfType<string>().ToHashSet(StringComparer.Ordinal);
         rooms.RemoveAll(room => !room.Enabled || UsesOverriddenRoom(room));
-        GatherLinkedRooms(rooms, catalogue);
+        GatherLinkedRooms(rooms, palaceRooms);
         SplitRooms(rooms);
-        FinalizePool(catalogue.BundledRooms, palaceNumber, GetBlockedRoomPredicate(palaceNumber, props), UsesOverriddenRoom);
+        FinalizePool(palaceRooms.BundledRooms, palaceNumber, GetBlockedRoomPredicate(palaceNumber, props), UsesOverriddenRoom);
 
         bool UsesOverriddenRoom(Room room) => overriddenNames.Contains(room.Name) ||
             (room.LinkedRoomName is { } name && overriddenNames.Contains(name));
@@ -61,57 +61,10 @@ public class RoomPool
     {
         var roomList = new List<Room>();
 
-        var groupsOverrides = (roomPoolSpec.Groups ?? [])
-            .Where(o => o.ConditionMatches(palaceNumber, palaceStyle));
-
-        var groupsInclude = (roomPoolSpec.GroupsInclude ?? [])
-            .Except(groupsOverrides.Where(g => !g.Enabled).Select(g => g.Name))
-            .Concat(groupsOverrides.Where(g => g.Enabled).Select(g => g.Name))
-            .Distinct().ToList();
-
-        foreach (var groupString in groupsInclude)
-        {
-            if (!Enum.TryParse(groupString, out RoomGroup group)) { throw new UserFacingException("Custom Room Pool Issue", $"RoomPool spec has unrecognized group: {groupString}"); }
-            AddGroup(roomList, roomsForPalace, group);
-        }
-
-        var tagsOverrides = (roomPoolSpec.Tags ?? [])
-            .Where(o => o.ConditionMatches(palaceNumber, palaceStyle));
-
-        var tagsInclude = (roomPoolSpec.TagsInclude ?? [])
-            .Except(tagsOverrides.Where(o => !o.Enabled).Select(o => o.Name))
-            .Concat(tagsOverrides.Where(o => o.Enabled).Select(o => o.Name))
-            .Distinct().ToList();
-
-        foreach (var tag in tagsInclude)
-        {
-            AddTag(roomList, roomsForPalace, tag);
-        }
-
-        foreach (var groupOverride in groupsOverrides)
-        {
-            var groupString = groupOverride.Name;
-            if (!Enum.TryParse(groupString, out RoomGroup group)) { throw new UserFacingException("Custom Room Pool Issue", $"RoomPool spec has unrecognized group: {groupString}"); }
-
-            foreach (var roomToOverride in roomsForPalace.RoomsByGroup(group))
-            {
-                if (groupOverride.Priority is int priority)
-                {
-                    roomToOverride.Priority = priority;
-                }
-            }
-        }
-
-        foreach (var tagOverride in tagsOverrides)
-        {
-            foreach (var roomToOverride in roomsForPalace.RoomsByTag(tagOverride.Name))
-            {
-                if (tagOverride.Priority is int priority)
-                {
-                    roomToOverride.Priority = priority;
-                }
-            }
-        }
+        // When several rules specify an override, the last one wins in this order: group → author → tag → room-by-name.
+        ApplySelectorRules(roomPoolSpec.GroupsInclude, roomPoolSpec.Groups, FindRoomsByGroup);
+        ApplySelectorRules(null, roomPoolSpec.Authors?.Where(rule => rule.Enabled), roomsForPalace.PoolEntriesByAuthor);
+        ApplySelectorRules(roomPoolSpec.TagsInclude, roomPoolSpec.Tags, roomsForPalace.PoolEntriesByTag);
 
         foreach (var name in roomPoolSpec.RoomsInclude ?? [])
         {
@@ -137,8 +90,41 @@ public class RoomPool
 
         return roomList;
 
+        void ApplySelectorRules(IEnumerable<string>? includedNames, IEnumerable<GroupOverride>? rules,
+            Func<string, IEnumerable<Room>> findRooms)
+        {
+            var matchingRules = (rules ?? []).Where(rule => rule.ConditionMatches(palaceNumber, palaceStyle)).ToList();
+            var disabledNames = matchingRules.Where(rule => !rule.Enabled).Select(rule => rule.Name);
+            foreach (var name in (includedNames ?? []).Except(disabledNames))
+            {
+                foreach (var room in findRooms(name))
+                {
+                    AddRoomIfEnabledOrOverride(room);
+                }
+            }
+
+            foreach (var rule in matchingRules)
+            {
+                foreach (var room in findRooms(rule.Name))
+                {
+                    if (rule.Priority is int priority) { room.Priority = priority; }
+                    if (rule.Enabled) { AddRoomIfEnabledOrOverride(room); }
+                }
+            }
+        }
+
+        IEnumerable<Room> FindRoomsByGroup(string name)
+        {
+            if (!Enum.TryParse(name, out RoomGroup group))
+            {
+                throw new UserFacingException("Custom Room Pool Issue", $"RoomPool spec has unrecognized group: {name}");
+            }
+            return roomsForPalace.PoolEntriesByGroup(group);
+        }
+
         void AddRoomIfEnabledOrOverride(Room room)
         {
+            // Multiple selectors can contribute the same room.
             if ((room.Enabled || room.Overrides != null) && !roomList.Contains(room, ReferenceEqualityComparer.Instance))
             {
                 roomList.Add(room);
@@ -179,17 +165,6 @@ public class RoomPool
         foreach (var room in palaceRooms.PoolEntriesByGroup(group))
         {
             roomList.Add(room);
-        }
-    }
-
-    private static void AddTag(List<Room> roomList, PalaceRooms palaceRooms, string tag)
-    {
-        foreach (var room in palaceRooms.PoolEntriesByTag(tag))
-        {
-            if (!roomList.Contains(room, ReferenceEqualityComparer.Instance)) // rooms added by tag might overlap with groups
-            {
-                roomList.Add(room);
-            }
         }
     }
 

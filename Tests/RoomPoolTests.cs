@@ -744,6 +744,108 @@ public class RoomPoolTests
     }
 
     [TestMethod]
+    [DataRow("aaron2u2 / initsu", "aaron2u2", true)]
+    [DataRow("aaron2u2 / initsu", "initsu", true)]
+    [DataRow("aaron2u2/initsu/MiRai", "MiRai", true)]
+    [DataRow("  aaron2u2 / initsu  ", "initsu", true)]
+    [DataRow("aaron2u2 / initsu", "aaron2u2 / initsu", true)]
+    [DataRow("Aaron2u2", "AARON2U2", true)]
+    [DataRow("Aaron2u2 / initsu", "aaron2u2", true)]
+    [DataRow("aaron2u2 / InItSu", "INITSU", true)]
+    [DataRow("Aaron2u2 / Initsu", "AARON2U2 / INITSU", true)]
+    [DataRow("notaaron2u2 / initsu", "aaron2u2", false)]
+    [DataRow("", "aaron2u2", false)]
+    [DataRow(null, "aaron2u2", false)]
+    public void Constructor_Spec_SelectsIndividualAuthorsFromSharedCredits(string? credit, string author, bool included)
+    {
+        var room = CreateMockRoom("Shared room", RoomGroup.NONE);
+        room.Author = credit!;
+        var rooms = CreateMockPalaceRooms(v4Rooms: [room]);
+        var spec = new RoomPoolSpec
+        {
+            GroupsInclude = ["VANILLA"],
+            Authors = [new GroupOverride { Name = author, Priority = 4 }],
+        };
+
+        var pool = new RoomPool(rooms, 1, CreateMockProps(), spec);
+
+        Assert.AreEqual(included, pool.NormalRooms.Any(candidate => candidate.Name == room.Name));
+        if (included)
+        {
+            Assert.AreEqual(4, pool.NormalRooms.Single(candidate => candidate.Name == room.Name).Priority);
+        }
+    }
+
+    [TestMethod]
+    public void Constructor_Spec_AppliesCoauthorPrioritiesInRuleOrder()
+    {
+        var room = CreateMockRoom("Shared room", RoomGroup.NONE);
+        room.Author = "Aaron2u2 / InItSu";
+        var rooms = CreateMockPalaceRooms(v4Rooms: [room]);
+        var spec = new RoomPoolSpec
+        {
+            GroupsInclude = ["VANILLA"],
+            Authors =
+            [
+                new GroupOverride { Name = "aaron2u2", Priority = 1 },
+                new GroupOverride { Name = "initsu", Priority = 2 },
+            ],
+        };
+
+        var pool = new RoomPool(rooms, 1, CreateMockProps(), spec);
+
+        Assert.AreEqual(2, pool.NormalRooms.Single(candidate => candidate.Name == room.Name).Priority);
+    }
+
+    [TestMethod]
+    public void Constructor_Spec_AppliesAuthorRulesBetweenGroupsAndTags()
+    {
+        var grouped = CreateMockRoom("Already included", RoomGroup.V4_0);
+        var selected = CreateMockRoom("Author selection", RoomGroup.NONE);
+        var tagged = CreateMockRoom("Tag priority", RoomGroup.NONE, tags: ["Featured"]);
+        var expert = CreateMockRoom("Expert room", RoomGroup.NONE, tags: ["Expert"]);
+        var laterPalace = CreateMockRoom("Palace 3 only", RoomGroup.NONE, palaceNumber: 3);
+        foreach (Room room in new[] { grouped, selected, tagged, expert, laterPalace })
+        {
+            room.Author = "aaron2u2";
+        }
+        var differentCredit = CreateMockRoom("Different credit", RoomGroup.NONE);
+        differentCredit.Author = "Another author";
+        var catalogue = CreateMockPalaceRooms(v4Rooms: [grouped], v5Rooms: [selected, tagged, expert, laterPalace, differentCredit]);
+        var spec = RoomPoolSpecDeserializer.FromString("""
+            groups_include: [VANILLA]
+            groups:
+            - name: V4_0
+              priority: 1
+            author:
+            - name: aaron2u2
+              priority: 2
+            tags:
+            - name: Featured
+              priority: 3
+            tags_exclude: [Expert]
+            """);
+
+        var pool = new RoomPool(catalogue, 1, CreateMockProps(), spec);
+
+        pool.NormalRooms.Select(room => (room.Name, room.Priority)).Should().Equal(
+            (grouped.Name, 2), (selected.Name, 2), (tagged.Name, 3));
+        grouped.Priority.Should().Be(0);
+    }
+
+    [TestMethod]
+    [DataRow("rooms_include", "- name: Example Room")]
+    [DataRow("tags_exclude", "- [Expert]")]
+    public void Spec_ReportsNonTextNameWithItsYamlLocation(string field, string entry)
+    {
+        var error = Assert.ThrowsExactly<UserFacingException>(() =>
+            RoomPoolSpecDeserializer.FromString($"{field}:\n{entry}"));
+
+        StringAssert.Contains(error.Message, "Line 2, Column 3");
+        StringAssert.Contains(error.Message, "Expected text");
+    }
+
+    [TestMethod]
     public void Constructor_Spec_IncludesExactRoomNamesAlongsideGroups()
     {
         var grouped = CreateMockRoom("Already included", RoomGroup.VANILLA, palaceNumber: 1);

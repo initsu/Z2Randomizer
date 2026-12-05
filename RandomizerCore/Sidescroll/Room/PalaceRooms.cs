@@ -26,11 +26,16 @@ public partial class PalaceRooms
     public IReadOnlyList<Room> RoomsByTag(string tag) => roomsByTag.GetValueOrDefault(tag, []);
     private readonly Dictionary<string, Room> roomsByName = new();
 
-    /// <summary>Definitions available to the pool's group and tag selectors.</summary>
+    /// <summary>Definitions available to the pool's group, author, and tag selectors.</summary>
     /// <remarks>
     /// Pool construction removes the bases of selected overrides before filtering out disabled rooms.
     /// </remarks>
     private IEnumerable<Room> PoolEntries => RoomsInInputOrder.Where(room => room.Enabled || room.Overrides != null);
+
+    internal IEnumerable<Room> PoolEntriesByAuthor(string author) =>
+        PoolEntries.Where(room => string.Equals(room.Author, author, StringComparison.OrdinalIgnoreCase) ||
+            room.Author?.Split('/', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+                .Contains(author, StringComparer.OrdinalIgnoreCase) == true);
 
     internal IEnumerable<Room> PoolEntriesByGroup(RoomGroup group) =>
         PoolEntries.Where(room => room.Group == group);
@@ -72,7 +77,7 @@ public partial class PalaceRooms
     private PalaceRooms(BundledDefinitions definitions) : this(definitions.Rooms)
     {
         bundledReadWarnings = definitions.Diagnostics;
-        // Loose room files may supply a target absent from the bundled catalogue.
+        // Loose room files may supply a target absent from the bundled rooms.
         if (bundledReadWarnings.Count != 0 || definitions.Rooms.Any(room =>
             room.Overrides is { } name && GetRoomByName(name) == null))
         {
@@ -144,7 +149,7 @@ public partial class PalaceRooms
 
     internal void ValidateBundledOverrides()
     {
-        // CustomRoomLoader already reports diagnostics against the merged catalogue.
+        // CustomRoomLoader already reports diagnostics against the combined room set.
         if (bundledRooms != null) { return; }
 
         foreach (var warning in bundledReadWarnings) { logger.Warn(warning.ToString()); }
@@ -164,7 +169,7 @@ public partial class PalaceRooms
     /// Copies rooms eligible for the specified palace, along with their linked segments.
     /// </summary>
     /// <remarks>
-    /// The copied catalogue is used to apply <see cref="RoomPoolSpec"/> rules.
+    /// The copied room set is used to apply <see cref="RoomPoolSpec"/> rules.
     /// It retains eligible disabled overrides so rules can select them.
     /// </remarks>
     internal PalaceRooms CopyRoomsEligibleForPalace(int palaceNumber)
