@@ -873,7 +873,7 @@ public class Room : IJsonOnDeserialized, IDeterministicHash
 
     public bool TryAddKeyOnFloor()
     {
-        if (HasComplexKeyRequirement)
+        if (HasComplexKeyRequirement || HasTag("NoKeyCreation"))
         {
             return false; // do not create new keys that would inherit requirements
         }
