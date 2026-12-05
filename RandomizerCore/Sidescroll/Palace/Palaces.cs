@@ -50,6 +50,18 @@ public class Palaces
 
     public static Dictionary<RoomExitType, int> itemRoomCounts = [];
 
+    internal const int CustomPoolAttemptLimit = 1000;
+
+    internal static string PalaceName(int palaceNumber) => palaceNumber == 7 ? "Great Palace" : $"Palace {palaceNumber}";
+
+    internal static UserFacingException CustomPoolFailure(string message, RandomizerProperties props)
+    {
+        string suggestion = props.NoDuplicateRooms || props.NoDuplicateRoomsBySideview
+            ? "Try without No Duplicate Rooms."
+            : "Add more compatible rooms to the custom room pool or try shorter palaces.";
+        return new UserFacingException("Custom Room Pool Issue", $"{message}\n\n{suggestion}");
+    }
+
     public async Task<List<Palace>> CreatePalaces(Random r, RandomizerProperties props, PalaceRooms palaceRooms, RoomPoolSpec? roomPoolConfig, bool raftIsRequired, CancellationToken ct)
     {
         if (props.UseCustomRooms && !File.Exists("CustomRooms.json"))
@@ -81,8 +93,9 @@ public class Palaces
                 _ => throw new Exception("Unrecognized palace style while generating palaces")
             };
 
+            bool usesCustomPool = !palaceStyle.UsesVanillaRoomPool() && props.RoomPoolOption == RoomPoolOption.CUSTOM;
             RoomPool roomPool;
-            if (props.PalaceStyles[currentPalace - 1].UsesVanillaRoomPool())
+            if (palaceStyle.UsesVanillaRoomPool())
             {
                 roomPool = new VanillaRoomPool(palaceRooms.BundledRooms, currentPalace, props);
             }
@@ -107,8 +120,13 @@ public class Palaces
             }
             Palace palace;
             int attempts = 0;
+            int attemptLimit = palaceGenerator is ReconstructedPalaceGenerator
+                ? ReconstructedPalaceGenerator.GetCustomPoolAttemptLimit(palaceSize)
+                : CustomPoolAttemptLimit;
+            RoomExitType? unfilledRoomShape = null;
             do
             {
+                ct.ThrowIfCancellationRequested();
                 Diag.Retry("palace.generate", attempts + 1, $"event=begin palace={currentPalace} style={palaceStyle} size={palaceSize}");
                 palace = await palaceGenerator.GeneratePalace(props, roomPool, r, sizes[currentPalace - 1], currentPalace, attempts++);
                 if (palace.IsValid)
@@ -122,6 +140,16 @@ public class Palaces
                     palace.IsValid = palaceGenerator.AddKeysForKeyLogic(props, palace, true, r);
                 }
                 Diag.Retry("palace.generate", attempts, $"event=end palace={currentPalace} valid={palace.IsValid} rooms={palace.AllRooms.Count}");
+                unfilledRoomShape = palace.UnfilledRoomShape ?? unfilledRoomShape;
+                if (usesCustomPool && !palace.IsValid && attempts >= attemptLimit)
+                {
+                    var message = $"Could not generate {PalaceName(currentPalace)} with the custom room pool after {attempts} attempts.";
+                    if (unfilledRoomShape is { } shape)
+                    {
+                        message += $" One attempted layout needed a {shape.ToString().Replace('_', ' ')} room that the pool could not fill.";
+                    }
+                    throw CustomPoolFailure(message, props);
+                }
             } while (!palace.IsValid);
             palace.AllRooms.ForEach(room => room.FinalPalaceNumber = currentPalace);
             PalaceGenerator.DebugCheckDuplicates(props, palace);

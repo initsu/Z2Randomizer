@@ -252,20 +252,24 @@ public class Hyrule
             palaceRooms.ValidateBundledOverrides();
             UpdateProgress(progress, ProgressEnum.GENERATING_PALACES);
 
-#if Z2R_DIAGNOSTICS
+            bool usesCustomPool = props.RoomPoolOption == RoomPoolOption.CUSTOM &&
+                props.PalaceStyles.Any(style => !style.UsesVanillaRoomPool());
             long palaceAttempts = 0;
-#endif
             while (palaces.Count != 7)
             {
-#if Z2R_DIAGNOSTICS
-                Diag.Retry("palace.retry", ++palaceAttempts, $"event=begin count={palaces.Count}");
-#endif
+                ct.ThrowIfCancellationRequested();
+                palaceAttempts++;
+                Diag.Retry("palace.retry", palaceAttempts, $"event=begin count={palaces.Count}");
                 freeBanks = new(ROM.FreeRomBanks);
                 var palaceGenerator = new Palaces();
                 palaces = await palaceGenerator.CreatePalaces(r, props, palaceRooms, roomPool, raftIsRequired, ct);
 
                 if (palaces.Count == 0)
                 {
+                    if (usesCustomPool && palaceAttempts >= Palaces.CustomPoolAttemptLimit)
+                    {
+                        throw Palaces.CustomPoolFailure("Could not generate palaces with the current settings with the custom room pool.", props);
+                    }
                     continue;
                 }
 
