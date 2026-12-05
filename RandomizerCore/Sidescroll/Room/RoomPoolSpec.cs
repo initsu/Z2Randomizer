@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using YamlDotNet.Core;
+using YamlDotNet.Core.Events;
 using YamlDotNet.Serialization;
 
 namespace Z2Randomizer.RandomizerCore.Sidescroll.Room;
@@ -34,6 +35,9 @@ public class RoomPoolSpec : IDeterministicHash
 
     [YamlMember(Alias = "groups")]
     public List<GroupOverride>? Groups { get; set; }
+
+    [YamlMember(Alias = "author")]
+    public List<GroupOverride>? Authors { get; set; }
 
     [YamlMember(Alias = "tags_include")]
     public List<string>? TagsInclude { get; set; }
@@ -70,6 +74,7 @@ public class RoomPoolSpec : IDeterministicHash
         int hash = DeterministicHash.Seed;
         hash = DeterministicHash.Combine(hash, GroupsInclude);
         hash = DeterministicHash.Combine(hash, Groups);
+        hash = DeterministicHash.Combine(hash, Authors);
         hash = DeterministicHash.Combine(hash, TagsInclude);
         hash = DeterministicHash.Combine(hash, TagsExclude);
         hash = DeterministicHash.Combine(hash, Tags);
@@ -87,7 +92,8 @@ public static class RoomPoolSpecDeserializer
     public static RoomPoolSpec FromString(string yaml)
     {
         var context = new RoomYamlContext();
-        var builder = new StaticDeserializerBuilder(context);
+        var builder = new StaticDeserializerBuilder(context)
+            .WithNodeDeserializer(new StringShapeValidator(), registration => registration.OnTop());
         var deserializer = builder.Build();
 
         try
@@ -99,6 +105,22 @@ public static class RoomPoolSpecDeserializer
             var line = ex.Start.Line;
             var column = ex.Start.Column;
             throw new UserFacingException("Custom Room Pool Issue", $"YAML Parsing Error at Line {line}, Column {column}:\n{ex.Message}");
+        }
+    }
+
+    private sealed class StringShapeValidator : INodeDeserializer
+    {
+        public bool Deserialize(IParser parser, Type expectedType, Func<IParser, Type, object?> nestedObjectDeserializer,
+            out object? value, ObjectDeserializer rootDeserializer)
+        {
+            if (expectedType == typeof(string) && parser.Current is MappingStart or SequenceStart)
+            {
+                throw new YamlException(parser.Current.Start, parser.Current.End,
+                    "Expected text. Use plain names in lists such as rooms_include, for example '- Example Room'.");
+            }
+
+            value = null;
+            return false;
         }
     }
 }
