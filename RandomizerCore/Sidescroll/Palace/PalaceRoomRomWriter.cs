@@ -137,11 +137,17 @@ internal static class PalaceRoomRomWriter
 
     private static byte[] EncodeConnections(Room room)
     {
-        byte leftByte = (byte)(room.Left == null ? OUTSIDE_ROOM_EXIT : (room.Left.Map * 4 + 3));
+        byte leftByte = OUTSIDE_ROOM_EXIT;
+        if (room.Left is { } leftRoom)
+        {
+            // Enter the room to the left on its rightmost page.
+            int lastPage = (leftRoom.SideView[1] >> 5) & 0b11;
+            leftByte = (byte)(leftRoom.Map * 4 + lastPage);
+        }
+
         byte downByte = (byte)(room.Down == null ? OUTSIDE_ROOM_EXIT : (room.Down.Map * 4));
         byte upByte = (byte)(room.Up == null ? OUTSIDE_ROOM_EXIT : (room.Up.Map * 4));
         byte rightByte = (byte)(room.Right == null ? OUTSIDE_ROOM_EXIT : (room.Right.Map * 4));
-        int pageCount = ((room.SideView[1] & 0b01100000) >> 5) + 1;
 
         //if the up/down exit is an elevator type, go to the page the elevator is on on that screen
         if (room.Down?.ElevatorScreen >= 0)
@@ -188,25 +194,6 @@ internal static class PalaceRoomRomWriter
             (downByte, upByte) = (upByte, downByte);
         }
 
-        //if the room on the left is a 2/3 page room, make the left exit go to the rightmost page in that room
-        if (room.Left != null)
-        {
-            int leftPageCount = ((room.Left.SideView[1] & 0b01100000) >> 5) + 1;
-            if (leftPageCount < 4)
-            {
-                leftByte -= (byte)(4 - leftPageCount);
-            }
-        }
-
-        if (pageCount < 1)
-        {
-            throw new Exception("Palace rooms must have at least one page");
-        }
-        if (pageCount > 4)
-        {
-            throw new Exception("Palace rooms cannot have more than 4 pages");
-        }
-
         // How the connection bytes work: Each byte can be
         // multipurpose, and you generally should only use them
         // for one of the things in each room.
@@ -217,29 +204,15 @@ internal static class PalaceRoomRomWriter
         //
         // Byte 1, "down" can be:
         //   - If the room has an elevator going down: the room below
-        //   - If the room is 2 pages long: the room to the right
         //   - A drop on the second page
         //
         // Byte 2, "up" can be:
         //   - If the room has an elevator going up: the room above
-        //   - If the room is 3 pages long: the room to the right
         //   - A drop on the third page
         //
         // Byte 3, "right" can be:
-        //   - If the room is 4 pages long: the room to the right
+        //   - The room to the right
         //   - A drop on the fourth page
-        if (pageCount == 2 && room.HasRightExit)
-        {
-            Debug.Assert(downByte == OUTSIDE_ROOM_EXIT);
-            downByte = rightByte;
-            rightByte = 0xFF;
-        }
-        else if (pageCount == 3 && room.HasRightExit)
-        {
-            Debug.Assert(upByte == OUTSIDE_ROOM_EXIT);
-            upByte = rightByte;
-            rightByte = 0xFF;
-        }
 
         return [leftByte, downByte, upByte, rightByte];
     }

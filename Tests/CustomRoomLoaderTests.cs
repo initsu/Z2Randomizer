@@ -7,8 +7,19 @@ namespace Z2Randomizer.Tests;
 [TestClass]
 public class CustomRoomLoaderTests
 {
-    private static string Fixture(string name) =>
-        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Rooms", name));
+    private const string RoomJson = """
+        {"name":"Test room","author":"Test","group":"V5_0","targetPalaceNumber":null,"connections":"1001","sideview":"04600F08","enemies":"01"}
+        """;
+
+    private const string RoomYaml = """
+        name: Test room
+        author: Test
+        group: V5_0
+        target_palace_number: null
+        connections: "1001"
+        sideview: "04600F08"
+        enemies: "01"
+        """;
 
     private static PalaceRooms Bundled() =>
         TestRoomFiles.LoadBundledWithSyntheticRom();
@@ -62,7 +73,7 @@ public class CustomRoomLoaderTests
     }
 
     [TestMethod]
-    public async Task MixedFormatsEnterTheSameCatalogueAndFollowConditionalPoolRules()
+    public async Task MixedFormatsLoadTogetherAndFollowConditionalPoolRules()
     {
         var spec = RoomPoolSpecDeserializer.FromString("""
             groups_include: [VANILLA]
@@ -76,11 +87,11 @@ public class CustomRoomLoaderTests
               - name: Disabled local
                 enabled: false
             """);
-        var regular = JsonNode.Parse(Fixture("regular.json"))!.AsObject();
+        var regular = JsonNode.Parse(RoomJson)!.AsObject();
         regular["name"] = "Disabled local";
         regular["tags"] = JsonNode.Parse("""["Local"]""");
-        var yaml = Fixture("regular.yaml")
-            .Replace("aaron jam 4_4 P1_M1", "Selected local", StringComparison.Ordinal) + "\ntags: [Local]";
+        var yaml = RoomYaml
+            .Replace("Test room", "Selected local", StringComparison.Ordinal) + "\ntags: [Local]";
 
         var result = await Load(Bundled(), spec, new()
         {
@@ -125,10 +136,10 @@ public class CustomRoomLoaderTests
                 enabled: false
                 """,
         });
-        var catalogue = result.RequireRooms();
-        var room = catalogue.GetRoomByName(exclusion)!;
+        var palaceRooms = result.RequireRooms();
+        var room = palaceRooms.GetRoomByName(exclusion)!;
         Assert.IsFalse(room.Enabled);
-        CollectionAssert.AreEqual(catalogue.GetRoomByName(target)!.SideView, room.SideView);
+        CollectionAssert.AreEqual(palaceRooms.GetRoomByName(target)!.SideView, room.SideView);
         Assert.AreEqual(room.GetDeterministicHash(), new Room(room.Serialize()).GetDeterministicHash());
         Assert.IsFalse(result.Diagnostics.Any(d => d.RoomName == exclusion));
 
@@ -141,7 +152,7 @@ public class CustomRoomLoaderTests
             KeyLogic = KeyLogicOption.FAIRY_OR_MAGICKEY,
             MarioMode = false,
         };
-        bool PoolContains(string name) => new RoomPool(catalogue, 1, props, spec)
+        bool PoolContains(string name) => new RoomPool(palaceRooms, 1, props, spec)
             .NormalRooms.Any(room => room.Name == name);
 
         Assert.IsFalse(PoolContains(target));
@@ -159,7 +170,7 @@ public class CustomRoomLoaderTests
 
         spec.RoomsExclude = [exclusion];
         Assert.IsTrue(PoolContains(target));
-        Assert.IsTrue(catalogue.GetRoomByName(target)!.Enabled);
+        Assert.IsTrue(palaceRooms.GetRoomByName(target)!.Enabled);
     }
 
     [TestMethod]
@@ -177,9 +188,9 @@ public class CustomRoomLoaderTests
                 enemies: "01"
                 """,
         });
-        var catalogue = result.RequireRooms();
-        var original = catalogue.GetRoomByName(target)!;
-        var replacement = catalogue.GetRoomByName(variant)!;
+        var palaceRooms = result.RequireRooms();
+        var original = palaceRooms.GetRoomByName(target)!;
+        var replacement = palaceRooms.GetRoomByName(variant)!;
         Assert.AreEqual(RoomGroup.CUSTOM, replacement.Group);
         Assert.AreEqual(original.Author, replacement.Author);
         CollectionAssert.AreEqual(original.SuppressWarnings, replacement.SuppressWarnings);
@@ -197,12 +208,12 @@ public class CustomRoomLoaderTests
             KeyLogic = KeyLogicOption.FAIRY_OR_MAGICKEY,
             MarioMode = false,
         };
-        var roomNames = new RoomPool(catalogue, 1, props, spec).NormalRooms.Select(room => room.Name).ToArray();
+        var roomNames = new RoomPool(palaceRooms, 1, props, spec).NormalRooms.Select(room => room.Name).ToArray();
         CollectionAssert.Contains(roomNames, target);
         CollectionAssert.DoesNotContain(roomNames, variant);
 
         spec.GroupsInclude = ["VANILLA", "V4_0", "CUSTOM"];
-        roomNames = new RoomPool(catalogue, 1, props, spec).NormalRooms.Select(room => room.Name).ToArray();
+        roomNames = new RoomPool(palaceRooms, 1, props, spec).NormalRooms.Select(room => room.Name).ToArray();
         CollectionAssert.Contains(roomNames, variant);
         CollectionAssert.DoesNotContain(roomNames, target);
     }
@@ -213,28 +224,28 @@ public class CustomRoomLoaderTests
         var bundled = new PalaceRooms("""
             {"name":"Bundled variant","overrides":"External base","enemies":"01"}
             """, false);
-        var original = JsonNode.Parse(Fixture("regular.json"))!.AsObject();
+        var original = JsonNode.Parse(RoomJson)!.AsObject();
         original["name"] = "External base";
         original.Remove("group");
 
         var result = await Load(bundled, new RoomPoolSpec(), new() { ["base.json"] = original.ToJsonString() });
-        var catalogue = result.RequireRooms();
-        var variant = catalogue.GetRoomByName("Bundled variant")!;
+        var palaceRooms = result.RequireRooms();
+        var variant = palaceRooms.GetRoomByName("Bundled variant")!;
         Assert.IsFalse(result.Diagnostics.Any(d => d.Id == "MissingOverrideTarget"));
         Assert.AreEqual(RoomGroup.NONE, variant.Group);
-        CollectionAssert.AreEqual(catalogue.GetRoomByName("External base")!.SideView, variant.SideView);
+        CollectionAssert.AreEqual(palaceRooms.GetRoomByName("External base")!.SideView, variant.SideView);
         CollectionAssert.AreEqual(new byte[] { 1 }, variant.Enemies);
     }
 
     [TestMethod]
     public async Task OverrideReferencesAreCheckedAcrossTheBundledAndExternalRooms()
     {
-        var original = JsonNode.Parse(Fixture("regular.json"))!.AsObject();
+        var original = JsonNode.Parse(RoomJson)!.AsObject();
         original["name"] = "Bundled target";
         original["enabled"] = false;
         var bundled = new PalaceRooms(original.ToJsonString(), false);
-        var replacement = Fixture("regular.yaml")
-            .Replace("aaron jam 4_4 P1_M1", "Replacement", StringComparison.Ordinal);
+        var replacement = RoomYaml
+            .Replace("Test room", "Replacement", StringComparison.Ordinal);
 
         var result = await Load(bundled, new RoomPoolSpec(), new()
         {
@@ -263,10 +274,10 @@ public class CustomRoomLoaderTests
     [DataRow("Bundled target")]
     public async Task OverrideCyclesBlockLoading(string replacementTarget)
     {
-        var original = JsonNode.Parse(Fixture("regular.json"))!.AsObject();
+        var original = JsonNode.Parse(RoomJson)!.AsObject();
         original["name"] = "Bundled target";
         original["overrides"] = "Replacement";
-        var replacement = new Room(Fixture("regular.json"))
+        var replacement = new Room(RoomJson)
         {
             Name = "Replacement",
             Overrides = replacementTarget,
@@ -283,7 +294,7 @@ public class CustomRoomLoaderTests
     }
 
     [TestMethod]
-    public async Task AggregatesInputAndOverrideErrorsBeforePublishingCatalogue()
+    public async Task AggregatesInputAndOverrideErrorsBeforeReturningRooms()
     {
         var bundled = Bundled();
         var result = await Load(bundled, RoomPoolSpecDeserializer.FromString("""
@@ -297,8 +308,8 @@ public class CustomRoomLoaderTests
             """), new()
         {
             ["bad.json"] = "!",
-            ["malformed.json"] = Fixture("malformed-connections.json"),
-            ["collision.yaml"] = Fixture("regular.yaml"),
+            ["malformed.json"] = RoomJson.Replace("1001", "00FC", StringComparison.Ordinal),
+            ["collision.yaml"] = RoomYaml.Replace("Test room", "aaron jam 4_4 P1_M1", StringComparison.Ordinal),
         });
         var errors = result.Diagnostics.Where(d => d.Severity == RoomDiagnosticSeverity.Error).ToArray();
 
@@ -379,7 +390,7 @@ public class CustomRoomLoaderTests
             itembits: 0b1111
             connections: 0b1001
             enemies: "01"
-            sideviewData: "04400F08"
+            sideviewData: "04000F08"
             elevatorScreen: -1
             hasItem: true
             suppress_warnings: [Existing]
@@ -391,15 +402,15 @@ public class CustomRoomLoaderTests
             Rooms = useOverride ? [new RoomOverride { Name = "Example", Enemies = "01" }] : null,
         };
         var first = await Load(bundled, spec, files);
-        var warning = first.Diagnostics.First(d => d.Id == "ThreePageRightExit");
+        var warning = first.Diagnostics.First(d => d.Id == "SinglePageRightExit");
         Assert.AreEqual("room.yaml", warning.Source);
-        Assert.AreEqual("suppress_warnings: [\"Existing\", \"ThreePageRightExit\"]", warning.SuppressionLine);
+        Assert.AreEqual("suppress_warnings: [\"Existing\", \"SinglePageRightExit\"]", warning.SuppressionLine);
         var hasItem = first.Diagnostics.Single(d => d.Id == "HasItemMismatch");
         Assert.AreEqual("has_item: false", hasItem.SuggestedChange);
         var combined = warning.AllRoomWarningsSuppressionLine!;
         Assert.StartsWith("suppress_warnings: [\"Existing\",", combined);
         StringAssert.Contains(combined, "\"HasItemMismatch\"");
-        StringAssert.Contains(combined, "\"ThreePageRightExit\"");
+        StringAssert.Contains(combined, "\"SinglePageRightExit\"");
 
         files["room.yaml"] = definition.Replace("suppress_warnings: [Existing]", combined);
         var reloaded = await Load(bundled, spec, files);
@@ -435,7 +446,7 @@ public class CustomRoomLoaderTests
                 itembits: 3
             """);
         var result = await Load(bundled, spec, []);
-        var catalogue = result.RequireRooms();
+        var palaceRooms = result.RequireRooms();
         var props = new RandomizerProperties
         {
             PalaceStyles = Enumerable.Repeat(PalaceStyle.RECONSTRUCTED, 7).ToArray(),
@@ -445,19 +456,19 @@ public class CustomRoomLoaderTests
             KeyLogic = KeyLogicOption.FAIRY_OR_MAGICKEY,
             MarioMode = false,
         };
-        var first = new RoomPool(catalogue, 1, props, spec);
-        var second = new RoomPool(catalogue, 2, props, spec);
+        var first = new RoomPool(palaceRooms, 1, props, spec);
+        var second = new RoomPool(palaceRooms, 2, props, spec);
         var firstRoom = first.NormalRooms.Concat(first.ItemRooms).Single(r => r.Name == room.Name);
         var secondRoom = second.NormalRooms.Concat(second.ItemRooms).Single(r => r.Name == room.Name);
         var firstPrioritized = first.NormalRooms.First(r => r.Group == RoomGroup.V5_0 && r.TargetPalaceNumber == null);
         var secondEquivalent = second.NormalRooms.Single(r => r.Name == firstPrioritized.Name);
         Assert.AreEqual(9, firstPrioritized.Priority);
-        Assert.AreEqual(catalogue.GetRoomByName(firstPrioritized.Name)!.Priority, secondEquivalent.Priority);
+        Assert.AreEqual(palaceRooms.GetRoomByName(firstPrioritized.Name)!.Priority, secondEquivalent.Priority);
         Assert.AreEqual((byte)3, firstRoom.ItemPresenceBits[0]);
         firstRoom.ItemPresenceBits[0] = 0;
         Assert.AreEqual((byte)3, secondRoom.ItemPresenceBits[0]);
-        Assert.AreEqual(initialPriority, catalogue.GetRoomByName(room.Name)!.Priority);
-        Assert.AreEqual(original, catalogue.GetRoomByName(room.Name)!.Serialize());
+        Assert.AreEqual(initialPriority, palaceRooms.GetRoomByName(room.Name)!.Priority);
+        Assert.AreEqual(original, palaceRooms.GetRoomByName(room.Name)!.Serialize());
         Assert.AreEqual(original, room.Serialize());
     }
 }

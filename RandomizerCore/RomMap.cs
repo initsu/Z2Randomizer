@@ -22,6 +22,16 @@ class RomMap
     public const int SIDEVIEW_PTR_TABLE_P346 = 0x12010;
     public const int SIDEVIEW_PTR_TABLE_GP = 0x14533;
 
+    // The overworld tables can end before map $1d, where the game starts using the exits from map 0.
+    // Town side exits have their own table, immediately before the separate town door table.
+    internal static readonly (int Bank, int SideviewPointers, int Connections, int RoomCount)[] NonPalaceConnectionTables = [
+        (1, 0x8523, 0x871B, 25), // West Hyrule
+        (2, 0x8523, 0x871B, 29), // East Hyrule
+        (1, 0xA000, 0xA1F8, 29), // Death Mountain
+        (2, 0xA000, 0xA1F8, 29), // Maze Island
+        (3, 0x8523, 0x871B, 63), // Towns
+    ];
+
     public const int PALACE_CONNECTIONS_P125 = 0x1072b;
     public const int PALACE_CONNECTIONS_P346 = 0x12208;
     public const int PALACE_CONNECTIONS_GP = 0x1472b;

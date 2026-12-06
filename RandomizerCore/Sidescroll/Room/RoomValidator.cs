@@ -584,7 +584,6 @@ public static class RoomValidator
         private void CheckRightExit(Room room, int pageCount, bool[,] solidGrid)
         {
             if (pageCount == 1 && room.HasRightExit) { Warning("SinglePageRightExit", "Single page rooms can not have a right exit"); }
-            if (pageCount == 3 && room.HasRightExit) { Warning("ThreePageRightExit", "3-page rooms can't be entered from the right. (Engine limitation.)"); }
             bool hasRightOpeningWall = FindTileOpeningAtX(solidGrid, (pageCount * 16) - 1);
             if (room.HasRightExit && !hasRightOpeningWall) { Warning("RightExitNotOpen", "Room is marked as having a right exit, but there is no right wall opening"); }
         }
@@ -660,7 +659,6 @@ public static class RoomValidator
                         Warning("ElevatorCannotGoUp", "Elevator cannot go up but room is marked as having an up exit");
                     }
                 }
-                if (sv.PageCount == 3 && room.HasRightExit) { Warning("UpConnectorConflict", "Up and Right exits cannot both use the 3rd connection byte"); }
             }
             if (room.HasDownExit && !room.HasDrop)
             {
@@ -672,7 +670,6 @@ public static class RoomValidator
                         Warning("ElevatorCannotGoDown", "Elevator cannot go down but room is marked as having a down exit");
                     }
                 }
-                if (sv.PageCount == 2 && room.HasRightExit) { Warning("DownConnectorConflict", "Down and Right exits cannot both use the 2nd connection byte"); }
             }
             if (room.IsDropZone)
             {
@@ -711,28 +708,24 @@ public static class RoomValidator
                         Warning("DropTilesOutsideRange", $"Drop tiles outside of valid range at x={ConvertToRangeString(badDropTiles)} (dropScreen={dropScreen})");
                     }
 
-                    CheckDropConnector(room, sv, dropScreen);
+                    CheckDropConnector(room, dropScreen);
                 }
             }
             if (room.HasDroppableElevator)
             {
                 if (exitElevators.Count == 0) { Warning("ElevatorMissing", "HasDroppableElevator==true but room has no elevator"); }
-                else { CheckDropConnector(room, sv, exitElevators[0].Page); }
+                else { CheckDropConnector(room, exitElevators[0].Page); }
             }
         }
 
-        private void CheckDropConnector<T>(Room room, SideviewEditable<T> sv, int dropScreen) where T : struct, Enum
+        private void CheckDropConnector(Room room, int dropScreen)
         {
             switch (dropScreen)
             {
                 case 0:
                     if (room.HasLeftExit) { Warning("DropConnectorConflict", "Drop on first page and Left exit cannot both use the 1st connection byte"); }
                     break;
-                case 1:
-                    if (sv.PageCount == 2 && room.HasRightExit) { Warning("DropConnectorConflict", "Drop on second page and Right exit cannot both use the 2nd connection byte"); }
-                    break;
                 case 2:
-                    if (sv.PageCount == 3 && room.HasRightExit) { Warning("DropConnectorConflict", "Drop on third page and Right exit cannot both use the 3rd connection byte"); }
                     if (room.HasUpExit) { Warning("DropConnectorConflict", "Drop on third page and Up elevator exit cannot both use the 3rd connection byte"); }
                     break;
                 case 3:
