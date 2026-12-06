@@ -2281,8 +2281,9 @@ Test_Link_Hitbox_Continued:
 """);
     }
 
-    public void FixSideviewEntryFacing(Assembler asm)
+    public void FixSideviewTransitions(Assembler asm)
     {
+        CopyVanillaRightExitsToFourthSlot();
         var a = asm.Module();
         a.Code(/* lang=s */"""
 ; Make it possible to have 3-page wide rooms by making it so that you enter
@@ -2295,15 +2296,24 @@ Test_Link_Hitbox_Continued:
 .segment "PRG7"
 
 LoadMapNumberAndPage := $cc97  ; bank7_Get_Area_Code__Enter_Code_and_Direction
+; Overworld-to-sideview entry.
 .org $cca9
     jmp DetermineFacing
 FREE_UNTIL $ccaf
 
 GameMode10_TakeSideExit := $cf4c
 GameMode10_EnterNewSideview := $cfb2
+; Room-to-room entry.
 .org $cfc2
     and #$03             ; ensure we have A=EntryPage even for drops/elevators (not important, but need to fill the bytes anyway)
     jsr DetermineFacing
+
+SideviewHorizontalExitTouched := $e16f
+; Vanilla's AND #$06 at $e16f detects a horizontal exit when either inner
+; sprite column is offscreen. Elevator and drop transitions do not reach this point.
+.org $e173
+    jmp SelectHorizontalExitSlot
+FREE_UNTIL $e177
 
 .reloc
 ; A=EntryPage; store facing 0 if EntryPage == 0, else 1.
@@ -2314,7 +2324,45 @@ DetermineFacing:
     sta EntryFacing
     rts
 
-""", "FixSideviewEntryFacing.s");
+.reloc
+SelectHorizontalExitSlot:
+    and #$04
+    beq @Right
+    jmp $e177                     ; vanilla increments the left-exit page from $ff to $00
+@Right:
+    lda #$03                      ; right exits always read connection slot 3
+    sta LinkXPositionHi
+    jmp $e179
+
+""", "FixSideviewTransitions.s");
+    }
+
+    /// <summary>
+    /// Adapts the base ROM's town and overworld rooms to the fixed fourth slot for right-side exits.
+    /// </summary>
+    /// <remarks>
+    /// The vanilla engine uses the connection slot of the room's last page index.
+    /// Simply copy the old right-side connection byte to the 4th byte for short rooms. 
+    /// <see cref="PalaceRoomRomWriter"/> manages palace connections.
+    /// </remarks>
+    private void CopyVanillaRightExitsToFourthSlot()
+    {
+        foreach (var (bank, sideviewPointers, connections, roomCount) in RomMap.NonPalaceConnectionTables)
+        {
+            int sideviewTable = NesPointer.ConvertNesPtrToPrgRomAddr(bank, sideviewPointers);
+            int connectionTable = NesPointer.ConvertNesPtrToPrgRomAddr(bank, connections);
+            for (int map = 0; map < roomCount; map++)
+            {
+                int pointerAddress = sideviewTable + map * 2;
+                int sideviewPointer = GetShort(pointerAddress + 1, pointerAddress);
+                if (sideviewPointer is < 0x8000 or >= 0xC000) { continue; } // Unused pointer table entries.
+
+                int headerAddress = NesPointer.ConvertNesPtrToPrgRomAddr(bank, sideviewPointer);
+                int lastPage = (GetByte(headerAddress + 1) >> 5) & 3;
+                int connectionAddress = connectionTable + map * 4;
+                if (lastPage != 3) { Put(connectionAddress + 3, GetByte(connectionAddress + lastPage)); }
+            }
+        }
     }
 
     public void BuffCarrock(Assembler a)

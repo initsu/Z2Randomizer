@@ -65,6 +65,78 @@ public class PalaceTests
         RequireTbird = tBirdRequired,
     };
 
+    [TestMethod]
+    [DataRow(2)]
+    [DataRow(3)]
+    [DataRow(4)]
+    public void WriteConnections_KeepsRightExitSeparateFromElevators(int pageCount)
+    {
+        var palace = new Palace(1, false);
+        var center = AddRoom(palace, 0, 0, "Center", hasLeftExit: true, hasDownExit: true, hasUpExit: true, hasRightExit: true);
+        center.SideView[1] = (byte)((pageCount - 1) << 5);
+        var left = AddRoom(palace, -1, 0, "Left", hasRightExit: true);
+        var down = AddRoom(palace, 0, -1, "Down", hasUpExit: true);
+        var up = AddRoom(palace, 0, 1, "Up", hasDownExit: true);
+        var right = AddRoom(palace, 1, 0, "Right", hasLeftExit: true);
+        for (byte map = 0; map < palace.AllRooms.Count; map++)
+        {
+            palace.AllRooms[map].FinalPalaceNumber = 1;
+            palace.AllRooms[map].Map = map;
+        }
+        center.Left = left;
+        center.Down = down;
+        center.Up = up;
+        center.Right = right;
+        right.Left = center;
+
+        var rom = new ROM(new byte[ROM.VanillaRomSize]);
+        PalaceRoomRomWriter.WriteConnections(palace.AllRooms, rom);
+
+        byte[] ReadSlots(Room room) =>
+            rom.GetBytes(RomMap.GetPalaceConnectionAddress(PalaceGrouping.Palace125, room.Map), 4);
+
+        ReadSlots(center).Should().Equal(7, 8, 12, 16);
+        ReadSlots(right).Should().Equal((byte)(pageCount - 1), 0xFC, 0xFC, 0xFC);
+    }
+
+    [TestMethod]
+    [DataRow(false, false)]
+    [DataRow(false, true)]
+    [DataRow(true, false)]
+    [DataRow(true, true)]
+    public void WriteConnections_FillsMiddleDropSlotsWithoutOverwritingUpElevator(bool linkedDrop, bool hasUpExit)
+    {
+        var palace = new Palace(1, false);
+        var room = AddRoom(palace, 0, 0, "Room", hasDrop: !linkedDrop, hasDownExit: !linkedDrop, hasUpExit: hasUpExit);
+        var dropZone = AddRoom(palace, 0, -1, "Landing", hasRightExit: true, isDropZone: true);
+        dropZone.Map = 1;
+        if (hasUpExit)
+        {
+            room.Up = AddRoom(palace, 0, 1, "Upstairs", hasDownExit: true);
+            room.Up.Map = 2;
+        }
+        if (linkedDrop)
+        {
+            var linked = AddRoom(palace, 0, 0, "Linked drop", hasDrop: true, hasDownExit: true);
+            linked.Enabled = false;
+            linked.Down = dropZone;
+            room.LinkedRoomName = linked.Name;
+            room.LinkedRoom = linked;
+            palace.MergeLinkedRooms();
+        }
+        else
+        {
+            room.Down = dropZone;
+        }
+        foreach (var placed in palace.AllRooms) { placed.FinalPalaceNumber = 1; }
+
+        var rom = new ROM(new byte[ROM.VanillaRomSize]);
+        PalaceRoomRomWriter.WriteConnections(palace.AllRooms, rom);
+
+        byte[] slots = rom.GetBytes(RomMap.GetPalaceConnectionAddress(PalaceGrouping.Palace125, room.Map), 4);
+        slots.Should().Equal(0xFC, 4, hasUpExit ? (byte)8 : (byte)4, 0xFC);
+    }
+
     #region Drop bypasses boss
 
     // The test layouts put their elevator connectors on the first page.

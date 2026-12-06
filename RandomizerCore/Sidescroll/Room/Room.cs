@@ -824,8 +824,6 @@ public class Room : IJsonOnDeserialized, IDeterministicHash
             mirror.IsUpDownReversed = !IsUpDownReversed;
         }
 
-        // 2 page room connection bytes are swapped around in WriteConnections,
-        // so all current 2 page rooms seem to work the same up until that point
         byte[] mirroredConnections = [
             HasRightExit ? (byte)0 : (byte)0xFC,
             (!HasDrop && HasDownExit) || (HasDrop && Connections[2] < 0xFC) ? (byte)0 : (byte)0xFC,

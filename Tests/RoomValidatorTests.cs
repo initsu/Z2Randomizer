@@ -43,17 +43,17 @@ public class RoomValidatorTests
     public void MirrorWarningsUseOriginalSourceAndSuppression()
     {
         var room = ReadRoom("regular");
-        room.SideView = [4, 0x40, 0x0F, 0x08]; // Three pages.
+        room.SideView = [4, 0x00, 0x0F, 0x08]; // One page.
         room.Enemies = [1];
         room.SetConnections([0, 0xFC, 0xFC, 0]); // Both sides: the warning also applies after mirroring.
         RoomValidationInput[] inputs = [new(room, "room.yml", 1)];
 
-        var warnings = RoomValidator.Validate(inputs).Where(d => d.Id == "ThreePageRightExit").ToArray();
+        var warnings = RoomValidator.Validate(inputs).Where(d => d.Id == "SinglePageRightExit").ToArray();
         CollectionAssert.AreEqual(new[] { false, true }, warnings.Select(d => d.IsMirrored).ToArray());
         Assert.IsTrue(warnings.All(d => d.Source == "room.yml" && d.RoomIndex == 1 && d.RoomName == room.Name));
 
-        room.SuppressWarnings.Add("ThreePageRightExit");
-        Assert.IsFalse(RoomValidator.Validate(inputs).Any(d => d.Id == "ThreePageRightExit"));
+        room.SuppressWarnings.Add("SinglePageRightExit");
+        Assert.IsFalse(RoomValidator.Validate(inputs).Any(d => d.Id == "SinglePageRightExit"));
     }
 
     [TestMethod]
@@ -73,7 +73,95 @@ public class RoomValidatorTests
     }
 
     [TestMethod]
-    public void CatalogueContextResolvesNamesAndLayoutsWithoutReportingItsWarnings()
+    [DataRow(false)]
+    [DataRow(true)]
+    public void DisabledOverrideIsCheckedOnlyWhenReferencedByAnEnabledRoom(bool primaryReferencesOverride)
+    {
+        var rooms = JsonSerializer.Deserialize(ReadFixture("segmented"), RoomSerializationContext.Default.ListRoom)!;
+        var primary = rooms[0];
+        var secondary = rooms[1];
+        var disabledOverride = new Room(secondary)
+        {
+            Name = "Disabled secondary override",
+            Overrides = secondary.Name,
+            SideView = [4, 0x60, 0x0F, 0x08],
+        };
+        disabledOverride.SetConnections([0xFC, 0xFC, 0, 0xFC]);
+        if (primaryReferencesOverride) { primary.LinkedRoomName = disabledOverride.Name; }
+
+        var diagnostics = RoomValidator.Validate([new(disabledOverride, "disabled.json")], [primary, secondary]);
+
+        Assert.IsFalse(diagnostics.Any(d => d.Severity == RoomDiagnosticSeverity.Error));
+        Assert.AreEqual(primaryReferencesOverride, diagnostics.Any(d => d.Id == "ElevatorMissing"));
+    }
+
+    [TestMethod]
+    public void DisabledCompanionIsCheckedWhenReferencedByAnEnabledOverride()
+    {
+        var rooms = JsonSerializer.Deserialize(ReadFixture("segmented"), RoomSerializationContext.Default.ListRoom)!;
+        var primary = rooms[0];
+        var secondary = rooms[1];
+        primary.Enabled = false;
+        var replacement = new Room(primary) { Name = "Enabled primary override", Overrides = primary.Name, Enabled = true };
+        secondary.SetConnections([0xFC, 0xFC, 0, 0xFC]);
+        secondary.SideView = [4, 0x60, 0x0F, 0x08];
+
+        var diagnostics = RoomValidator.Validate([new(secondary, "secondary.json")], [primary, replacement]);
+
+        Assert.IsFalse(diagnostics.Any(d => d.Severity == RoomDiagnosticSeverity.Error));
+        Assert.IsTrue(diagnostics.Any(d => d.Id == "ElevatorMissing"));
+    }
+
+    [TestMethod]
+    public void OverrideAncestorsDoNotRequireDuplicateGroups()
+    {
+        var original = ReadRoom("regular");
+        original.DuplicateGroup = "";
+        var replacement = new Room(original) { Name = "Replacement", Overrides = original.Name };
+        var latest = new Room(replacement) { Name = "Latest replacement", Overrides = replacement.Name };
+        Room[] rooms = [original, replacement, latest];
+
+        foreach (var room in rooms)
+        {
+            var diagnostics = RoomValidator.Validate([new(room, "rooms.json")], rooms.Where(other => other != room));
+            Assert.IsFalse(diagnostics.Any(d => d.Id is "DuplicateGroupMismatch" or "DuplicateGroupOverlap"), room.Name);
+        }
+    }
+
+    [TestMethod]
+    public void OverridesOfTheSameBaseStillRequireDuplicateGroups()
+    {
+        var original = ReadRoom("regular");
+        original.DuplicateGroup = "";
+        var first = new Room(original) { Name = "First replacement", Overrides = original.Name };
+        var second = new Room(original) { Name = "Second replacement", Overrides = original.Name };
+
+        var diagnostics = RoomValidator.Validate([new(first, "first.json"), new(second, "second.json")], [original]);
+
+        CollectionAssert.AreEquivalent(new[] { first.Name, second.Name },
+            diagnostics.Where(d => d.Id == "DuplicateGroupMismatch").Select(d => d.RoomName).ToArray());
+    }
+
+    [TestMethod]
+    [DataRow("gtmNewgpRooms M10 modified mirror")]
+    [DataRow("gtmNewgpRooms M10 Modified Mirror (SGL)")]
+    [DataRow("flippedGp M41 segmented room left side DISABLE")]
+    [DataRow("GP segmented drop/1up room right side DISABLE")]
+    public void BundledOverridesDoNotReportSpuriousWarnings(string name)
+    {
+        var rooms = TestRoomFiles.LoadBundledWithSyntheticRom().RoomsInInputOrder;
+        var room = rooms.Single(room => room.Name == name);
+
+        var diagnostics = RoomValidator.Validate([new(room, "PalaceRooms.json")], rooms.Where(other => other != room));
+
+        Assert.IsFalse(diagnostics.Any(d => d.Id is "DuplicateGroupMismatch" or "WalkthroughWall"),
+            string.Join(Environment.NewLine, diagnostics));
+        Assert.IsFalse(diagnostics.Any(d => d.Severity == RoomDiagnosticSeverity.Error),
+            string.Join(Environment.NewLine, diagnostics));
+    }
+
+    [TestMethod]
+    public void ContextRoomsResolveNamesAndLayoutsWithoutReportingTheirWarnings()
     {
         var room = ReadRoom("regular");
         var bundled = ReadRoom("regular");
