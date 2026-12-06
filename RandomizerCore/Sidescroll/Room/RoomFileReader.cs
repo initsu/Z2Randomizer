@@ -354,6 +354,13 @@ public static class RoomFileReader
 
         var sourceGroup = Util.AsPalaceGrouping(vanillaPalaceNumber)!.Value;
         byte[] sourceConnections = destinations ?? vanillaRoomData!.ReadConnections(sourceGroup, map);
+        if (destinations == null && fields.GetValueOrDefault("hasDrop").ValueKind == JsonValueKind.True &&
+            sourceConnections[1] == 0 && sourceConnections[2] is > 0 and < RoomDefinitionFields.ClosedConnection)
+        {
+            // Vanilla drop rooms have one middle-slot destination and a zero in the unused slot.
+            // Move a page-2 drop into the logical down slot before applying the authored mask.
+            (sourceConnections[1], sourceConnections[2]) = (sourceConnections[2], sourceConnections[1]);
+        }
         byte[] resolvedConnections = new byte[4];
         for (int slot = 0; slot < resolvedConnections.Length; slot++)
         {

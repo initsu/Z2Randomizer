@@ -8,7 +8,6 @@ using System.Text;
 using System.Text.RegularExpressions;
 using Z2Randomizer.RandomizerCore.Diagnostics;
 using Z2Randomizer.RandomizerCore.Enemy;
-using static Z2Randomizer.RandomizerCore.Util;
 
 namespace Z2Randomizer.RandomizerCore.Sidescroll.Palace;
 
@@ -749,10 +748,6 @@ public partial class Palace(int number, bool palaceItemsAreShufflable)
             if (room.LinkedRoomName != null && room.Enabled && room.LinkedRoom != null)
             {
                 Room linkedRoom = room.LinkedRoom;
-                if (room.IsUpDownReversed != linkedRoom.IsUpDownReversed)
-                {
-                    throw new Exception("Inconsistent IsUpDownReversed in linked rooms");
-                }
                 //set each blank exit on the master room that has a counterpart in the linked room
                 if (linkedRoom.HasLeftExit && room.Left == null && linkedRoom.Left != null)
                 {
@@ -769,6 +764,7 @@ public partial class Palace(int number, bool palaceItemsAreShufflable)
                 if (linkedRoom.HasDownExit && room.Down == null && linkedRoom.Down != null)
                 {
                     room.Down = linkedRoom.Down;
+                    room.HasDrop = linkedRoom.HasDrop;
                 }
 
                 //set each room that links to the secondary room to point to the master room instead
@@ -826,14 +822,14 @@ public partial class Palace(int number, bool palaceItemsAreShufflable)
 
             if (r.Up == null && r.HasUpExit)
             {
-                List<Room> l = rooms[(r.IsUpDownReversed ? r.Connections[1] : r.Connections[2]) & 0xFC];
+                List<Room> l = rooms[r.Connections[2] & 0xFC];
                 foreach (Room r2 in l)
                 {
-                    if (((r2.IsUpDownReversed ? r2.Connections[2] : r2.Connections[1]) & 0xFC) / 4 == r.Map)
+                    if ((r2.Connections[1] & 0xFC) / 4 == r.Map)
                     {
                         r.Up = r2;
                     }
-                    else if (r2.Map == ((r.IsUpDownReversed ? r.Connections[1] : r.Connections[2]) & 0xFC) / 4 && r2.IsDropZone)
+                    else if (r2.Map == (r.Connections[2] & 0xFC) / 4 && r2.IsDropZone)
                     {
                         r.Up = r2;
                     }
@@ -842,21 +838,21 @@ public partial class Palace(int number, bool palaceItemsAreShufflable)
 
             if (r.Down == null && r.HasDownExit)
             {
-                List<Room> l = rooms[(r.IsUpDownReversed ? r.Connections[2] : r.Connections[1]) & 0xFC];
+                List<Room> l = rooms[r.Connections[1] & 0xFC];
                 foreach (Room r2 in l)
                 {
-                    if (((r2.IsUpDownReversed ? r2.Connections[1] : r2.Connections[2]) & 0xFC) / 4 == r.Map)
+                    if ((r2.Connections[2] & 0xFC) / 4 == r.Map)
                     {
                         r.Down = r2;
                     }
-                    else if (r2.Map == ((r.IsUpDownReversed ? r.Connections[2] : r.Connections[1]) & 0xFC) / 4 && r2.IsDropZone)
+                    else if (r2.Map == (r.Connections[1] & 0xFC) / 4 && r2.IsDropZone)
                     {
                         r.Down = r2;
                     }
                 }
             }
-            if (((r.IsUpDownReversed ? r.Connections[1] : r.Connections[2]) & 0xFC) == 0
-                && ((Entrance!.IsUpDownReversed ? Entrance.Connections[2] : Entrance.Connections[1]) & 0xFC) / 4 == r.Map)
+            if ((r.Connections[2] & 0xFC) == 0
+                && (Entrance!.Connections[1] & 0xFC) / 4 == r.Map)
             {
                 r.Up = Entrance;
             }

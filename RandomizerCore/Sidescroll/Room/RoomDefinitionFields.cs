@@ -57,7 +57,7 @@ internal static class RoomDefinitionFields
                 _ => false,
             },
             "hasdrop" or "hasdroppableelevator" or "hasitem" or "isbossroom" or "isdropzone" or
-                "isentrance" or "isstub" or "isupdownreversed" => value.ValueKind == JsonValueKind.False,
+                "isentrance" or "isstub" => value.ValueKind == JsonValueKind.False,
             "linkedroomname" or "overrides" or "mirrorsideview" or "vanillamap" or "vanillapalacenumber" =>
                 value.ValueKind == JsonValueKind.Null,
             "requirements" or "mariorequirements" or "suppresswarnings" or "tags" =>
@@ -210,6 +210,21 @@ internal static class RoomDefinitionFields
             room["boss"] = ReadLegacyBoss(input, room).ToString();
             room.Remove("hasBoss");
             room.Remove("isThunderBirdRoom");
+        }
+        if (room.ContainsKey("isUpDownReversed"))
+        {
+            if (room["isUpDownReversed"] is not JsonValue flag || !flag.TryGetValue<bool>(out bool reversed))
+            {
+                throw new FormatException("isUpDownReversed must be true or false.");
+            }
+            if (reversed && room["connections"] is JsonValue value && value.TryGetValue<string>(out string? text))
+            {
+                // Older definitions used the third slot for a drop on page 2.
+                var connections = ReadConnections(text);
+                (connections[1], connections[2]) = (connections[2], connections[1]);
+                room["connections"] = text.Length == 8 ? Convert.ToHexString(connections) : FormatConnections(connections);
+            }
+            room.Remove("isUpDownReversed");
         }
         room.Remove("palaceGroup");
         room.Remove("memoryAddress");

@@ -1125,8 +1125,7 @@
     "group": "vanilla",
     "tags": ["WalkthroughWall"],
     "targetPalaceNumber": null,
-    "connections": "1011",
-    "isUpDownReversed": true,
+    "connections": "1101",
     "hasDrop": true,
     "requirements": ["GLOVE"],
     "marioRequirements": [
@@ -1420,8 +1419,7 @@
     "group": "vanilla",
     "tags": ["WalkthroughWall"],
     "targetPalaceNumber": 7,
-    "connections": "1010",
-    "isUpDownReversed": true,
+    "connections": "1100",
     "hasDrop": true,
     "requirements": ["GLOVE"]
   },
@@ -1669,8 +1667,7 @@
     "group": "vanilla",
     "tags": ["WalkthroughWall"],
     "targetPalaceNumber": 7,
-    "connections": "0011",
-    "isUpDownReversed": true,
+    "connections": "0101",
     "hasDrop": true,
     "requirements": ["GLOVE"]
   },
@@ -1684,7 +1681,6 @@
     "tags": [],
     "targetPalaceNumber": 7,
     "connections": "1000",
-    "isUpDownReversed": true,
     "isDropZone": true,
     "suppressWarnings": ["DropTilesInNonDropRoom", "WalkthroughWall"]
   },
@@ -1760,8 +1756,7 @@
     "group": "vanilla",
     "tags": [],
     "targetPalaceNumber": 7,
-    "connections": "1011",
-    "isUpDownReversed": true,
+    "connections": "1101",
     "hasDrop": true
   },
   {
@@ -1836,8 +1831,7 @@
     "group": "vanilla",
     "tags": ["WalkthroughWall"],
     "targetPalaceNumber": 7,
-    "connections": "1010",
-    "isUpDownReversed": true,
+    "connections": "1100",
     "hasDrop": true,
     "requirements": [
       ["GLOVE", "UPSTAB"]
@@ -1854,7 +1848,6 @@
     "tags": ["WalkthroughWall"],
     "targetPalaceNumber": 7,
     "connections": "0001",
-    "isUpDownReversed": true,
     "suppressWarnings": ["DropTilesInNonDropRoom"]
   },
   {

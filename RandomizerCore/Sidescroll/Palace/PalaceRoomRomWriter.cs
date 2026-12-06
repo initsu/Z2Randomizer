@@ -189,9 +189,11 @@ internal static class PalaceRoomRomWriter
             }
         }
 
-        if (room.IsUpDownReversed)
+        // Drops look up the slot for the page Link falls from. Both middle pages
+        // can lead down unless the third page's slot is occupied by an up elevator.
+        if (room.HasDrop && room.Up == null)
         {
-            (downByte, upByte) = (upByte, downByte);
+            upByte = downByte;
         }
 
         // How the connection bytes work: Each byte can be

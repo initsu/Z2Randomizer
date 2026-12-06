@@ -648,7 +648,6 @@ public static class RoomValidator
                 if (pageX > 7) { Warning("ElevatorNotCentered", $"Elevator.xpos={x} is too far right on the page"); }
             }
 
-            if (exitElevators.Count > 0 && room.IsUpDownReversed) { Warning("IsUpDownReversedElevator", "IsUpDownReversed does not apply to elevators"); }
             if (room.HasUpExit)
             {
                 if (exitElevators.Count == 0) { Warning("ElevatorMissing", "Room has no exit elevator but is marked as having an up exit"); }
@@ -701,24 +700,27 @@ public static class RoomValidator
                 }
                 else
                 {
-                    var dropScreen = room.IsUpDownReversed ? 2 : 1;
-                    var badDropTiles = dropTiles.Where(x => x < dropScreen * 16 + 1 || dropScreen * 16 + 15 < x || x < DROP_MIN_X || x > DROP_MAX_X);
-                    if (badDropTiles.Count() > 0)
+                    var badDropTiles = dropTiles.Where(x => x < DROP_MIN_X || x > DROP_MAX_X).ToArray();
+                    if (badDropTiles.Length > 0)
                     {
-                        Warning("DropTilesOutsideRange", $"Drop tiles outside of valid range at x={ConvertToRangeString(badDropTiles)} (dropScreen={dropScreen})");
+                        Warning("DropTilesOutsideRange", $"Drop tiles outside of valid range at x={ConvertToRangeString(badDropTiles)}");
                     }
 
-                    CheckDropConnector(room, dropScreen);
+                    if (dropTiles.Any(x => x / 16 == 2) &&
+                        (room.HasUpExit || room.LinkedRoomName is { } linkedName && roomsByName[linkedName].Any(linked => linked.HasUpExit)))
+                    {
+                        Warning("DropConnectorConflict", "A drop on page 2 and an up elevator share the third connection slot.");
+                    }
                 }
             }
             if (room.HasDroppableElevator)
             {
                 if (exitElevators.Count == 0) { Warning("ElevatorMissing", "HasDroppableElevator==true but room has no elevator"); }
-                else { CheckDropConnector(room, exitElevators[0].Page); }
+                else { CheckElevatorDropConnector(room, exitElevators[0].Page); }
             }
         }
 
-        private void CheckDropConnector(Room room, int dropScreen)
+        private void CheckElevatorDropConnector(Room room, int dropScreen)
         {
             switch (dropScreen)
             {
