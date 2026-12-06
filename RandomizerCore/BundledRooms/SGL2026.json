@@ -894,7 +894,6 @@
     "sideview": "23608608D680F01F507E5F7FF11E5F7F60D3A02261C0900F1261D3F11F5D74F311D286",
     "enemies": "0507560896",
     "connections": "1001",
-    "isUpDownReversed": false,
     "hasDrop": false,
     "itemPresenceBits": "1111"
   },
@@ -908,7 +907,6 @@
     "sideview": "166005081023D408609E6F9F8B3190C1D280639CDD0E",
     "enemies": "090B567E4508800496",
     "connections": "1000",
-    "isUpDownReversed": false,
     "isDropZone": false,
     "itemPresenceBits": "1111",
     "suppressWarnings": []
@@ -924,7 +922,6 @@
     "sideview": "166005081023D408609E6F9F8B3190C1D280639CDD0E",
     "enemies": "090B567E4508800496",
     "connections": "0001",
-    "isUpDownReversed": false,
     "hasDrop": false,
     "itemPresenceBits": "1111",
     "requirements": []

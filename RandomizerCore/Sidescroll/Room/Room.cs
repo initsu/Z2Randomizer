@@ -67,7 +67,6 @@ public class Room : IJsonOnDeserialized, IDeterministicHash
     [JsonConverter(typeof(RoomConnectionConverter))]
     public byte[] Connections { get; set; }
 
-    public bool IsUpDownReversed { get; set; }
     /// <summary>The elevator command's page, or -1 if the room has no elevator connection.</summary>
     [JsonIgnore]
     public int ElevatorScreen
@@ -161,8 +160,6 @@ public class Room : IJsonOnDeserialized, IDeterministicHash
         MirrorSideView = room.MirrorSideView?.ToArray();
         Enemies = room.Enemies.ToArray();
 
-        // SetConnections uses the orientation to derive the up and down exits.
-        IsUpDownReversed = room.IsUpDownReversed;
         SetConnections(room.Connections.ToArray());
         HasDroppableElevator = room.HasDroppableElevator;
         HasDrop = room.HasDrop;
@@ -208,8 +205,8 @@ public class Room : IJsonOnDeserialized, IDeterministicHash
     {
         Connections = connections;
         HasLeftExit = connections[0] < 0xFC;
-        HasDownExit = IsUpDownReversed ? connections[2] < 0xFC : connections[1] < 0xFC;
-        HasUpExit = IsUpDownReversed ? connections[1] < 0xFC : connections[2] < 0xFC;
+        HasDownExit = connections[1] < 0xFC;
+        HasUpExit = connections[2] < 0xFC;
         HasRightExit = connections[3] < 0xFC;
     }
 
@@ -819,15 +816,11 @@ public class Room : IJsonOnDeserialized, IDeterministicHash
         mirror.Enemies = ee.Finalize();
 
         if (HasDrop && HasUpExit) { throw new Exception($"Cannot mirror room \"{Name}\" with both drop and an up elevator."); }
-        if (HasDrop)
-        {
-            mirror.IsUpDownReversed = !IsUpDownReversed;
-        }
 
         byte[] mirroredConnections = [
             HasRightExit ? (byte)0 : (byte)0xFC,
-            (!HasDrop && HasDownExit) || (HasDrop && Connections[2] < 0xFC) ? (byte)0 : (byte)0xFC,
-            HasUpExit || (HasDrop && Connections[1] < 0xFC) ? (byte)0 : (byte)0xFC,
+            HasDownExit ? (byte)0 : (byte)0xFC,
+            HasUpExit ? (byte)0 : (byte)0xFC,
             HasLeftExit ? (byte)0 : (byte)0xFC,
         ];
         mirror.SetConnections(mirroredConnections);
@@ -1074,7 +1067,6 @@ public class Room : IJsonOnDeserialized, IDeterministicHash
         hash = DeterministicHash.Combine(hash, Enemies);
 
         hash = DeterministicHash.Combine(hash, Connections);
-        hash = DeterministicHash.Combine(hash, IsUpDownReversed);
         hash = DeterministicHash.Combine(hash, ElevatorScreen);
         hash = DeterministicHash.Combine(hash, HasDroppableElevator);
         hash = DeterministicHash.Combine(hash, HasDrop);

@@ -720,8 +720,7 @@
     "targetPalaceNumber": 7,
     "sideview": "2C600708240A2C0AD500407F88F2A13435F480F211F9B1065170B006B10611F931F480F2417DA03485F2D907",
     "enemies": "0908D007106B916191",
-    "connections": "1011",
-    "isUpDownReversed": true,
+    "connections": "1101",
     "hasDrop": true,
     "requirements": [
       {
@@ -1201,8 +1200,7 @@
     "targetPalaceNumber": null,
     "sideview": "35608010D085180930C2D382D180724080C2534060C433B7703B313AA30F0B383B70B371217228B4F1937131B35327D882D284D286",
     "enemies": "0B0A070F5A02CE7E9E8391",
-    "connections": "1011",
-    "isUpDownReversed": true,
+    "connections": "1101",
     "hasDrop": true,
     "isDropZone": true,
     "requirements": ["FAIRY", "GLOVE"]
@@ -1215,8 +1213,7 @@
     "targetPalaceNumber": null,
     "sideview": "2460001016B9D1807802714071017902714071017902714071012163B0F3780271407101",
     "enemies": "0B08C70B07725D578575DD",
-    "connections": "1011",
-    "isUpDownReversed": true,
+    "connections": "1101",
     "hasDrop": true,
     "isDropZone": true,
     "requirements": [
@@ -1343,8 +1340,7 @@
     "targetPalaceNumber": null,
     "sideview": "3A600E10D8801387908771815281328135819087128370815281328114853081508570819081B2F27181B030328190815252D282D484D486D407",
     "enemies": "0B2B0706830C8E22808290",
-    "connections": "1011",
-    "isUpDownReversed": true,
+    "connections": "1101",
     "hasDrop": true,
     "isDropZone": true
   },
@@ -1710,8 +1706,7 @@
     "targetPalaceNumber": 7,
     "sideview": "24600D08D20050B5569FD880589FAD75B006B106B106519FB006B106B106D60058B5D60D",
     "enemies": "0916D8191803CC0C0C",
-    "connections": "1011",
-    "isUpDownReversed": true,
+    "connections": "1101",
     "hasDrop": true,
     "isDropZone": true
   },
@@ -1766,8 +1761,7 @@
     "targetPalaceNumber": null,
     "sideview": "18600F10E100D005147FDF00B0F35497709B909F4E004700",
     "enemies": "0B12402C9140D164D16C85",
-    "connections": "0011",
-    "isUpDownReversed": true,
+    "connections": "0101",
     "hasDrop": true,
     "itemPresenceBits": "0111"
   },
@@ -1932,8 +1926,7 @@
     "targetPalaceNumber": 7,
     "sideview": "28600E08D08238009C37D884D8829037A006A106A106A106A106A106A106A1063700683370C0D40F",
     "enemies": "075CC057DD5459",
-    "connections": "1010",
-    "isUpDownReversed": true,
+    "connections": "1100",
     "hasDrop": true,
     "isDropZone": true,
     "requirements": [
@@ -2056,8 +2049,7 @@
     "targetPalaceNumber": 7,
     "sideview": "3C600608DE0070939097D40AD40CD20DD50CD20BA0339231813BD1803079B006B106B106B106B106B106B106B106B106B106D10B9031A033D40CD20E",
     "enemies": "05215D489D",
-    "connections": "1011",
-    "isUpDownReversed": true,
+    "connections": "1101",
     "hasDrop": true,
     "isDropZone": true,
     "requirements": [
@@ -2078,8 +2070,7 @@
     "targetPalaceNumber": 7,
     "sideview": "3C600608DE0070939097D40AD40CD20DD50CD20BA0339231813BD1803079B006B106B106B106B106B106B106B106B106B106D10B9031A033D40CD20E",
     "enemies": "093357379530943F94",
-    "connections": "1011",
-    "isUpDownReversed": true,
+    "connections": "1101",
     "hasDrop": true,
     "isDropZone": true,
     "requirements": [

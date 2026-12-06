@@ -1096,8 +1096,7 @@
     "targetPalaceNumber": 7,
     "sideview": "54600D08D200509F709FE10052B370B3D40DD20BD209D200A2339133813371336133A00651339006413780067106610651065106513360066133700671338006813390069133A006A133D609D20BD20D7291D20F",
     "enemies": "05215D319D",
-    "connections": "1010",
-    "isUpDownReversed": true,
+    "connections": "1100",
     "hasDrop": true,
     "requirements": ["GLOVE"]
   },
@@ -1788,8 +1787,7 @@
     "targetPalaceNumber": 7,
     "sideview": "28600E08D980E1009C95B606B106B1068175B006B106B106B106B106B106B106B106B1069193D90E",
     "enemies": "0764596F846F44",
-    "connections": "1011",
-    "isUpDownReversed": true,
+    "connections": "1101",
     "hasDrop": true
   },
   {
