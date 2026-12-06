@@ -232,7 +232,7 @@ internal static class RoomDefinitionFields
         return room;
     }
 
-    // The full old catalogue used palaceNumber for fixed rooms and
+    // The old room definitions used palaceNumber for fixed rooms and
     // palaceGroup plus map for shared regular rooms.
     private static void NormalizeLegacyVanillaOrigin(Dictionary<string, JsonElement> input, JsonObject room)
     {

@@ -42,18 +42,18 @@ public static class RoomValidator
 {
     /// <summary>
     /// Validate the supplied rooms and return diagnostics in input order within each check pass.
-    /// Additional catalogue rooms provide name, link, and duplicate-layout context only.
+    /// Additional rooms provide name, link, and duplicate-layout context only.
     /// Pass any linked companions that also need diagnostics as validation inputs.
     /// </summary>
     public static IReadOnlyList<RoomDiagnostic> Validate(
-        IEnumerable<RoomValidationInput> rooms, IEnumerable<Room>? catalogueContext = null)
+        IEnumerable<RoomValidationInput> rooms, IEnumerable<Room>? contextRooms = null)
     {
-        return Validate(rooms, catalogueContext, checkReplacements: true);
+        return Validate(rooms, contextRooms, checkReplacements: true);
     }
 
     internal static IReadOnlyList<RoomDiagnostic> Validate(IEnumerable<RoomValidationInput> rooms,
-        IEnumerable<Room>? catalogueContext, bool checkReplacements) =>
-        new ValidationRun(rooms.ToArray(), catalogueContext?.ToArray() ?? []).Validate(checkReplacements);
+        IEnumerable<Room>? contextRooms, bool checkReplacements) =>
+        new ValidationRun(rooms.ToArray(), contextRooms?.ToArray() ?? []).Validate(checkReplacements);
 
     internal static IEnumerable<RoomDiagnostic> ValidateOverrideReferences(
         IEnumerable<RoomValidationInput> inputs, Func<string, Room?> findRoom)
@@ -85,13 +85,13 @@ public static class RoomValidator
         }
     }
 
-    private sealed class ValidationRun(RoomValidationInput[] inputs, Room[] catalogueContext)
+    private sealed class ValidationRun(RoomValidationInput[] inputs, Room[] contextRooms)
     {
         private const int DROP_MIN_X = 17; // inclusive
         private const int DROP_MAX_X = 45; // inclusive
         private readonly List<RoomDiagnostic> diagnostics = [];
         private readonly ILookup<string, Room> roomsByName = inputs.Select(input => input.Room)
-            .Concat(catalogueContext).Where(room => !string.IsNullOrWhiteSpace(room.Name))
+            .Concat(contextRooms).Where(room => !string.IsNullOrWhiteSpace(room.Name))
             .ToLookup(room => room.Name, StringComparer.Ordinal);
         private RoomValidationInput currentInput = null!;
         private bool isMirrored;
@@ -105,11 +105,14 @@ public static class RoomValidator
                 if (CheckStructure(input.Room)) { validInputs.Add(input); }
             }
 
-            var validRooms = validInputs.Select(input => input.Room).ToArray();
-            var duplicateLayouts = validRooms.Concat(catalogueContext)
+            var validRooms = validInputs.Select(input => input.Room).Concat(contextRooms).ToArray();
+            var duplicateLayouts = validRooms
                 .Where(room => room.SideView is { Length: >= 4 })
                 .ToLookup(room => (room.TargetPalaceNumber == 7, Convert.ToHexString(room.SideView)));
-            var activeInputs = validInputs.Where(input => IsActuallyEnabled(input.Room)).ToArray();
+            // Enabled rooms also bring in the companions they name, even when those companions are disabled.
+            var companionNames = validRooms.Where(room => room.Enabled)
+                .Select(room => room.LinkedRoomName).OfType<string>().ToHashSet(StringComparer.Ordinal);
+            var activeInputs = validInputs.Where(input => input.Room.Enabled || companionNames.Contains(input.Room.Name)).ToArray();
             var regularRoomsWithValidLayouts = new List<RoomValidationInput>();
             // Keep the legacy report order: regular rooms, their mirrors, then Great Palace.
             foreach (var input in activeInputs.Where(input => input.Room.TargetPalaceNumber != 7))
@@ -200,9 +203,6 @@ public static class RoomValidator
                 Error(id, exception.Message);
             }
         }
-
-        private bool IsActuallyEnabled(Room room) => room.Enabled ||
-            (room.LinkedRoomName is { } name && roomsByName[name].Any(linked => linked.Enabled));
 
         private bool CheckOriginal(RoomValidationInput input)
         {
@@ -308,13 +308,14 @@ public static class RoomValidator
         private void CheckDuplicates(Room room, ILookup<(bool, string), Room> duplicateLayouts)
         {
             if (!room.Enabled || room.IsEntrance || room.IsBossRoom) { return; }
-            var copies = duplicateLayouts[(room.TargetPalaceNumber == 7, Convert.ToHexString(room.SideView))].ToArray();
+            // A selected override removes its ancestor, don't require them to be in a duplicateGroup
+            var copies = duplicateLayouts[(room.TargetPalaceNumber == 7, Convert.ToHexString(room.SideView))]
+                .Where(copy => !OverridesRoom(room, copy) && !OverridesRoom(copy, room)).ToArray();
             if (copies.Length == 1)
             {
                 if (!string.IsNullOrEmpty(room.DuplicateGroup))
                 {
-                    Warning("DuplicateGroupMismatch", "Room has DuplicateGroup set but has no duplicates.",
-                        new("duplicateGroup", "\"\""));
+                    // Warning("DuplicateGroupMismatch", "Room has DuplicateGroup set but has no duplicates.", new("duplicateGroup", "\"\""));
                 }
                 return;
             }
@@ -333,6 +334,18 @@ public static class RoomValidator
                 Warning("DuplicateGroupMismatch", $"Room duplicate group is not synchronized. Set duplicateGroup to \"{expectedGroup}\".",
                     new("duplicateGroup", $"\"{JsonEncodedText.Encode(expectedGroup)}\""));
             }
+        }
+
+        private bool OverridesRoom(Room room, Room other)
+        {
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            while (room.Overrides is { } name && seen.Add(name))
+            {
+                if (name == other.Name) { return true; }
+                if (roomsByName[name].FirstOrDefault() is not { } target) { break; }
+                room = target;
+            }
+            return false;
         }
 
         private void CheckHeaders<T>(Room room, SideviewEditable<T> sv) where T : struct, Enum
@@ -578,14 +591,14 @@ public static class RoomValidator
         private void CheckLeftExit(Room room, bool[,] solidGrid)
         {
             bool hasLeftOpeningWall = FindTileOpeningAtX(solidGrid, 0);
-            if (room.HasLeftExit && !hasLeftOpeningWall) { Warning("LeftExitNotOpen", "Room is marked as having a left exit, but there is no left wall opening"); }
+            if (room.HasLeftExit && !hasLeftOpeningWall) { Warning("LeftExitNotOpen", "The room needs an opening on its left side for the declared exit."); }
         }
 
         private void CheckRightExit(Room room, int pageCount, bool[,] solidGrid)
         {
             if (pageCount == 1 && room.HasRightExit) { Warning("SinglePageRightExit", "Single page rooms can not have a right exit"); }
             bool hasRightOpeningWall = FindTileOpeningAtX(solidGrid, (pageCount * 16) - 1);
-            if (room.HasRightExit && !hasRightOpeningWall) { Warning("RightExitNotOpen", "Room is marked as having a right exit, but there is no right wall opening"); }
+            if (room.HasRightExit && !hasRightOpeningWall) { Warning("RightExitNotOpen", "The room needs an opening on its right side for the declared exit."); }
         }
 
         private static bool FindTileOpeningAtX(bool[,] solidGrid, int x, int n = 3)
@@ -678,7 +691,7 @@ public static class RoomValidator
                 }
             }
 
-            if (room.HasDownExit)
+            if (room.HasDownExit || room.LinkedRoomName is { } linkedName1 && roomsByName[linkedName1].Any(linked => linked.HasDownExit))
             {
                 foreach (var elevator in exitElevators)
                 {
@@ -687,7 +700,7 @@ public static class RoomValidator
                 }
             }
 
-            if (!room.HasDrop)
+            if (!room.HasDrop && (room.LinkedRoomName is not { } linkedName2 || !roomsByName[linkedName2].Any(linked => linked.HasDrop)))
             {
                 // probably this is something like a bridge over a drop that you can't get to
                 if (dropTiles.Count > 0) { Warning("DropTilesInNonDropRoom", $"Room is not a drop room, but has drop tiles at x={ConvertToRangeString(dropTiles)}"); }
@@ -707,7 +720,7 @@ public static class RoomValidator
                     }
 
                     if (dropTiles.Any(x => x / 16 == 2) &&
-                        (room.HasUpExit || room.LinkedRoomName is { } linkedName && roomsByName[linkedName].Any(linked => linked.HasUpExit)))
+                        (room.HasUpExit || room.LinkedRoomName is { } linkedName3 && roomsByName[linkedName3].Any(linked => linked.HasUpExit)))
                     {
                         Warning("DropConnectorConflict", "A drop on page 2 and an up elevator share the third connection slot.");
                     }

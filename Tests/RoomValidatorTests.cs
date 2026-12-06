@@ -57,6 +57,28 @@ public class RoomValidatorTests
     }
 
     [TestMethod]
+    [DataRow(22, true, false, false)]
+    [DataRow(38, false, false, false)]
+    [DataRow(38, true, false, true)]
+    [DataRow(12, false, true, false)]
+    [DataRow(54, false, true, false)]
+    public void DropsUseTheMiddlePagesAndRespectTheUpElevator(int x, bool hasUpExit, bool outOfRange, bool conflict)
+    {
+        var room = ReadRoom("regular");
+        var layout = new SideviewEditable<PalaceObject>([4, 0x60, 0x0E, 0x08]);
+        layout.Add(new SideviewMapCommand<PalaceObject>(x, 11, PalaceObject.PIT));
+        room.SideView = layout.Finalize();
+        room.HasDrop = true;
+        room.SetConnections([0xFC, 0, hasUpExit ? (byte)0 : (byte)0xFC, 0xFC]);
+        room.Tags.Add("NoMirror");
+
+        var diagnostics = RoomValidator.Validate([new(room, "drop.json")]);
+        Assert.AreEqual(outOfRange, diagnostics.Any(d => d.Id == "DropTilesOutsideRange"));
+        Assert.AreEqual(conflict, diagnostics.Any(d => d.Id == "DropConnectorConflict"));
+        Assert.IsFalse(diagnostics.Any(d => d.Id == "NoDropTilesInDropRoom"));
+    }
+
+    [TestMethod]
     public void DisabledSecondaryIsCheckedWhenItsPrimaryIsEnabled()
     {
         var rooms = JsonSerializer.Deserialize(ReadFixture("segmented"), RoomSerializationContext.Default.ListRoom)!;

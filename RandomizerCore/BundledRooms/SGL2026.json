@@ -226,7 +226,7 @@
   },
   {
     "name": "Balcony Escape v3 (SGL)",
-    "author": "Knightcrawler",
+    "author": "Knightcrawler / initsu / MiRai",
     "tags": ["SGL"],
     "targetPalaceNumber": null,
     "sideview": "536001081027330024C701F9A0292208B0C11408B1C1222C602C011B102B30C270C29325F252500F0870F136C270C201FD20206020A02DB2C12108B4C11108B4C102F53007A025B3C1D365102D20B734003600",
@@ -447,7 +447,7 @@
     "duplicateGroup": "benthicKing M4",
     "tags": ["SGL", "NoKeyTransform"],
     "targetPalaceNumber": null,
-    "sideview": "33600010809DA03D37008773A02312C6D180819FA03F3600A00F0DD700D60EF25000F1B073D4008373A07311C6839DA03D3600",
+    "sideview": "33600010809DA03D37008773A02312C6D180819FA03F3600A00F0DD700D60EF25000F1B071D4008373A07311C6839DA03D3600",
     "enemies": "074C04494444C4",
     "connections": "1011"
   },
@@ -815,13 +815,8 @@
   {
     "name": "gtmNewgpRooms M10 Modified Mirror (SGL)",
     "author": "gtm",
-    "duplicateGroup": "gtmNewgpRooms M10 modified mirror",
-    "tags": ["SGL"],
-    "targetPalaceNumber": 7,
-    "sideview": "34600F08E100F75000060106D10EA021D30850015502D10E80D281D2D10850015502D10ED20850015502D10E80D281D2D108DA0E",
-    "enemies": "07318527942F94",
-    "connections": "0111",
-    "requirements": ["GLOVE"]
+    "overrides": "gtmNewgpRooms M10 modified mirror",
+    "tags": ["SGL"]
   },
   {
     "name": "Right T Broken Waffle (Extended Remix)",

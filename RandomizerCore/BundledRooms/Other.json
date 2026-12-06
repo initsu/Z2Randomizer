@@ -1,52 +1,5 @@
 [
   {
-    "name": "Mystery duplicate vanilla boss room",
-    "author": "newbossrooms",
-    "enabled": false,
-    "group": "V4_0",
-    "targetPalaceNumber": null,
-    "sideview": "20600E08E100D008208F23C829C8D40E8405E300D008A34992454103D80E9009",
-    "enemies": "056C6066D4",
-    "connections": "1000",
-    "isBossRoom": true,
-    "boss": "PALACE_DEFAULT"
-  },
-  {
-    "name": "Digshake\u0027s old Duplicate vanilla barba room",
-    "author": "newp6BossRooms",
-    "enabled": false,
-    "group": "V4_0",
-    "targetPalaceNumber": 6,
-    "sideview": "28600E08DD0CA220D108208FF012A322F311A222F312A321D20E8405DC08A34992454103D80E9009",
-    "enemies": "057B6166D4",
-    "connections": "1000",
-    "isBossRoom": true,
-    "boss": "BARBA"
-  },
-  {
-    "name": "winterSolstice 2 M45",
-    "author": "winterSolstice",
-    "enabled": false,
-    "group": "V4_0",
-    "targetPalaceNumber": null,
-    "sideview": "1E600F10F75000F1D20ED50E8905D40ED7089200A5409600D10DA02F74B2",
-    "enemies": "057C4E66DE",
-    "connections": "0111",
-    "requirements": ["GLOVE"]
-  },
-  {
-    "name": "winterSolstice M55",
-    "author": "winterSolstice",
-    "enabled": false,
-    "group": "V4_0",
-    "targetPalaceNumber": null,
-    "sideview": "1E600F10F75000F1D20ED50E8905D40ED7089200A5409600D10DA02F74B2",
-    "enemies": "055B9E67DA",
-    "connections": "0111",
-    "itemPresenceBits": "1101",
-    "requirements": ["GLOVE"]
-  },
-  {
     "name": "gtmNewgpRooms M15",
     "author": "gtmNewgpRooms",
     "enabled": false,
@@ -107,40 +60,6 @@
     "connections": "1001"
   },
   {
-    "name": "downOpenItemRooms M5",
-    "author": "downOpenItemRooms",
-    "duplicateGroup": "downOpenItemRooms M5",
-    "enabled": false,
-    "group": "V4_0",
-    "targetPalaceNumber": null,
-    "sideview": "29600F08D608A245910F0083C1D40E8205D208440048004800D402007BD204D206D70FF05020DA21DA",
-    "enemies": "077759174E788C",
-    "connections": "0100",
-    "hasItem": true
-  },
-  {
-    "name": "Elevator up left normal item room (formerly with walldoor)",
-    "author": "downOpenItemRooms",
-    "enabled": false,
-    "group": "V4_0",
-    "targetPalaceNumber": null,
-    "sideview": "27600F08D600A245910F0083C1D40E8305D200340038003800D402D204D206F65010EB11EBD10F",
-    "enemies": "091D6374585C913E91",
-    "connections": "0100",
-    "hasItem": true
-  },
-  {
-    "name": "Bugged Exitless flippedGP room",
-    "author": "flippedGp",
-    "duplicateGroup": "flippedGp M16",
-    "enabled": false,
-    "group": "V4_0",
-    "targetPalaceNumber": 7,
-    "sideview": "1A600F08F7500006010671BC91BBDC0D6921D108400AE300D00F",
-    "enemies": "035A80",
-    "connections": "0000"
-  },
-  {
     "name": "dashAndJumpOrFairyItemRoom",
     "author": "chadbert",
     "enabled": false,
@@ -157,82 +76,6 @@
     ]
   },
   {
-    "name": "Path of Needles (disabled because double drop doesn\u0027t work properly yet)",
-    "author": "valence",
-    "enabled": false,
-    "group": "V5_0",
-    "targetPalaceNumber": null,
-    "sideview": "36600E10D2A0A320F11F3100A2B294B384B474B5B1FF63B643B833B931B9B2FF41B863B674B5F11E83B494B3A4B23200A220D40ED04E",
-    "enemies": "05454E4A8E",
-    "connections": "1001",
-    "hasDrop": true,
-    "isDropZone": true
-  },
-  {
-    "name": "Horsehead Lava Room (V2)",
-    "author": "valence",
-    "tags": ["CustomBossRoom"],
-    "targetPalaceNumber": 1,
-    "sideview": "30600E08DE08208AA120F111A22221C7F211A221F2112088A22221C7F211A220D20E8405DA08A34992454103D80E9009",
-    "enemies": "055C6066D4",
-    "connections": "1000",
-    "isBossRoom": true,
-    "boss": "HORSEHEAD"
-  },
-  {
-    "name": "aaron jam 4_4 P1_M5 (Disabled because hidden walls)",
-    "author": "aaron2u2",
-    "enabled": false,
-    "group": "V5_0",
-    "targetPalaceNumber": null,
-    "sideview": "28600E08D208438044804480D30E8005D808438044804480D50E80A790A7D808438044804480D30E",
-    "enemies": "090F0B094400CB6C86",
-    "connections": "1001"
-  },
-  {
-    "name": "aaron jam 4_4 P1_M13",
-    "author": "aaron2u2",
-    "tags": ["CustomBossRoom"],
-    "targetPalaceNumber": 1,
-    "sideview": "20600E08E100D008208F23C829C891B1D30E8405DC08A34992454103D80E9009",
-    "enemies": "076C6066D47E5E",
-    "connections": "1000",
-    "isBossRoom": true,
-    "boss": "HORSEHEAD"
-  },
-  {
-    "name": "aaron jam 4_4 P2_M17 (disabled because invisible walls)",
-    "author": "aaron2u2",
-    "enabled": false,
-    "group": "V5_0",
-    "targetPalaceNumber": null,
-    "sideview": "2B600E08D20937AF50AF70AF90AFE100A922F3168056A252910F08A422A02233AF50AF70AF90AFE300DE0E",
-    "enemies": "0D10440C0D5D5151911E8402CD",
-    "connections": "1001"
-  },
-  {
-    "name": "aaron jam 4_4 P2_M18",
-    "author": "aaron2u2",
-    "duplicateGroup": "aaron jam 4_4 P1_M12",
-    "enabled": false,
-    "group": "V5_0",
-    "targetPalaceNumber": null,
-    "sideview": "30600E08D208438044804480D302107730775027D808438024B580054480D502107730775027D808438044804480D30E",
-    "enemies": "0D0B4A79047C44718476C4048A",
-    "connections": "1001"
-  },
-  {
-    "name": "aaron jam 4_4 P2_M34",
-    "author": "aaron2u2",
-    "tags": ["CustomBossRoom"],
-    "targetPalaceNumber": 2,
-    "sideview": "22600E08E100D008208FF21050C5FB1050C5D30E8405DC08A34992454103D80E9009",
-    "enemies": "097C6166D432563D57",
-    "connections": "1000",
-    "isBossRoom": true,
-    "boss": "HELMETHEAD"
-  },
-  {
     "name": "Fake staircase fairy item room.",
     "author": "Zero / Ellendar",
     "enabled": false,
@@ -245,28 +88,6 @@
     "requirements": ["FAIRY"]
   },
   {
-    "name": "island adventure fairy room - disabled due to negative feedback",
-    "author": "miralupa",
-    "enabled": false,
-    "group": "V5_0",
-    "targetPalaceNumber": 7,
-    "sideview": "43600F08F7500006B090D1000006B090110F11312D502E802E90202D2E8122512F61207020822A19209120A020322F40206020702E82C0512D91C096C083C092C0D20E",
-    "enemies": "095D0B71D87E985C0C",
-    "connections": "0011",
-    "requirements": ["FAIRY"]
-  },
-  {
-    "name": "island adventure outdoor iron knuckle room",
-    "author": "miralupa",
-    "enabled": false,
-    "group": "V5_0",
-    "targetPalaceNumber": null,
-    "sideview": "4460901800762076407660768076A076C027F7500272207240726071E100C921B1769123A024812101221072302241215121D10DD10EB07EBF7FD30BD109D409D40BD10E",
-    "enemies": "0F77DE1BCD14CD655A3D573E572D57",
-    "connections": "0011",
-    "itemPresenceBits": "1011"
-  },
-  {
     "name": "z2oot Dark Link room - no cheese and dark link is invisible on over half the screen. Pretty much impossible.",
     "author": "miralupa",
     "enabled": false,
@@ -277,27 +98,6 @@
     "connections": "1000",
     "isBossRoom": true,
     "boss": "DARK_LINK"
-  },
-  {
-    "name": "z2oot Ganon\u0027s castle elevator troll - disabled because it can become actually impossible with shuffled enemies",
-    "author": "miralupa",
-    "enabled": false,
-    "group": "V5_0",
-    "targetPalaceNumber": 7,
-    "sideview": "0C600F08E300F75000060106",
-    "enemies": "0308C3",
-    "connections": "0110",
-    "itemPresenceBits": "0000"
-  },
-  {
-    "name": "z2oot fire temple difficult path ground fire room",
-    "author": "miralupa",
-    "enabled": false,
-    "group": "V5_0",
-    "targetPalaceNumber": null,
-    "sideview": "10600F08F75080F1D20B7970E300D50C",
-    "enemies": "0F679E6E5E725081D082D073507150",
-    "connections": "0101"
   },
   {
     "name": "z2oot shadow temple entrance (disabled for now because i\u0027m not sure what the intention was)",
@@ -321,16 +121,6 @@
     "itemPresenceBits": "0000"
   },
   {
-    "name": "Intersecting Halves - Doesn\u0027t work, central elevator",
-    "author": "Dudude Dude",
-    "enabled": false,
-    "group": "V5_0",
-    "targetPalaceNumber": null,
-    "sideview": "3F600008D00970739075D400532F60C4618D3E0960C45152410F08D20C7102D10EA025F25000F1D40C7001D20050523309502F60C4618D6EC49277D2097075",
-    "enemies": "0917857E197F99000B",
-    "connections": "1111"
-  },
-  {
     "name": "KEYKW - Disabled because the key door doesn\u0027t actually work, probably because it\u0027s on a page transition. But also the timewaste up top is too long in a not fun way.",
     "author": "AnimusUnited",
     "enabled": false,
@@ -343,18 +133,6 @@
       "FAIRY",
       ["GLOVE", "KEY"]
     ]
-  },
-  {
-    "name": "cloud key dead end (original)",
-    "author": "miralupa",
-    "duplicateGroup": "P1 Dragon Head Over 2Tile Stairs",
-    "enabled": false,
-    "group": "V5_0",
-    "targetPalaceNumber": null,
-    "sideview": "1F600F08D70E80F1F050A2218805D30DE200DA0940019271D204D2064D0F08",
-    "enemies": "05728C17CC",
-    "connections": "0100",
-    "itemPresenceBits": "1011"
   },
   {
     "name": "up elevator dead end troll (broken, but also not fun)",
@@ -376,27 +154,6 @@
     "enemies": "091806124E1C461686",
     "connections": "0010",
     "itemPresenceBits": "1001"
-  },
-  {
-    "name": "Key Room",
-    "author": "deniableglint",
-    "enabled": false,
-    "group": "V5_0",
-    "targetPalaceNumber": null,
-    "sideview": "35600F08D208208F800F089090F11F806F5600298F21C79090F3125500F312248F22C79090F11F905F5800258B23C89090F312D60E",
-    "enemies": "0B05CD034D048D5D985919",
-    "connections": "0001"
-  },
-  {
-    "name": "Connecting Room",
-    "author": "deniableglint",
-    "enabled": false,
-    "group": "V5_0",
-    "targetPalaceNumber": null,
-    "sideview": "1C600F08D700F05080F1D200A021F61FA05F47004F00F71FA05F4800",
-    "enemies": "0907A3564754C703A3",
-    "connections": "0101",
-    "itemPresenceBits": "1011"
   },
   {
     "name": "LavaPits (precision jumps over ground lava suck)",
@@ -430,17 +187,6 @@
     "itemPresenceBits": "1001"
   },
   {
-    "name": "aaron jam 4_4 Curtain gooma room",
-    "author": "aaron2u2",
-    "tags": ["CustomBossRoom"],
-    "targetPalaceNumber": 5,
-    "sideview": "26600E08E100D00D708673C3D4001081D20D708673C3D40E8405DC08A34992454103D80E9009",
-    "enemies": "056C6166D4",
-    "connections": "1000",
-    "isBossRoom": true,
-    "boss": "GOOMA"
-  },
-  {
     "name": "aaron jam 4_4 P5_M43 - Drop over lava and also block generators over lava suck",
     "author": "aaron2u2",
     "enabled": false,
@@ -464,23 +210,11 @@
   {
     "name": "aaron jam 4_4 P5_M60 - Lava removed",
     "author": "aaron2u2",
-    "enabled": false,
-    "group": "V5_0",
     "targetPalaceNumber": null,
     "sideview": "1B600F08DF80500F0860217456895699567A02D10EF75080F1D20F",
     "enemies": "0548865F85",
     "connections": "0100",
     "isDropZone": true
-  },
-  {
-    "name": "aaron jam 4_4 P6_M41 - Segmented drop room. Disabled for now because I have no clue if/how the logic can handle it. Revisit later",
-    "author": "aaron2u2",
-    "enabled": false,
-    "group": "V5_0",
-    "targetPalaceNumber": null,
-    "sideview": "18600E10DA80505D6001B8F5D60FDF80F014505D6D02D10E",
-    "enemies": "0D4A1644D75E0E5C8E0C860E06",
-    "connections": "1111"
   },
   {
     "name": "aaron jam 4_4 P6_M50",
@@ -490,21 +224,8 @@
     "targetPalaceNumber": null,
     "sideview": "26600E90D6809572F3129372F3129372F3129372B3F29372F3129372F3129372F3129372D80E",
     "enemies": "0D354903C90D8927890B490F09",
-    "connections": "1011",
-    "isUpDownReversed": true,
+    "connections": "1101",
     "hasDrop": true
-  },
-  {
-    "name": "aaron jam 4_4 P6_M58 - flat ground barba room",
-    "author": "aaron2u2",
-    "enabled": false,
-    "tags": ["CustomBossRoom"],
-    "targetPalaceNumber": null,
-    "sideview": "22600E08E100D008208F23C829C8D40E8405DC08A34992454103B7F1D10E81709070",
-    "enemies": "057D6166D4",
-    "connections": "1111",
-    "isBossRoom": true,
-    "boss": "BARBA"
   },
   {
     "name": "aaron jam 4_4 P6_M60 - invisible floor fairy required drop room",
@@ -514,8 +235,7 @@
     "targetPalaceNumber": null,
     "sideview": "1E601010D080B07F6A07B67F440A8802817FB37FB0F9260E8701B37F310C",
     "enemies": "0B7C1D01877C5D43A373DD",
-    "connections": "1011",
-    "isUpDownReversed": true,
+    "connections": "1101",
     "hasDrop": true,
     "isDropZone": true,
     "requirements": ["FAIRY"]
@@ -544,6 +264,7 @@
   {
     "name": "aaron jam 4_4 P4_M28 - Magic jar carock room",
     "author": "aaron2u2",
+    "enabled": false,
     "tags": ["CustomBossRoom"],
     "targetPalaceNumber": 4,
     "sideview": "20600E08E100D008208F23C8950924C8D40E8405DC08A34992454103D80E9009",
@@ -566,45 +287,7 @@
     "isDropZone": true,
     "suppressWarnings": ["BackgroundPalette"]
   },
-  {
-    "name": "aaron jam 4_4 P6_M44 - Boss drop item room Boss Side",
-    "author": "aaron2u2",
-    "linkedRoomName": "aaron jam 4_4 P6_M44 - Boss drop item room Dead end side",
-    "enabled": false,
-    "group": "V5_0",
-    "targetPalaceNumber": null,
-    "sideview": "196080128F409040A04001FFA06FE200B7F1B0518605990F05",
-    "enemies": "037A60",
-    "connections": "0010",
-    "isUpDownReversed": true,
-    "hasDrop": true,
-    "isDropZone": true,
-    "hasItem": true,
-    "boss": "REBONACK"
-  },
-  {
-    "name": "aaron jam 4_4 P6_M44 - Boss drop item room Dead end side",
-    "author": "aaron2u2",
-    "linkedRoomName": "aaron jam 4_4 P6_M44 - Boss drop item room Boss Side",
-    "enabled": false,
-    "group": "V5_0",
-    "targetPalaceNumber": null,
-    "sideview": "196080128F409040A04001FFA06FE200B7F1B0518605990F05",
-    "enemies": "037A60",
-    "connections": "1000",
-    "isUpDownReversed": true
-  },
-  {
-    "name": "aaron jam 4_4 GP53",
-    "author": "aaron2u2",
-    "enabled": true,
-    "tags": ["CustomBossRoom"],
-    "targetPalaceNumber": 7,
-    "sideview": "1A600E08D88083F272F362F4A14F934983436AF472F382F2D40E",
-    "enemies": "0321A2",
-    "connections": "1001",
-    "boss": "THUNDERBIRD"
-  },
+
   {
     "name": "Battle at the big bridge - redesigned because of multiple wrong warps",
     "author": "Ellendar",
@@ -613,8 +296,7 @@
     "targetPalaceNumber": null,
     "sideview": "1A600F10D680F050D20ED70096348634653FB0FFE30080349634",
     "enemies": "093A9F33A33F1B37DB",
-    "connections": "0011",
-    "isUpDownReversed": true,
+    "connections": "0101",
     "hasDrop": true
   },
   {
@@ -712,6 +394,7 @@
     "enemies": "055A865546",
     "connections": "1001"
   },
+
   {
     "name": "P1 Dripper Entrance",
     "author": "aaron2u2",
@@ -777,6 +460,34 @@
     "isEntrance": true
   },
   {
+    "name": "aaron2u2 Rebo Dropthrough Item Room RIGHT",
+    "author": "aaron2u2",
+    "linkedRoomName": "aaron2u2 Rebo Dropthrough Item Room LEFT",
+    "tags": ["Expert"],
+    "enabled": false,
+    "targetPalaceNumber": null,
+    "sideview": "21600E108F409040A04001FFA06FE200B7F1B0518605D300A24581C1930F05D40F",
+    "enemies": "037A60",
+    "connections": "0100",
+    "hasDrop": true,
+    "isDropZone": true,
+    "hasItem": true,
+    "boss": "REBONACK",
+    "suppressWarnings": ["NoDropTilesInDropRoom"]
+  },
+  {
+    "name": "aaron2u2 Rebo Dropthrough Item Room LEFT",
+    "author": "aaron2u2",
+    "linkedRoomName": "aaron2u2 Rebo Dropthrough Item Room RIGHT",
+    "tags": ["Expert"],
+    "enabled": false,
+    "targetPalaceNumber": null,
+    "sideview": "21600E108F409040A04001FFA06FE200B7F1B0518605D300A24581C1930F05D40F",
+    "enemies": "037A60",
+    "connections": "1000",
+    "suppressWarnings": ["NoDropTilesInDropRoom"]
+  },
+  {
     "name": "Outside Rebo Dropzone",
     "author": "aaron2u2",
     "tags": ["Expert"],
@@ -785,7 +496,49 @@
     "enemies": "037A60",
     "connections": "1001",
     "isDropZone": true,
-    "boss": "REBONACK",
-    "itemPresenceBits": "1101"
+    "boss": "REBONACK"
+  },
+  {
+    "name": "aaron2u2 Horsehead with blocks",
+    "author": "aaron2u2",
+    "tags": ["CustomBossRoom"],
+    "targetPalaceNumber": 1,
+    "sideview": "20600E08E100D008208F23C829C891B1D30E8405DC08A34992454103D80E9009",
+    "enemies": "056C6066D4",
+    "connections": "1000",
+    "isBossRoom": true,
+    "boss": "HORSEHEAD"
+  },
+  {
+    "name": "aaron2u2 Helmethead with lava pits",
+    "author": "aaron2u2",
+    "tags": ["CustomBossRoom"],
+    "targetPalaceNumber": 2,
+    "sideview": "22600E08E100D008208FF21050C5FB1050C5D30E8405DC08A34992454103D80E9009",
+    "enemies": "097C6166D432563D57",
+    "connections": "1000",
+    "isBossRoom": true,
+    "boss": "HELMETHEAD"
+  },
+  {
+    "name": "aaron jam 4_4 Curtain gooma room",
+    "author": "aaron2u2",
+    "tags": ["CustomBossRoom"],
+    "targetPalaceNumber": 5,
+    "sideview": "26600E08E100D00D708673C3D4001081D20D708673C3D40E8405DC08A34992454103D80E9009",
+    "enemies": "056C6166D4",
+    "connections": "1000",
+    "isBossRoom": true,
+    "boss": "GOOMA"
+  },
+  {
+    "name": "aaron2u2 Thunderbird room",
+    "author": "aaron2u2",
+    "tags": ["CustomBossRoom"],
+    "targetPalaceNumber": 7,
+    "sideview": "1A600E08D88083F272F362F4A14F934983436AF472F382F2D40E",
+    "enemies": "0321A2",
+    "connections": "1001",
+    "boss": "THUNDERBIRD"
   }
 ]
