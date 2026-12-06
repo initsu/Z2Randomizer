@@ -31,23 +31,23 @@ internal static class RoomDefinitionFields
     internal const int DefaultPriority = 0;
     internal const string DefaultDuplicateGroup = "";
 
-    // These are the values the Room loader restores when a bundled field is absent.
     // Vanilla item bits can come from the ROM.
     /// <summary>Checks whether omitting a field would restore its normal Room default.</summary>
     /// <remarks>
     /// Aggregation uses this to omit redundant fields. Override definitions retain
-    /// explicit defaults so inherited values can be replaced.
+    /// explicit defaults so inherited values can be replaced. A null default group
+    /// keeps explicit groups when the output's loading context is unknown.
     /// </remarks>
-    internal static bool IsDefaultValue(string field, JsonElement value, bool vanilla) =>
+    internal static bool IsDefaultValue(string field, JsonElement value, bool vanilla, RoomGroup? defaultGroup = DefaultGroup) =>
         field.ToLowerInvariant() switch
         {
             "enabled" => value.ValueKind == (DefaultEnabled ? JsonValueKind.True : JsonValueKind.False),
             "itempresencebits" => !vanilla && value.ValueKind == JsonValueKind.String &&
                 value.GetString() == FormatMask(DefaultItemBits),
-            "group" => value.ValueKind switch
+            "group" when defaultGroup is RoomGroup expectedGroup => value.ValueKind switch
             {
-                JsonValueKind.String => string.Equals(value.GetString(), DefaultGroup.ToString(), StringComparison.OrdinalIgnoreCase),
-                JsonValueKind.Number => value.TryGetInt32(out int group) && group == (int)DefaultGroup,
+                JsonValueKind.String => string.Equals(value.GetString(), expectedGroup.ToString(), StringComparison.OrdinalIgnoreCase),
+                JsonValueKind.Number => value.TryGetInt32(out int group) && group == (int)expectedGroup,
                 _ => false,
             },
             "boss" => value.ValueKind switch
@@ -232,7 +232,7 @@ internal static class RoomDefinitionFields
         return room;
     }
 
-    // The full old catalogue used palaceNumber for fixed rooms and
+    // The old room definitions used palaceNumber for fixed rooms and
     // palaceGroup plus map for shared regular rooms.
     private static void NormalizeLegacyVanillaOrigin(Dictionary<string, JsonElement> input, JsonObject room)
     {

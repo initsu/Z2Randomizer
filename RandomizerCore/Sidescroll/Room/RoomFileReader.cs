@@ -20,7 +20,7 @@ internal sealed record RoomFileInput(string Filename, string Content, VanillaRoo
 /// <remarks>
 /// Reading has two passes. First, parse and normalize all supplied definitions
 /// while retaining omitted fields and their file/array locations. Then resolve
-/// named override targets across those definitions and the optional catalogue.
+/// named override targets across those definitions and any already loaded rooms.
 /// This allows a target to appear later in the input or in another supplied file.
 ///
 /// Successful rooms and diagnostics are appended to the caller's collections.
@@ -50,7 +50,7 @@ public static class RoomFileReader
     /// <summary>Reads one file using its extension to select the parser.</summary>
     /// <remarks>
     /// Override targets must be in this file. Use the multi-file overload when
-    /// targets span files or come from an existing catalogue.
+    /// targets span files or come from already loaded rooms.
     /// </remarks>
     public static void Read(string filename, string content, ICollection<RoomValidationInput> rooms,
         ICollection<RoomDiagnostic> diagnostics, VanillaRoomData? vanillaRoomData = null, RoomGroup? defaultGroup = null) =>
@@ -62,22 +62,22 @@ public static class RoomFileReader
     /// <param name="diagnostics">Receives parsing and resolution findings, including blocking errors.</param>
     /// <param name="vanillaRoomData">Supplies omitted byte data for vanilla ROM references.</param>
     /// <param name="defaultGroup">Used when a resolved definition omits group.</param>
-    /// <param name="catalogueContext">Already loaded rooms available as inheritance targets.</param>
+    /// <param name="existingRooms">Already loaded rooms available as inheritance targets.</param>
     public static void Read(IEnumerable<(string Filename, string Content)> files, ICollection<RoomValidationInput> rooms,
         ICollection<RoomDiagnostic> diagnostics, VanillaRoomData? vanillaRoomData = null, RoomGroup? defaultGroup = null,
-        IEnumerable<Room>? catalogueContext = null) =>
+        IEnumerable<Room>? existingRooms = null) =>
         Read(files.Select(file => new RoomFileInput(file.Filename, file.Content, vanillaRoomData, defaultGroup)),
-            rooms, diagnostics, catalogueContext);
+            rooms, diagnostics, existingRooms);
 
     /// <summary>Reads files with individual ROM/default-group contexts in one resolution session.</summary>
     /// <remarks>
-    /// Both the incoming definitions and catalogueContext provide target lookup.
+    /// Both the incoming definitions and existingRooms provide target lookup.
     /// Existing entries in the output collections retain their contents and order.
     /// When bundledRooms is supplied, files marked IsBundled append to that
     /// collection while other files append to rooms.
     /// </remarks>
     internal static void Read(IEnumerable<RoomFileInput> files, ICollection<RoomValidationInput> rooms,
-        ICollection<RoomDiagnostic> diagnostics, IEnumerable<Room>? catalogueContext = null,
+        ICollection<RoomDiagnostic> diagnostics, IEnumerable<Room>? existingRooms = null,
         ICollection<RoomValidationInput>? bundledRooms = null)
     {
         var definitions = new List<RoomDefinition>();
@@ -85,7 +85,7 @@ public static class RoomFileReader
         {
             ReadDefinitions(file, definitions, diagnostics);
         }
-        new RoomReadSession(definitions, catalogueContext, diagnostics).Read(rooms, bundledRooms);
+        new RoomReadSession(definitions, existingRooms, diagnostics).Read(rooms, bundledRooms);
     }
 
     /// <summary>
@@ -158,11 +158,11 @@ public static class RoomFileReader
     /// Resolves definitions through shared name indexes, caching successes and
     /// failures. The active resolution path identifies cycles in override chains.
     /// </summary>
-    private sealed class RoomReadSession(List<RoomDefinition> definitions, IEnumerable<Room>? catalogueContext,
+    private sealed class RoomReadSession(List<RoomDefinition> definitions, IEnumerable<Room>? existingRooms,
         ICollection<RoomDiagnostic> diagnostics)
     {
         private readonly ILookup<string?, RoomDefinition> definitionsByName = definitions.ToLookup(room => room.Name, StringComparer.Ordinal);
-        private readonly ILookup<string, Room> catalogueByName = (catalogueContext ?? []).ToLookup(room => room.Name, StringComparer.Ordinal);
+        private readonly ILookup<string, Room> existingRoomsByName = (existingRooms ?? []).ToLookup(room => room.Name, StringComparer.Ordinal);
         private readonly Dictionary<RoomDefinition, Room?> resolved = new(ReferenceEqualityComparer.Instance);
         private readonly List<RoomDefinition> resolving = [];
 
@@ -227,8 +227,8 @@ public static class RoomFileReader
             {
                 if (string.IsNullOrWhiteSpace(definition.Name)) { throw new FormatException("Room needs a name."); }
                 var sourceTargets = definitionsByName[targetName];
-                var catalogueTargets = catalogueByName[targetName];
-                int matches = sourceTargets.Count() + catalogueTargets.Count();
+                var existingTargets = existingRoomsByName[targetName];
+                int matches = sourceTargets.Count() + existingTargets.Count();
                 if (matches > 1) { throw new FormatException($"Room to override \"{targetName}\" is ambiguous."); }
                 if (matches == 0)
                 {
@@ -243,7 +243,7 @@ public static class RoomFileReader
                 else
                 {
                     var sourceTarget = sourceTargets.FirstOrDefault();
-                    var target = sourceTarget == null ? catalogueTargets.First() : Resolve(sourceTarget);
+                    var target = sourceTarget == null ? existingTargets.First() : Resolve(sourceTarget);
                     if (target == null) { return null; }
                     if (fields.ContainsKey("targetPalaceNumber") &&
                         RoomDefinitionFields.ReadTargetPalaceNumber(fields) != target.TargetPalaceNumber)

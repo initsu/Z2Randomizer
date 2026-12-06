@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Text.Json;
 using Z2Randomizer.RandomizerCore;
 using Z2Randomizer.RandomizerCore.Enemy;
@@ -55,7 +55,6 @@ public class RoomSerializationTests
                 "isDropZone": false,
                 "isEntrance": false,
                 "isStub": false,
-                "isUpDownReversed": false,
                 "priority": 0,
                 "duplicateGroup": "",
                 "requirements": [],
@@ -146,14 +145,13 @@ public class RoomSerializationTests
             Enemies = [1],
             NewEnemies = [1],
             ItemPresenceBits = [0x0F],
-            IsUpDownReversed = true,
             Priority = 7,
             Tags = ["Custom"],
             SuppressWarnings = ["ElevatorMissing"],
             Left = new Room(),
             LinkRequirements = new Requirements([RequirementType.JUMP]),
         };
-        source.SetConnections([0, 0, 0xFC, 0xFC]);
+        source.SetConnections([0, 0xFC, 0, 0xFC]);
         source.SetEffectiveRequirements(new Requirements([RequirementType.TANOOKI]), isMario: true);
 
         var copy = new Room(source);
@@ -166,10 +164,10 @@ public class RoomSerializationTests
         Assert.IsNull(copy.Left);
         CollectionAssert.AreEqual(new byte[1], copy.NewEnemies);
 
-        copy.Connections[1] = 0xFC;
+        copy.Connections[2] = 0xFC;
         copy.Tags.Clear();
         copy.SuppressWarnings.Clear();
-        Assert.AreEqual((byte)0, source.Connections[1]);
+        Assert.AreEqual((byte)0, source.Connections[2]);
         CollectionAssert.AreEqual(new[] { "Custom" }, source.Tags);
         CollectionAssert.AreEqual(new[] { "ElevatorMissing" }, source.SuppressWarnings);
     }
