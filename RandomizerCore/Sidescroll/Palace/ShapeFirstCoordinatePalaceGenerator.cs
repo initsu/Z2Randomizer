@@ -306,6 +306,7 @@ public abstract class ShapeFirstCoordinatePalaceGenerator() : CoordinatePalaceGe
         }
     }
 
+    /// <summary>Checks that both linked segments have reachable entry routes in the coordinate shape.</summary>
     public static bool LinkedRoomFitInShape(RoomPool roomPool, Dictionary<Coord, RoomExitType> palaceShape, Coord entrance, Coord coord, Room room)
     {
         Debug.Assert(room.LinkedRoomName != null);
@@ -319,6 +320,7 @@ public abstract class ShapeFirstCoordinatePalaceGenerator() : CoordinatePalaceGe
         // exits exclusive to each shape to verify reachability
         RoomExitType shape1Only = (RoomExitType)((int)shape1 & ~(int)shape2);
         RoomExitType shape2Only = (RoomExitType)((int)shape2 & ~(int)shape1);
+        bool dropFromAbove = palaceShape.TryGetValue(coord with { Y = coord.Y + 1 }, out var aboveShape) && aboveShape.ContainsDrop();
 
         bool foundShape1 = false, foundShape2 = false;
         HashSet<Coord> visited = [];
@@ -331,13 +333,26 @@ public abstract class ShapeFirstCoordinatePalaceGenerator() : CoordinatePalaceGe
             var (travelDirection, currentCoord) = queue.Dequeue();
             if (currentCoord == coord)
             {
-                if (shape1Only.Contains(-travelDirection))
+                if (travelDirection.Y == -1 && dropFromAbove)
                 {
-                    foundShape1 = true;
+                    // Incoming drops use IsDropZone rather than an up exit.
+                    // Match UnmergeMergedRooms, which routes a shared drop entrance to the primary first.
+                    foundShape1 |= room.IsDropZone;
+                    foundShape2 |= !room.IsDropZone && linkedRoom.IsDropZone;
                 }
-                if (shape2Only.Contains(-travelDirection))
+                else
                 {
-                    foundShape2 = true;
+                    // Palace coordinates increase Y upward. Identify the exit facing the incoming route.
+                    var entryExit = travelDirection switch
+                    {
+                        { X: 1, Y: 0 } => RoomExitType.DEADEND_EXIT_LEFT,
+                        { X: -1, Y: 0 } => RoomExitType.DEADEND_EXIT_RIGHT,
+                        { X: 0, Y: -1 } => RoomExitType.DEADEND_EXIT_UP,
+                        { X: 0, Y: 1 } => RoomExitType.DEADEND_EXIT_DOWN,
+                        _ => RoomExitType.NO_ESCAPE,
+                    };
+                    foundShape1 |= (shape1Only & entryExit) != 0;
+                    foundShape2 |= (shape2Only & entryExit) != 0;
                 }
                 if (foundShape1 && foundShape2)
                 {
@@ -543,7 +558,7 @@ public abstract class ShapeFirstCoordinatePalaceGenerator() : CoordinatePalaceGe
         if (exitType.ContainsLeft()) { yield return coord with { X = coord.X - 1 }; }
         if (exitType.ContainsRight()) { yield return coord with { X = coord.X + 1 }; }
         if (exitType.ContainsUp()) { yield return coord with { Y = coord.Y + 1 }; }
-        if (exitType.ContainsDown()) { yield return coord with { Y = coord.Y - 1 }; }
+        if (exitType.ContainsDown() || exitType.ContainsDrop()) { yield return coord with { Y = coord.Y - 1 }; }
     }
 
     /// iterator over all neighbors, with drop rooms being included both ways

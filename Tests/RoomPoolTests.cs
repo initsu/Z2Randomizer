@@ -1355,6 +1355,83 @@ public class RoomPoolTests
 
     #endregion
 
+    #region LinkedRoomFitInShape
+
+    private static Dictionary<Coord, RoomExitType> DropAndLeftEntryShape() => new()
+    {
+        [new(0, 0)] = RoomExitType.SE_L,
+        [new(1, 0)] = RoomExitType.DROP_SW_L,
+        [new(0, -1)] = RoomExitType.NE_L,
+        [new(1, -1)] = RoomExitType.DROP_SW_L,
+        [new(1, -2)] = RoomExitType.DEADEND_EXIT_RIGHT,
+        [new(2, -2)] = RoomExitType.DEADEND_EXIT_LEFT,
+    };
+
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void LinkedRoomFitAcceptsAnIncomingDropIntoEitherSegment(bool dropInPrimary)
+    {
+        var primary = CreateMockRoom("Primary", RoomGroup.V4_0, linkedRoomName: "Secondary",
+            hasDownExit: dropInPrimary, hasDrop: dropInPrimary, isDropZone: dropInPrimary, hasLeftExit: !dropInPrimary);
+        var secondary = CreateMockRoom("Secondary", RoomGroup.V4_0, enabled: false, linkedRoomName: primary.Name,
+            hasDownExit: !dropInPrimary, hasDrop: !dropInPrimary, isDropZone: !dropInPrimary, hasLeftExit: dropInPrimary);
+        var rooms = CreateMockPalaceRooms(v4Rooms: [primary, secondary]);
+        var pool = new RoomPool(rooms, 1, CreateMockProps(allowV4: true));
+
+        ShapeFirstCoordinatePalaceGenerator.LinkedRoomFitInShape(pool, DropAndLeftEntryShape(),
+            Coord.Origin, new(1, -1), primary).Should().BeTrue();
+    }
+
+    [TestMethod]
+    [DataRow(true, true, true, true)]
+    [DataRow(false, true, true, false)]
+    [DataRow(true, false, true, false)]
+    [DataRow(true, true, false, false)]
+    public void LinkedRoomFitRequiresReachableDropAndLeftEntries(bool reachDrop, bool reachLeft, bool isDropZone, bool fits)
+    {
+        var primary = CreateMockRoom("Primary", RoomGroup.V4_0, linkedRoomName: "Secondary",
+            hasDownExit: true, hasDrop: true, isDropZone: isDropZone);
+        var secondary = CreateMockRoom("Secondary", RoomGroup.V4_0, enabled: false,
+            linkedRoomName: primary.Name, hasLeftExit: true);
+        var rooms = CreateMockPalaceRooms(v4Rooms: [primary, secondary]);
+        var pool = new RoomPool(rooms, 1, CreateMockProps(allowV4: true));
+        var shape = DropAndLeftEntryShape();
+        if (!reachDrop) { shape[Coord.Origin] = shape[Coord.Origin].RemoveRight(); }
+        if (!reachLeft) { shape[Coord.Origin] &= ~RoomExitType.DEADEND_EXIT_DOWN; }
+
+        ShapeFirstCoordinatePalaceGenerator.LinkedRoomFitInShape(pool, shape,
+            Coord.Origin, new(1, -1), primary).Should().Be(fits);
+    }
+
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void LinkedRoomFitUsesPalaceCoordinatesForElevatorEntries(bool fromAbove)
+    {
+        var primary = CreateMockRoom("Primary", RoomGroup.V4_0, linkedRoomName: "Secondary",
+            hasUpExit: fromAbove, hasDownExit: !fromAbove);
+        var secondary = CreateMockRoom("Secondary", RoomGroup.V4_0, enabled: false,
+            linkedRoomName: primary.Name, hasLeftExit: true);
+        var rooms = CreateMockPalaceRooms(v4Rooms: [primary, secondary]);
+        var pool = new RoomPool(rooms, 1, CreateMockProps(allowV4: true));
+        int targetY = fromAbove ? -1 : 1;
+        var towardTarget = fromAbove ? RoomExitType.DEADEND_EXIT_DOWN : RoomExitType.DEADEND_EXIT_UP;
+        var towardEntrance = fromAbove ? RoomExitType.DEADEND_EXIT_UP : RoomExitType.DEADEND_EXIT_DOWN;
+        var shape = new Dictionary<Coord, RoomExitType>
+        {
+            [Coord.Origin] = RoomExitType.DEADEND_EXIT_RIGHT | towardTarget,
+            [new(1, 0)] = RoomExitType.DEADEND_EXIT_LEFT | towardTarget,
+            [new(0, targetY)] = RoomExitType.DEADEND_EXIT_RIGHT | towardEntrance,
+            [new(1, targetY)] = RoomExitType.DEADEND_EXIT_LEFT | towardEntrance,
+        };
+
+        ShapeFirstCoordinatePalaceGenerator.LinkedRoomFitInShape(pool, shape,
+            Coord.Origin, new(1, targetY), primary).Should().BeTrue();
+    }
+
+    #endregion
+
     #region GetMergedExitType
 
     [TestMethod]
