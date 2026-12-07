@@ -253,7 +253,7 @@ public class StatRandomizer
         }
     }
 
-    protected static int[] RandomizeExperienceToLevel(int[] baseExpTable, Random r, bool[] shuffleStat, int[] levelCap, bool scaleLevels)
+    protected internal static int[] RandomizeExperienceToLevel(int[] baseExpTable, IRandom r, bool[] shuffleStat, int[] levelCap, bool scaleLevels)
     {
         if (!shuffleStat[0] && !shuffleStat[1] && !shuffleStat[2] && levelCap[0] == 8 && levelCap[1] == 8 && levelCap[2] == 8)
         {
@@ -395,12 +395,8 @@ public class StatRandomizer
 
             for (int i = 0; i < 8; i++)
             {
-                int nextVal;
                 byte vanilla = AttackEffectivenessTable[i];
-
-                int min = (int)(vanilla * range.Low);
-                int max = (int)(vanilla * range.High);
-                nextVal = r.Next(min, max);
+                int nextVal = RandomInRange(r, vanilla * range.Low, vanilla * range.High);
 
                 if (attackEffectiveness == AttackEffectiveness.AVERAGE_LOW)
                 {
