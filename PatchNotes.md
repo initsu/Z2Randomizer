@@ -1,6 +1,10 @@
 # Z2Randomizer Changelog
 
-## Custom Rooms build
+## Testing build
+
+- Add aaron% room pool option with all current aaron2u2 rooms plus some resurrected ones.
+
+## Custom Rooms
 
 The program now looks for custom rooms in the Rooms/ folder.
 A README.txt is shipped in that folder with more instructions.
