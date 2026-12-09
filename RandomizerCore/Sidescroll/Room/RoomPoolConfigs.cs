@@ -45,7 +45,23 @@ public static class RoomPoolConfigs
         ],
     };
 
-    internal static RoomPoolSpec Get(RoomPoolOption roomPoolOption)
+    public static RoomPoolSpec AaronPercent = new()
+    {
+        Name = "aaron%",
+        Description = """
+            Use only rooms by aaron2u2 including a few custom boss rooms.
+
+            Will fallback to Vanilla and stub rooms when the rooms run out.
+
+            Note: If the palace generator chooses a boss room with an elevator the custom boss rooms will not be picked as they expect a left entrance.
+            """,
+        Groups = [new GroupOverride { Name = "VANILLA" }],
+        Authors = [new GroupOverride { Name = "aaron2u2", Priority = 1 }],
+        TagsInclude = ["CustomBossRoom"],
+        Rooms = [new RoomOverride { Name = "gtmNewgpRooms 1 M43", Priority = 0 }], // better GP up elevator stub
+    };
+
+    public static RoomPoolSpec Get(RoomPoolOption roomPoolOption)
     {
         return roomPoolOption switch
         {
@@ -54,6 +70,7 @@ public static class RoomPoolConfigs
             RoomPoolOption.V5_0 => V5_0,
             RoomPoolOption.V4_0 => V4_0,
             RoomPoolOption.SGL2026 => SGL2026,
+            RoomPoolOption.AARON_PERCENT => AaronPercent,
             _ => throw new ArgumentOutOfRangeException(nameof(roomPoolOption), roomPoolOption, "Expected a built-in room pool."),
         };
     }
@@ -66,6 +83,7 @@ public static class RoomPoolConfigs
                 return 1;
             case RoomPoolOption.V5_0_NO_EXPERT:
             case RoomPoolOption.V5_0:
+            case RoomPoolOption.AARON_PERCENT:
                 return 3;
             case RoomPoolOption.V4_0:
                 return 2;

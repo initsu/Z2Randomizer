@@ -307,6 +307,8 @@ public enum RoomPoolOption
     V4_0,
     [Description("SGL 2026")]
     SGL2026,
+    [Description("aaron%")]
+    AARON_PERCENT,
     [Description("Other")]
     USE_CHECKBOXES,
     [Description("Custom")]
