@@ -141,6 +141,7 @@ public static class RoomValidator
             if (string.IsNullOrWhiteSpace(room.Name)) { Error("MissingRoomName", "Room is missing a name."); }
             else if (roomsByName[room.Name].Skip(1).Any()) { Error("DuplicateRoomName", "Room name is used more than once."); }
             if (!Enum.IsDefined(room.Group)) { Error("InvalidRoomGroup", "Room group is not recognized."); }
+            if (!Enum.IsDefined(room.Boss)) { Error("InvalidBoss", "Room boss is not recognized."); }
             if (room.TargetPalaceNumber is < 1 or > 7) { Error("InvalidPalaceNumber", "Palace number must be between 1 and 7 when specified."); }
 
             if (room.Connections is not { Length: 4 }) { Error("InvalidConnections", "Room must have four connection bytes."); }
@@ -223,7 +224,7 @@ public static class RoomValidator
 
         private void CheckMirror(Room room)
         {
-            if (room.HasTag("NoMirror") || room.HasBoss || room.IsBossRoom || room.HasItem) { return; }
+            if (room.HasTag("NoMirror") || room.Boss != Boss.NONE || room.IsBossRoom || room.HasItem) { return; }
             isMirrored = true;
             try
             {

@@ -1133,7 +1133,6 @@
   {
     "name": "Vanilla P5 M45 DISABLE",
     "overrides": "Vanilla P5 M45",
-    "palaceNumber": null,
     "enabled": false,
     "tags": [
       "SGL"
@@ -1142,7 +1141,6 @@
   {
     "name": "Vanilla P6 M37 DISABLE",
     "overrides": "Vanilla P6 M37",
-    "palaceNumber": null,
     "enabled": false,
     "tags": [
       "SGL"
@@ -1151,7 +1149,6 @@
   {
     "name": "Vanilla P6 M49 DISABLE",
     "overrides": "Vanilla P6 M49",
-    "palaceNumber": null,
     "enabled": false,
     "tags": [
       "SGL"

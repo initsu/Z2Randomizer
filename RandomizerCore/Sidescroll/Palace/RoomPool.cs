@@ -27,7 +27,7 @@ public class RoomPool
 
     public RoomPool(PalaceRooms palaceRooms, int palaceNumber, RandomizerProperties props, RoomPoolSpec roomPoolSpec)
     {
-        var roomsForPalace = palaceRooms.CopyForRoomPool(palaceNumber);
+        var roomsForPalace = palaceRooms.CopyRoomsEligibleForPalace(palaceNumber);
         PalaceStyle palaceStyle = props.PalaceStyles[palaceNumber - 1];
         var allRooms = GatherRoomsFromSpec(palaceRooms, roomsForPalace, roomPoolSpec, palaceNumber, palaceStyle);
         ApplyRoomPoolExclusions(allRooms, roomPoolSpec, palaceNumber, palaceStyle);
@@ -43,12 +43,13 @@ public class RoomPool
 
     private void BuildPool(List<Room> rooms, PalaceRooms catalogue, int palaceNumber, RandomizerProperties props)
     {
+        // Incompatible entries cannot enter the pool or remove their override targets.
+        rooms.RemoveAll(room => !room.InPoolForPalace(palaceNumber));
         // Remove the targets of all selected overrides before filtering out disabled rooms.
-        var overriddenNames = rooms.Where(room => room.InPoolForPalace(palaceNumber))
-            .Select(room => room.Overrides).OfType<string>().ToHashSet(StringComparer.Ordinal);
+        var overriddenNames = rooms.Select(room => room.Overrides).OfType<string>().ToHashSet(StringComparer.Ordinal);
         rooms.RemoveAll(room => !room.Enabled || UsesOverriddenRoom(room));
         GatherLinkedRooms(rooms, catalogue);
-        SplitRooms(rooms, palaceNumber);
+        SplitRooms(rooms);
         FinalizePool(catalogue.BundledRooms, palaceNumber, GetBlockedRoomPredicate(palaceNumber, props), UsesOverriddenRoom);
 
         bool UsesOverriddenRoom(Room room) => overriddenNames.Contains(room.Name) ||
@@ -214,15 +215,10 @@ public class RoomPool
         }
     }
 
-    private void SplitRooms(List<Room> allRooms, int palaceNumber)
+    private void SplitRooms(List<Room> allRooms)
     {
         foreach (var room in allRooms)
         {
-            if (!room.InPoolForPalace(palaceNumber))
-            {
-                continue;
-            }
-
             if (room.IsEntrance)
             {
                 Entrances.Add(room);
@@ -235,7 +231,7 @@ public class RoomPool
             {
                 BossRooms.Add(room);
             }
-            else if (room.IsThunderBirdRoom)
+            else if (room.Boss == Boss.THUNDERBIRD)
             {
                 TbirdRooms.Add(room);
             }
@@ -250,9 +246,9 @@ public class RoomPool
     {
         foreach (var room in allRooms)
         {
-            if (room.Enabled && room.LinkedRoomName != null)
+            if (room.Enabled && palaceRooms.GetLinkedRoom(room) is { } linkedRoom)
             {
-                LinkedRooms[room.LinkedRoomName] = palaceRooms.GetRoomByName(room.LinkedRoomName)!;
+                LinkedRooms[linkedRoom.Name] = linkedRoom;
                 LinkedRooms[room.Name] = room;
             }
         }
@@ -400,7 +396,8 @@ public class RoomPool
 
         RemoveRooms(isBlocked);
 
-        bool CanUseFallback(Room room) => room.Enabled && !isOverridden(room);
+        bool CanUseFallback(Room room) => room.Enabled && !isOverridden(room) &&
+            room.InPoolForPalace(palaceNumber);
     }
 
     static int RoomExitCount(Room room)

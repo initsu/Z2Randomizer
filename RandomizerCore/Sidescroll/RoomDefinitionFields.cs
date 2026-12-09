@@ -26,6 +26,7 @@ internal static class RoomDefinitionFields
     internal const int DefaultElevatorScreen = -1;
     internal const bool DefaultEnabled = true;
     internal const RoomGroup DefaultGroup = RoomGroup.NONE;
+    internal const Boss DefaultBoss = Boss.NONE;
     internal const int DefaultPriority = 0;
     internal const string DefaultDuplicateGroup = "";
 
@@ -50,8 +51,14 @@ internal static class RoomDefinitionFields
             },
             "elevatorscreen" => value.ValueKind == JsonValueKind.Number &&
                 value.TryGetInt32(out int screen) && screen == DefaultElevatorScreen,
-            "hasboss" or "hasdrop" or "hasdroppableelevator" or "hasitem" or "isbossroom" or "isdropzone" or
-                "isentrance" or "isstub" or "isthunderbirdroom" or "isupdownreversed" => value.ValueKind == JsonValueKind.False,
+            "boss" => value.ValueKind switch
+            {
+                JsonValueKind.String => string.Equals(value.GetString(), DefaultBoss.ToString(), StringComparison.OrdinalIgnoreCase),
+                JsonValueKind.Number => value.TryGetInt32(out int boss) && boss == (int)DefaultBoss,
+                _ => false,
+            },
+            "hasdrop" or "hasdroppableelevator" or "hasitem" or "isbossroom" or "isdropzone" or
+                "isentrance" or "isstub" or "isupdownreversed" => value.ValueKind == JsonValueKind.False,
             "linkedroomname" or "overrides" or "mirrorsideviewdata" or "map" =>
                 value.ValueKind == JsonValueKind.Null,
             "requirements" or "mariorequirements" or "suppresswarning" or "tags" =>
@@ -88,12 +95,15 @@ internal static class RoomDefinitionFields
         };
     }
 
-    /// <summary>Checks the pool restriction. Null allows sharing across regular palaces.</summary>
-    internal static void CheckPalaceNumber(Dictionary<string, JsonElement> fields)
+    /// <summary>Reads the pool restriction. Null allows sharing across regular palaces.</summary>
+    internal static int? ReadPalaceNumber(Dictionary<string, JsonElement> fields)
     {
         var value = fields.GetValueOrDefault("palaceNumber");
-        if (value.ValueKind == JsonValueKind.Null) { return; }
-        if (value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out int number) && number is >= 1 and <= 7) { return; }
+        if (value.ValueKind == JsonValueKind.Null) { return null; }
+        if (value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out int number) && number is >= 1 and <= 7)
+        {
+            return number;
+        }
 
         throw new FormatException("Room needs a palaceNumber field. Use null for a shared regular-palace room or a number from 1–7.");
     }
@@ -147,8 +157,8 @@ internal static class RoomDefinitionFields
     }
 
     /// <summary>
-    /// Converts YAML connection masks, itembits, and the override sideview alias
-    /// to connections, bitmask, and sideviewData.
+    /// Converts legacy boss flags, YAML connection masks, itembits, and the
+    /// override sideview alias to boss, connections, bitmask, and sideviewData.
     /// </summary>
     /// <returns>An editable copy when conversion is needed, or null to reuse the input.</returns>
     /// <remarks>
@@ -159,6 +169,15 @@ internal static class RoomDefinitionFields
     {
         JsonObject? normalized = null;
         JsonObject Normalize() => normalized ??= ParseObject(definition);
+        // The checksum-pinned CustomRooms.json and older loose files still use these flags.
+        if (fields.ContainsKey("hasBoss") || fields.ContainsKey("isThunderBirdRoom"))
+        {
+            if (fields.ContainsKey("boss")) { throw new FormatException("Specify boss instead of hasBoss/isThunderBirdRoom, not both."); }
+            var room = Normalize();
+            room["boss"] = ReadLegacyBoss(fields).ToString();
+            room.Remove("hasBoss");
+            room.Remove("isThunderBirdRoom");
+        }
         var connections = fields.GetValueOrDefault("connections");
         usesConnectionMask = fromYaml && (connections.ValueKind == JsonValueKind.Number ||
             (connections.ValueKind == JsonValueKind.String && connections.GetString()!.StartsWith("0b", StringComparison.Ordinal)));
@@ -187,6 +206,39 @@ internal static class RoomDefinitionFields
             Normalize()["bitmask"] = ReadFourBits(itemBits, "itembits").ToString("X2");
         }
         return normalized;
+    }
+
+    /// <summary>Converts the former boss flags while retaining generic final-boss definitions.</summary>
+    private static Boss ReadLegacyBoss(Dictionary<string, JsonElement> fields)
+    {
+        bool ReadFlag(string field) => fields.GetValueOrDefault(field).ValueKind switch
+        {
+            JsonValueKind.Undefined or JsonValueKind.False => false,
+            JsonValueKind.True => true,
+            _ => throw new FormatException($"{field} must be true or false."),
+        };
+
+        if (ReadFlag("isThunderBirdRoom")) { return Boss.THUNDERBIRD; }
+        if (!ReadFlag("hasBoss")) { return Boss.NONE; }
+        var palace = fields.GetValueOrDefault(IsVanilla(fields) ? "vanillaPalaceNumber" : "palaceNumber");
+        int? source = palace.ValueKind == JsonValueKind.Number && palace.TryGetInt32(out int number) ? number : null;
+        if (!ReadFlag("isBossRoom"))
+        {
+            // Legacy shared miniboss rooms contain the Rebonack/Horsehead enemy ID.
+            if (source is 1 or 2 or 5) { return Boss.HORSEHEAD; }
+            return Boss.REBONACK;
+        }
+        return source switch
+        {
+            1 => Boss.HORSEHEAD,
+            2 => Boss.HELMETHEAD,
+            3 => Boss.REBONACK,
+            4 => Boss.CAROCK,
+            5 => Boss.GOOMA,
+            6 => Boss.BARBA,
+            7 => Boss.DARK_LINK,
+            _ => Boss.PALACE_DEFAULT,
+        };
     }
 
     /// <summary>Creates an editable copy with case-insensitive field lookup.</summary>

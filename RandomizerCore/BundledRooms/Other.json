@@ -8,7 +8,8 @@
     "sideviewData": "20600E08E100D008208F23C829C8D40E8405E300D008A34992454103D80E9009",
     "enemies": "056C6066D4",
     "connections": "33FFFFFC",
-    "hasBoss": true
+    "boss": "PALACE_DEFAULT",
+    "isBossRoom": true
   },
   {
     "name": "Digshake\u0027s old Duplicate vanilla barba room",
@@ -19,7 +20,7 @@
     "sideviewData": "28600E08DD0CA220D108208FF012A322F311A222F312A321D20E8405DC08A34992454103D80E9009",
     "enemies": "057B6166D4",
     "connections": "E7FFFFFC",
-    "hasBoss": true,
+    "boss": "BARBA",
     "isBossRoom": true
   },
   {
@@ -185,7 +186,7 @@
     "enemies": "055C6066D4",
     "connections": "33FCFCFC",
     "tags": ["CustomBossRoom"],
-    "hasBoss": true,
+    "boss": "HORSEHEAD",
     "isBossRoom": true
   },
   {
@@ -206,7 +207,7 @@
     "enemies": "076C6066D47E5E",
     "connections": "33FFFFFC",
     "tags": ["CustomBossRoom"],
-    "hasBoss": true,
+    "boss": "HORSEHEAD",
     "isBossRoom": true
   },
   {
@@ -238,7 +239,7 @@
     "enemies": "097C6166D432563D57",
     "connections": "87FFFFFC",
     "tags": ["CustomBossRoom"],
-    "hasBoss": true,
+    "boss": "HELMETHEAD",
     "isBossRoom": true
   },
   {
@@ -286,7 +287,8 @@
     "sideviewData": "2860B0C02407350BA52F81914114709051F451F451F4481451F451F450F451F4A02271208090D10F",
     "enemies": "031D63",
     "connections": "BBFCFCFC",
-    "hasBoss": true
+    "boss": "DARK_LINK",
+    "isBossRoom": true
   },
   {
     "name": "z2oot Ganon\u0027s castle elevator troll - disabled because it can become actually impossible with shuffled enemies",
@@ -454,7 +456,7 @@
     "enemies": "056C6166D4",
     "connections": "A3FFFFFC",
     "tags": ["CustomBossRoom"],
-    "hasBoss": true,
+    "boss": "GOOMA",
     "isBossRoom": true
   },
   {
@@ -515,12 +517,13 @@
   {
     "name": "aaron jam 4_4 P6_M58 - flat ground barba room",
     "author": "aaron2u2",
+    "enabled": false,
     "palaceNumber": null,
     "sideviewData": "22600E08E100D008208F23C829C8D40E8405DC08A34992454103B7F1D10E81709070",
     "enemies": "057D6166D4",
     "connections": "E7009190",
     "tags": ["CustomBossRoom"],
-    "hasBoss": true,
+    "boss": "BARBA",
     "isBossRoom": true
   },
   {
@@ -567,7 +570,7 @@
     "enemies": "076B6266D47845",
     "connections": "6FFFFFFC",
     "tags": ["CustomBossRoom"],
-    "hasBoss": true,
+    "boss": "CAROCK",
     "isBossRoom": true
   },
   {
@@ -585,6 +588,34 @@
     "suppressWarning": ["BackgroundPalette"]
   },
   {
+    "name": "aaron jam 4_4 P6_M44 - Boss drop item room Boss Side",
+    "author": "aaron2u2",
+    "linkedRoomName": "aaron jam 4_4 P6_M44 - Boss drop item room Dead end side",
+    "enabled": false,
+    "group": "V5_0",
+    "palaceNumber": null,
+    "sideviewData": "196080128F409040A04001FFA06FE200B7F1B0518605990F05",
+    "enemies": "037A60",
+    "connections": "FFFF9EFF",
+    "boss": "REBONACK",
+    "hasDrop": true,
+    "hasItem": true,
+    "isDropZone": true,
+    "isUpDownReversed": true
+  },
+  {
+    "name": "aaron jam 4_4 P6_M44 - Boss drop item room Dead end side",
+    "author": "aaron2u2",
+    "linkedRoomName": "aaron jam 4_4 P6_M44 - Boss drop item room Boss Side",
+    "enabled": false,
+    "group": "V5_0",
+    "palaceNumber": null,
+    "sideviewData": "196080128F409040A04001FFA06FE200B7F1B0518605990F05",
+    "enemies": "037A60",
+    "connections": "AFFFFFFF",
+    "isUpDownReversed": true
+  },
+  {
     "name": "aaron jam 4_4 GP53",
     "author": "aaron2u2",
     "enabled": true,
@@ -593,7 +624,7 @@
     "enemies": "0321A2",
     "connections": "D3FFFFD8",
     "tags": ["CustomBossRoom"],
-    "isThunderBirdRoom": true
+    "boss": "THUNDERBIRD"
   },
   {
     "name": "Battle at the big bridge - redesigned because of multiple wrong warps",
@@ -782,7 +813,7 @@
     "connections": "E0FFFF84",
     "bitmask": "0D",
     "tags": ["Expert"],
-    "hasBoss": true,
+    "boss": "REBONACK",
     "isDropZone": true
   }
 ]

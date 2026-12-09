@@ -159,15 +159,29 @@ public partial class PalaceRooms
         }
     }
 
-    internal PalaceRooms CopyForRoomPool(int palaceNumber)
+    /// <summary>
+    /// Copies rooms eligible for the specified palace, along with their linked segments.
+    /// </summary>
+    /// <remarks>
+    /// The copied catalogue is used to apply <see cref="RoomPoolSpec"/> rules.
+    /// It retains eligible disabled overrides so rules can select them.
+    /// </remarks>
+    internal PalaceRooms CopyRoomsEligibleForPalace(int palaceNumber)
     {
         var roomsToCopy = new HashSet<Room>(ReferenceEqualityComparer.Instance);
         foreach (var room in RoomsInInputOrder)
         {
-            bool matchesPalace = room.TargetPalaceNumber == palaceNumber || (room.TargetPalaceNumber == null && palaceNumber < 7);
-            if (!matchesPalace) { continue; }
+            var linkedRoom = GetLinkedRoom(room);
+            bool followsPrimary = !room.Enabled && linkedRoom?.Enabled == true;
+            bool isOverride = room.Overrides != null;
+            // A secondary segment follows its primary. An override can also be
+            // selected on its own to exclude its base.
+            if (followsPrimary && !isOverride) { continue; }
+
+            if (!room.InPoolForPalace(palaceNumber)) { continue; }
+
             roomsToCopy.Add(room);
-            if (room.LinkedRoomName is { } name && GetRoomByName(name) is { } linkedRoom)
+            if (linkedRoom != null)
             {
                 roomsToCopy.Add(linkedRoom);
             }
@@ -245,7 +259,7 @@ public partial class PalaceRooms
             i => i.VanillaPalaceGroup == palaceGroup
                  && i.Map >= mapMin
                  && i.Map <= mapMax
-                 && i is { IsEntrance: false, IsBossRoom: false, HasItem: false, IsThunderBirdRoom: false }
+                 && i is { IsEntrance: false, IsBossRoom: false, HasItem: false, Boss: not Boss.THUNDERBIRD }
         );
     }
 
@@ -334,7 +348,7 @@ public partial class PalaceRooms
     public IEnumerable<Room> NormalPalaceRoomsInList(IReadOnlyList<Room> rooms)
     {
         return rooms.Where(i => (i.TargetPalaceNumber ?? 1) != 7
-            && i is { IsThunderBirdRoom: false, HasItem: false, IsBossRoom: false, IsEntrance: false });
+            && i is { Boss: not Boss.THUNDERBIRD, HasItem: false, IsBossRoom: false, IsEntrance: false });
     }
 
     public IEnumerable<Room> GpRoomsByGroup(RoomGroup group)
@@ -345,7 +359,7 @@ public partial class PalaceRooms
     public IEnumerable<Room> GpRoomsInList(IReadOnlyList<Room> rooms)
     {
         return rooms.Where(i => (i.TargetPalaceNumber ?? 1) == 7
-            && i is { IsThunderBirdRoom: false, HasItem: false, IsBossRoom: false, IsEntrance: false });
+            && i is { Boss: not Boss.THUNDERBIRD, HasItem: false, IsBossRoom: false, IsEntrance: false });
     }
 
     public IEnumerable<Room> Entrances(RoomGroup group)
@@ -365,7 +379,7 @@ public partial class PalaceRooms
 
     public IEnumerable<Room> ThunderBirdRooms(IReadOnlyList<Room> rooms)
     {
-        return rooms.Where(i => i.IsThunderBirdRoom);
+        return rooms.Where(i => i.Boss == Boss.THUNDERBIRD);
     }
 
     public IEnumerable<Room> BossRooms(RoomGroup group, int? palaceNum = null)
@@ -383,6 +397,16 @@ public partial class PalaceRooms
         return roomsByName.GetValueOrDefault(name);
     }
 
+    /// <summary>Returns the linked segment, or null if the room has no link. A named link must exist.</summary>
+    internal Room? GetLinkedRoom(Room room)
+    {
+        if (room.LinkedRoomName == null) { return null; }
+
+        return GetRoomByName(room.LinkedRoomName) ??
+            throw new UserFacingException("Invalid room file",
+                $"Room \"{room.Name}\" refers to missing linked room \"{room.LinkedRoomName}\".");
+    }
+
     public Dictionary<string, Room> LinkedRooms(RoomGroup group, int? palaceNum = null)
     {
         return LinkedRooms(roomsByGroup.GetValueOrDefault(group, []));
@@ -393,10 +417,10 @@ public partial class PalaceRooms
         Dictionary<string, Room> linkedRooms = [];
         foreach (Room room in rooms)
         {
-            if (room.Enabled && room.LinkedRoomName != null)
+            if (room.Enabled && GetLinkedRoom(room) is { } linkedRoom)
             {
-                linkedRooms.Add(room.LinkedRoomName, GetRoomByName(room.LinkedRoomName)!);
-                linkedRooms.Add(room.Name, GetRoomByName(room.Name)!);
+                linkedRooms.Add(linkedRoom.Name, linkedRoom);
+                linkedRooms.Add(room.Name, room);
             }
         }
         return linkedRooms;

@@ -29,9 +29,10 @@ internal sealed record RoomFileInput(string Filename, string Content, VanillaRoo
 /// Callers inspect diagnostics before publishing the result and use RoomValidator
 /// for layout, duplicate-name, and linked-room checks.
 ///
-/// The reader resolves inherited field values, except group, which uses the
-/// overriding definition's own value or the file default. RoomPool subsequently
-/// applies pool settings, selects overrides, and removes their bases from the pool.
+/// The reader resolves inherited field values. The overriding definition uses
+/// its own group or the file default and keeps the base's palaceNumber.
+/// RoomPool subsequently applies pool settings, selects overrides, and removes
+/// their bases from the pool.
 /// </remarks>
 public static class RoomFileReader
 {
@@ -245,6 +246,12 @@ public static class RoomFileReader
                     var sourceTarget = sourceTargets.FirstOrDefault();
                     var target = sourceTarget == null ? catalogueTargets.First() : Resolve(sourceTarget);
                     if (target == null) { return null; }
+                    if (fields.ContainsKey("palaceNumber") &&
+                        RoomDefinitionFields.ReadPalaceNumber(fields) != target.SourcePalaceNumber)
+                    {
+                        throw new FormatException($"An override must keep the palaceNumber of its base room \"{targetName}\".");
+                    }
+
                     var merged = JsonNode.Parse(target.Serialize(), new JsonNodeOptions { PropertyNameCaseInsensitive = true })!.AsObject();
                     // Group controls pool selection, so it belongs to this definition rather than its base.
                     merged.Remove("group");
@@ -290,7 +297,7 @@ public static class RoomFileReader
                     : "Room must have four connection bytes encoded as a hexadecimal string.");
                 return null;
             }
-            RoomDefinitionFields.CheckPalaceNumber(fields);
+            RoomDefinitionFields.ReadPalaceNumber(fields);
             RoomDefinitionFields.CheckRequired(fields, isVanilla);
             return roomData == null
                 ? data.Deserialize(RoomSerializationContext.Default.Room)!

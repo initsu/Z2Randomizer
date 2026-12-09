@@ -67,11 +67,10 @@ public class Room : IJsonOnDeserialized, IDeterministicHash
 
     public bool IsEntrance { get; set; }
     public bool HasItem { get; set; }
-    //Whether the room contains a boss, which is true of boss rooms, but also boss-containing passthrough/item rooms.
-    public bool HasBoss { get; set; }
+    // The boss contained in a final boss room, passthrough room, or item room.
+    public Boss Boss { get; set; } = RoomDefinitionFields.DefaultBoss;
     //Specifically indicates this is a "boss room" i.e. boss then a gem statue, then an exit.
     public bool IsBossRoom { get; set; }
-    public bool IsThunderBirdRoom { get; set; }
 
     [JsonPropertyName("bitmask"), JsonConverter(typeof(HexStringConverter))]
     public byte[] ItemPresenceBits { get; set; } = [RoomDefinitionFields.DefaultItemBits];
@@ -150,9 +149,8 @@ public class Room : IJsonOnDeserialized, IDeterministicHash
 
         IsEntrance = room.IsEntrance;
         HasItem = room.HasItem;
-        HasBoss = room.HasBoss;
+        Boss = room.Boss;
         IsBossRoom = room.IsBossRoom;
-        IsThunderBirdRoom = room.IsThunderBirdRoom;
         ItemPresenceBits = room.ItemPresenceBits.ToArray();
 
         LinkRequirements = room.LinkRequirements;
@@ -234,24 +232,16 @@ public class Room : IJsonOnDeserialized, IDeterministicHash
         {
             NewEnemies = Enemies;
         }
-        //#76: If the item room is a boss item room, and it's in palace group 1, move the boss up 1 tile.
-        //For some reason a bunch of the boss item rooms are fucked up in a bunch of different ways, so i'm keeping digshake's catch-all
-        //though repositioned into the place it belongs.
-        if (PalaceGroup == PalaceGrouping.Palace125 && HasBoss && !IsBossRoom)
+        int? enemySourcePalaceNumber = VanillaPalaceNumber ?? TargetPalaceNumber;
+        if (enemySourcePalaceNumber != FinalPalaceNumber)
         {
-            // this sets Horsehead's vanilla X pos (within the page) and Y pos
-            NewEnemies[1] = 0x6C;
-        }
-        // Rebonak's X pos (within the page) is hardcoded in the game asm. 
-        // Rebonak's Y pos is assumed to be the value already in enemy room data
-
         if (NewEnemies.Length > 1 && PalaceGroup == PalaceGrouping.Palace346)
         {
             for (var i = 2; i < NewEnemies.Length; i += 2)
             {
                 // Replace any "Rebo Unhorsed" enemies, as that's a generator in P125
                 int enemyId = (NewEnemies[i] & 0x3F);
-                if (enemyId == 0x0A && !HasBoss && !HasItem)
+                    if (enemyId == 0x0A && Boss == Boss.NONE && !HasItem)
                 {
                     NewEnemies[i] = (byte)(0x0F + (NewEnemies[i] & 0xC0));
                 }
@@ -262,6 +252,7 @@ public class Room : IJsonOnDeserialized, IDeterministicHash
                     NewEnemies[i - 1] = 0x6C;
                 }
             }
+        }
         }
 
         //Reconstructed palaces require us to rewrite the enemy pointers table.
@@ -453,7 +444,7 @@ public class Room : IJsonOnDeserialized, IDeterministicHash
         }
 
         int keys = CountSmallKeys();
-        if (bossesDropKeys && HasBoss)
+        if (bossesDropKeys && Boss != Boss.NONE)
         {
             keys++;
         }
@@ -476,16 +467,36 @@ public class Room : IJsonOnDeserialized, IDeterministicHash
         return doors;
     }
 
-    /// <summary>Checks the palace restriction for pool selection.</summary>
+    internal bool IsMiniBossCompatibleWithPalace(int palaceNumber) => Boss switch
+    {
+        Boss.NONE => true,
+        Boss.HORSEHEAD => palaceNumber is 1 or 2 or 5,
+        Boss.HELMETHEAD => palaceNumber is 1 or 2 or 5,
+        Boss.REBONACK => palaceNumber is 3 or 4 or 6,
+        //Boss.GOOMA or Boss.CAROCK => false,
+        Boss.BARBA => palaceNumber == 6,
+        Boss.THUNDERBIRD => palaceNumber == 7,
+        //Boss.DARK_LINK => palaceNumber == 7,
+        _ => throw new ArgumentOutOfRangeException(nameof(Boss), Boss, "Unsupported mini boss?"),
+    };
+
+    /// <summary>Checks palace restrictions and miniboss compatibility before placement.</summary>
     public bool InPoolForPalace(int palaceNumber)
     {
-        if (TargetPalaceNumber == null)
+        if (IsBossRoom)
         {
-            if (IsBossRoom)
-            {
+            if (TargetPalaceNumber == null)
+        {
                 return palaceNumber < 6; // Barba room is not generic
             }
-            Debug.Assert(!IsThunderBirdRoom, "Thunderbird rooms must have palaceNumber=7");
+
+            return TargetPalaceNumber == palaceNumber;
+        }
+
+        if (!IsMiniBossCompatibleWithPalace(palaceNumber)) { return false; }
+
+        if (TargetPalaceNumber == null)
+        {
             return palaceNumber < 7; // Any non-GP palace is the default meaning of null
         }
 
@@ -806,7 +817,7 @@ public class Room : IJsonOnDeserialized, IDeterministicHash
 
     public bool IsNormalRoom()
     {
-        return !(IsBossRoom || IsThunderBirdRoom || HasItem || IsEntrance);
+        return !(IsBossRoom || Boss == Boss.THUNDERBIRD || HasItem || IsEntrance);
     }
 
     public bool IsOpen()
@@ -1122,9 +1133,8 @@ public class Room : IJsonOnDeserialized, IDeterministicHash
 
         hash = DeterministicHash.Combine(hash, IsEntrance);
         hash = DeterministicHash.Combine(hash, HasItem);
-        hash = DeterministicHash.Combine(hash, HasBoss);
+        hash = DeterministicHash.Combine(hash, (int)Boss);
         hash = DeterministicHash.Combine(hash, IsBossRoom);
-        hash = DeterministicHash.Combine(hash, IsThunderBirdRoom);
 
         hash = DeterministicHash.Combine(hash, ItemPresenceBits);
 

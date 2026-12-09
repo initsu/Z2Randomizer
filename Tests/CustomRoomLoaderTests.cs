@@ -56,7 +56,7 @@ public class CustomRoomLoaderTests
         {
             var room = rooms.GetRoomByName(name)!;
             Assert.IsTrue(room.Enabled);
-            Assert.IsFalse(room.IsThunderBirdRoom);
+            Assert.IsFalse(room.Boss == Boss.THUNDERBIRD);
             Assert.AreEqual((byte)0x0F, room.ItemPresenceBits.Single());
             Assert.AreEqual(-1, room.ElevatorScreen);
         }

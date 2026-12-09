@@ -252,7 +252,7 @@ public abstract class CoordinatePalaceGenerator : PalaceGenerator
             {
                 palace.BossRoom = newPrimaryRoom;
             }
-            if (primaryRoom.IsThunderBirdRoom)
+            if (primaryRoom.Boss == Boss.THUNDERBIRD)
             {
                 palace.TbirdRoom = newPrimaryRoom;
             }

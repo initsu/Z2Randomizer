@@ -72,7 +72,7 @@ public partial class Palace(int number, bool palaceItemsAreShufflable)
     private void CheckSpecialPaths(Room r)
     {
         if (r.IsBeforeTbird) return;
-        if (Number == 7 && r.IsThunderBirdRoom)
+        if (Number == 7 && r.Boss == Boss.THUNDERBIRD)
         {
             r.IsBeforeTbird = true;
             return;
@@ -109,11 +109,11 @@ public partial class Palace(int number, bool palaceItemsAreShufflable)
         {
             return false;
         }
-        if (r.IsThunderBirdRoom && tBirdRequired)
+        if (r.Boss == Boss.THUNDERBIRD && tBirdRequired)
         {
             return false;
         }
-        return r.HasBoss || r.IsThunderBirdRoom;
+        return r.Boss != Boss.NONE;
     }
 
     private static bool AllowEnterGoingLeft(Room bossRoom, bool tBirdRequired, bool allowMiniBossEnterGoingLeft, bool allowFinalBossEnterGoingLeft)
@@ -134,7 +134,7 @@ public partial class Palace(int number, bool palaceItemsAreShufflable)
         {
             throw new Exception("Palace Entrance is missing");
         }
-        foreach (Room room in AllRooms.Where(room => room.HasBoss || room.IsThunderBirdRoom))
+        foreach (Room room in AllRooms.Where(room => room.Boss != Boss.NONE))
         {
             if (AllowEnterGoingLeft(room, tBirdRequired, allowMiniBossEnterGoingLeft, allowFinalBossEnterGoingLeft))
             {
@@ -584,7 +584,7 @@ public partial class Palace(int number, bool palaceItemsAreShufflable)
 
         roomsToCheck.Push((Entrance!, Direction.WEST, false));
 
-        bool IsBoss(Room room) => room.HasBoss || room.IsThunderBirdRoom;
+        bool IsBoss(Room room) => room.Boss != Boss.NONE;
 
         bool IsLeftEntryAllowed(Room room)
         {
@@ -648,7 +648,7 @@ public partial class Palace(int number, bool palaceItemsAreShufflable)
         }
 
         return AllRooms
-            .Where(room => room.HasBoss || room.IsThunderBirdRoom)
+            .Where(room => room.Boss != Boss.NONE)
             .Where(room => !IsLeftEntryAllowed(room))
             .All(enteredValid.Contains);
     }
@@ -1004,7 +1004,7 @@ public partial class Palace(int number, bool palaceItemsAreShufflable)
             Room remove = AllRooms.Where(i => !i.IsEntrance
                 && !i.HasItem
                 && !i.IsBossRoom
-                && !i.IsThunderBirdRoom
+                && i.Boss != Boss.THUNDERBIRD
                 && !i.HasDrop).ToArray().Sample(random)!;
 
             bool hasRight = remove.Right != null;
@@ -1697,7 +1697,7 @@ public partial class Palace(int number, bool palaceItemsAreShufflable)
             {
                 throw new Exception("Palace lost its tbird room");
             }
-            if (AllRooms.Count(i => i.IsThunderBirdRoom) > 1)
+            if (AllRooms.Count(i => i.Boss == Boss.THUNDERBIRD) > 1)
             {
                 throw new Exception("Palace has an extra tbird room");
             }
@@ -1944,8 +1944,8 @@ public partial class Palace(int number, bool palaceItemsAreShufflable)
             { IsEntrance: true } => 'E',
             { HasItem: true } => room.LinkedRoomName == null ? 'I' : 'i',
             { IsBossRoom: true } => 'B',
-            { IsThunderBirdRoom: true } => 'T',
-            { HasBoss: true } => 'b',
+            { Boss: Boss.THUNDERBIRD } => 'T',
+            { Boss: not Boss.NONE } => 'b',
             _ when rooms.Any(part => part.CountSmallKeys() > 0) => 'K',
             _ => room.LinkedRoomName == null ? 'X' : 'x'
         };
