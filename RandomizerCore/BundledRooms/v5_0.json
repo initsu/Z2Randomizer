@@ -1401,7 +1401,7 @@
     "sideviewData": "18600E10D90860019274A5216F02D10ED60860016F02D10E",
     "enemies": "037A60",
     "connections": "D3FFFFD8",
-    "hasBoss": true
+    "boss": "REBONACK"
   },
   {
     "name": "aaron jam 4_4 P6_M54",
@@ -2785,33 +2785,5 @@
     "connections": "FFFF00FF",
     "elevatorScreen": 2,
     "hasItem": true
-  },
-  {
-    "name": "aaron jam 4_4 P6_M44 - Boss drop item room Boss Side",
-    "author": "aaron2u2",
-    "linkedRoomName": "aaron jam 4_4 P6_M44 - Boss drop item room Dead end side",
-    "enabled": false,
-    "group": "V5_0",
-    "palaceNumber": null,
-    "sideviewData": "196080128F409040A04001FFA06FE200B7F1B0518605990F05",
-    "enemies": "037A60",
-    "connections": "FFFF9EFF",
-    "hasBoss": true,
-    "hasDrop": true,
-    "hasItem": true,
-    "isDropZone": true,
-    "isUpDownReversed": true
-  },
-  {
-    "name": "aaron jam 4_4 P6_M44 - Boss drop item room Dead end side",
-    "author": "aaron2u2",
-    "linkedRoomName": "aaron jam 4_4 P6_M44 - Boss drop item room Boss Side",
-    "enabled": false,
-    "group": "V5_0",
-    "palaceNumber": null,
-    "sideviewData": "196080128F409040A04001FFA06FE200B7F1B0518605990F05",
-    "enemies": "037A60",
-    "connections": "AFFFFFFF",
-    "isUpDownReversed": true
   }
 ]

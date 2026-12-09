@@ -49,7 +49,6 @@ foreach (var palaceGroup in Enum.GetValues<PalaceGrouping>())
             Enemies = enemies,
             Group = RoomGroup.V5_0,
             Author = "",
-            HasBoss = false,
             IsBossRoom = false,
             HasDrop = false,
             HasItem = hasItem,

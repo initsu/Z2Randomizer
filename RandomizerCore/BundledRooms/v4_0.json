@@ -8,7 +8,7 @@
     "enemies": "056C6066D4",
     "connections": "FC69FFFC",
     "elevatorScreen": 0,
-    "hasBoss": true,
+    "boss": "PALACE_DEFAULT",
     "isBossRoom": true
   },
   {
@@ -20,7 +20,7 @@
     "enemies": "057C6166D4",
     "connections": "FCFF69FC",
     "elevatorScreen": 0,
-    "hasBoss": true,
+    "boss": "PALACE_DEFAULT",
     "isBossRoom": true
   },
   {
@@ -32,7 +32,7 @@
     "enemies": "057B6166D4",
     "connections": "FFA0FCFC",
     "elevatorScreen": 0,
-    "hasBoss": true,
+    "boss": "BARBA",
     "isBossRoom": true
   },
   {
@@ -44,7 +44,7 @@
     "enemies": "057B6166D4",
     "connections": "FFFC69FC",
     "elevatorScreen": 0,
-    "hasBoss": true,
+    "boss": "BARBA",
     "isBossRoom": true
   },
   {
@@ -55,7 +55,7 @@
     "sideviewData": "1A603EC8DC0CD20AD20010AFA04F4D1451F412A2A041D207D10F",
     "enemies": "031D63",
     "connections": "D7FFFFFC",
-    "hasBoss": true,
+    "boss": "DARK_LINK",
     "isBossRoom": true
   },
   {
@@ -67,7 +67,7 @@
     "enemies": "031D63",
     "connections": "FCFC69FC",
     "elevatorScreen": 0,
-    "hasBoss": true,
+    "boss": "DARK_LINK",
     "isBossRoom": true
   },
   {
@@ -79,7 +79,7 @@
     "enemies": "031D63",
     "connections": "FC69FCFC",
     "elevatorScreen": 0,
-    "hasBoss": true,
+    "boss": "DARK_LINK",
     "isBossRoom": true
   },
   {
@@ -91,8 +91,7 @@
     "enemies": "0321A2",
     "connections": "D3FFFFD8",
     "duplicateGroup": "tbirdRooms 1",
-    "hasBoss": true,
-    "isThunderBirdRoom": true
+    "boss": "THUNDERBIRD"
   },
   {
     "name": "tbirdRooms 2",
@@ -103,8 +102,7 @@
     "enemies": "0321A2",
     "connections": "FCFF69D8",
     "elevatorScreen": 0,
-    "hasBoss": true,
-    "isThunderBirdRoom": true
+    "boss": "THUNDERBIRD"
   },
   {
     "name": "tbirdRooms 3",
@@ -115,8 +113,7 @@
     "enemies": "0321A2",
     "connections": "FC69FFD8",
     "elevatorScreen": 0,
-    "hasBoss": true,
-    "isThunderBirdRoom": true
+    "boss": "THUNDERBIRD"
   },
   {
     "name": "Short gap over crumble bridge elevator down left",
@@ -2402,7 +2399,7 @@
     "sideviewData": "1B600E10DF00E1005F097020D10E8D05D300A24581C1930F05D40F",
     "enemies": "036A60",
     "connections": "47FCFEFC",
-    "hasBoss": true,
+    "boss": "HORSEHEAD",
     "hasItem": true
   },
   {
@@ -2456,7 +2453,7 @@
     "sideviewData": "1F601E00DC88320802CA2507160A04CA210AD40E8405D509A547940F02D80F",
     "enemies": "037860",
     "connections": "2BFFFFFC",
-    "hasBoss": true,
+    "boss": "REBONACK",
     "hasItem": true
   },
   {
@@ -2467,7 +2464,7 @@
     "sideviewData": "2F600E08D3002200D30ED3002200D30ED30022002500D30ED470102F20734071D202D204D2064445330F002209D10F",
     "enemies": "036A60",
     "connections": "33FFFFFF",
-    "hasBoss": true,
+    "boss": "HORSEHEAD",
     "hasItem": true
   },
   {

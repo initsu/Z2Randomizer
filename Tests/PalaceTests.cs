@@ -81,9 +81,8 @@ public class PalaceTests
             Enabled = true,
             IsEntrance = isEntrance,
             HasItem = hasItem,
-            HasBoss = hasBoss,
+            Boss = isThunderBirdRoom ? Boss.THUNDERBIRD : hasBoss ? Boss.HORSEHEAD : Boss.NONE,
             IsBossRoom = isBossRoom,
-            IsThunderBirdRoom = isThunderBirdRoom,
             HasDrop = hasDrop,
             IsDropZone = isDropZone,
             ElevatorScreen = 0, // The test layouts put their vertical connectors on the same screen.

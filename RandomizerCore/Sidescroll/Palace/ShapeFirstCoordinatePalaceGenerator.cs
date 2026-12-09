@@ -59,7 +59,7 @@ public abstract class ShapeFirstCoordinatePalaceGenerator() : CoordinatePalaceGe
 
         //We aren't currently prepopulating thunderbird, but this should probably have some safety.
         //Too lazy for now
-        //prepopulatedCoordinates.Add(palace.AllRooms.First(i => i.IsThunderBirdRoom).coords);
+        //prepopulatedCoordinates.Add(palace.AllRooms.First(i => i.Boss == Boss.THUNDERBIRD).coords);
 
         if (!ValidateShape(palace, palaceShape))
         {
@@ -170,7 +170,7 @@ public abstract class ShapeFirstCoordinatePalaceGenerator() : CoordinatePalaceGe
             }
             roomCandidates.FisherYatesShuffle(r);
             roomCandidates = preferMiniBoss is bool preferBoss
-                ? roomCandidates.OrderByDescending(room => room.HasBoss == preferBoss)
+                ? roomCandidates.OrderByDescending(room => (room.Boss != Boss.NONE) == preferBoss)
                     .ThenByDescending(room => room.Priority).ToList()
                 : roomCandidates.OrderByDescending(room => room.Priority).ToList();
 

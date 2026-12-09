@@ -58,7 +58,7 @@ public class KeyLogicTests
             ItemPresenceBits = [0x0F],
             Enemies = [0x01],
             IsEntrance = isEntrance,
-            HasBoss = hasBoss,
+            Boss = hasBoss ? Boss.HORSEHEAD : Boss.NONE,
             LinkRequirements = Requirements.NONE,
         };
     }
@@ -69,7 +69,7 @@ public class KeyLogicTests
         var palace = new Palace(1, false);
         palace.AllRooms.AddRange(rooms);
         palace.Entrance = entrance;
-        palace.BossRoom = rooms.FirstOrDefault(room => room.HasBoss);
+        palace.BossRoom = rooms.FirstOrDefault(room => room.Boss != Boss.NONE);
         return palace;
     }
 

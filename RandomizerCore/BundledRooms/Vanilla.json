@@ -1240,7 +1240,7 @@
     "map": 53,
     "enemies": "036A60",
     "connections": "D3FFFFD8",
-    "hasBoss": true
+    "boss": "REBONACK"
   },
   {
     "name": "Vanilla P6 M60",
@@ -2085,7 +2085,7 @@
     "map": 44,
     "enemies": "036A60",
     "connections": "AFFFFFFC",
-    "hasBoss": true,
+    "boss": "REBONACK",
     "hasItem": true
   },
   {
@@ -2097,7 +2097,7 @@
     "map": 13,
     "sideviewData": "20600E08E100D008208F23C829C8D40E8405E300D008A34992454103D80E9009",
     "connections": "33FFFFFC",
-    "hasBoss": true,
+    "boss": "HORSEHEAD",
     "isBossRoom": true
   },
   {
@@ -2109,7 +2109,7 @@
     "map": 34,
     "sideviewData": "20600E08E100D008208F23C829C8D40E8405E300D008A34992454103D80E9009",
     "connections": "87FFFFFC",
-    "hasBoss": true,
+    "boss": "HELMETHEAD",
     "isBossRoom": true
   },
   {
@@ -2121,7 +2121,7 @@
     "map": 14,
     "sideviewData": "20600E08E100D008208F23C829C8D40E8405E300D008A34992454103D80E9009",
     "connections": "37FFFFFC",
-    "hasBoss": true,
+    "boss": "REBONACK",
     "isBossRoom": true
   },
   {
@@ -2133,7 +2133,7 @@
     "map": 28,
     "sideviewData": "20600E08E100D008208F23C829C8D40E8405E300D008A34992454103D80E9009",
     "connections": "6FFFFFFC",
-    "hasBoss": true,
+    "boss": "CAROCK",
     "isBossRoom": true
   },
   {
@@ -2145,7 +2145,7 @@
     "map": 41,
     "sideviewData": "20600E08E100D008208F23C829C8D40E8405E300D008A34992454103D80E9009",
     "connections": "A3FFFFFC",
-    "hasBoss": true,
+    "boss": "GOOMA",
     "isBossRoom": true
   },
   {
@@ -2157,7 +2157,7 @@
     "map": 58,
     "sideviewData": "28600E08DD0CA220D108208FF012A322F311A222F312A321D20E8405DC08A34992454103D80E9009",
     "connections": "E7FFFFFC",
-    "hasBoss": true,
+    "boss": "BARBA",
     "isBossRoom": true
   },
   {
@@ -2168,7 +2168,7 @@
     "vanillaPalaceNumber": 7,
     "map": 54,
     "connections": "D7FFFFFC",
-    "hasBoss": true,
+    "boss": "DARK_LINK",
     "isBossRoom": true
   },
   {
@@ -2180,7 +2180,6 @@
     "map": 53,
     "connections": "D3FFFFD8",
     "duplicateGroup": "tbirdRooms 1",
-    "hasBoss": true,
-    "isThunderBirdRoom": true
+    "boss": "THUNDERBIRD"
   }
 ]
