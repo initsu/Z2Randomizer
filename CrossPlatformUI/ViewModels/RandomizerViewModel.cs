@@ -36,7 +36,7 @@ public partial class RandomizerViewModel : ReactiveObject, IRoutableViewModel, I
 
     [JsonIgnore]
     [RUISG.Reactive]
-    public partial string CustomRoomPoolText { get; private set; } = "";
+    public partial string RoomPoolText { get; private set; } = "";
 
     [JsonIgnore]
     [RUISG.Reactive]
@@ -177,7 +177,7 @@ public partial class RandomizerViewModel : ReactiveObject, IRoutableViewModel, I
                 return;
             }
 
-            var snapshot = await RefreshCustomRooms();
+            var snapshot = await RefreshRoomPool();
             if (snapshot != null && Main.Config.RoomPoolOption == RoomPoolOption.CUSTOM)
             {
                 Main.GenerateRomViewModel.Open(snapshot);
@@ -186,7 +186,7 @@ public partial class RandomizerViewModel : ReactiveObject, IRoutableViewModel, I
 
         var canReload = Main.RomFileViewModel.HasRomDataObservable
             .CombineLatest(this.WhenAnyValue(x => x.IsLoadingCustomRooms), (hasRom, loading) => hasRom && !loading);
-        ReloadRooms = ReactiveCommand.CreateFromTask(async () => { await RefreshCustomRooms(reviewAgain: true); }, canReload);
+        ReloadRooms = ReactiveCommand.CreateFromTask(async () => { await RefreshRoomPool(reviewAgain: true); }, canReload);
 
         VisitDiscord = ReactiveCommand.CreateFromTask<Control>(async control =>
         {
@@ -218,24 +218,30 @@ public partial class RandomizerViewModel : ReactiveObject, IRoutableViewModel, I
         this.WhenActivated(OnActivate);
     }
 
-    private async Task<CustomRoomSnapshot?> RefreshCustomRooms(bool reviewAgain = false)
+    private async Task<CustomRoomSnapshot?> RefreshRoomPool(bool reviewAgain = false)
     {
         customRoomRefresh?.Cancel();
         Main.RoomDiagnostics.Dismiss();
         CustomRoomsReady = false;
         var rom = Main.RomFileViewModel.RomData;
-        if (Main.Config.RoomPoolOption != RoomPoolOption.CUSTOM || rom.Length == 0)
+        var option = Main.Config.RoomPoolOption;
+        if (option != RoomPoolOption.CUSTOM || rom.Length == 0)
         {
             customRoomRefresh = null;
             IsLoadingCustomRooms = false;
-            CustomRoomPoolText = "Select a base ROM to load custom rooms.";
+            RoomPoolText = option switch
+            {
+                RoomPoolOption.USE_CHECKBOXES => "",
+                RoomPoolOption.CUSTOM => "Select a base ROM to load custom rooms.",
+                _ => RoomPoolConfigs.Get(option).Description,
+            };
             return null;
         }
 
         using var refresh = new CancellationTokenSource();
         customRoomRefresh = refresh;
         IsLoadingCustomRooms = true;
-        CustomRoomPoolText = "Loading custom rooms…";
+        RoomPoolText = "Loading custom rooms…";
         try
         {
             var roomLoader = App.Current!.Services!.GetRequiredService<RoomLoaderService>();
@@ -245,12 +251,12 @@ public partial class RandomizerViewModel : ReactiveObject, IRoutableViewModel, I
             var diagnostics = snapshot.Result.Diagnostics;
             if (snapshot.Result.LoadedRoomsHash is not { } hash)
             {
-                CustomRoomPoolText = "Custom rooms could not be loaded.";
+                RoomPoolText = "Custom rooms could not be loaded.";
                 await Main.RoomDiagnostics.ShowAsync(diagnostics, allowContinue: false);
                 return null;
             }
 
-            CustomRoomPoolText = $"{snapshot.Spec.Name}\n(Loaded rooms hash: {hash})";
+            RoomPoolText = snapshot.Spec.Description;
             var warnings = diagnostics.ToArray();
             bool accepted = true;
             if (warnings.Length != 0 && (reviewAgain || acknowledgedWarnings is not { } previous ||
@@ -269,7 +275,7 @@ public partial class RandomizerViewModel : ReactiveObject, IRoutableViewModel, I
         {
             if (refresh.IsCancellationRequested) { return null; }
             NLog.LogManager.GetCurrentClassLogger().Error(exception, "Unable to load custom rooms.");
-            CustomRoomPoolText = "Custom rooms could not be loaded.";
+            RoomPoolText = "Custom rooms could not be loaded.";
             string message = exception is UserFacingException ? exception.Message : "Unable to read the room files. See the application log for details.";
             await Main.RoomDiagnostics.ShowAsync([new("CustomRoomLoadFailed", RoomDiagnosticSeverity.Error, "", null, null, false, message)], allowContinue: false);
             return null;
@@ -308,7 +314,7 @@ public partial class RandomizerViewModel : ReactiveObject, IRoutableViewModel, I
 
         var roomInputs = Main.RomFileViewModel.RomDataObservable.CombineLatest(
             Main.WhenAnyValue(x => x.Config.RoomPoolOption), (rom, option) => (rom, option)).DistinctUntilChanged();
-        SubscribeExtensions.Subscribe(roomInputs, inputs => { _ = RefreshCustomRooms(); })
+        SubscribeExtensions.Subscribe(roomInputs, inputs => { _ = RefreshRoomPool(); })
             .DisposeWith(disposables);
 
         // flag updates from RandomizerConfiguration always overwrites our flag input

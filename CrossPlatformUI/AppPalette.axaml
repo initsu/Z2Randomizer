@@ -25,6 +25,7 @@
             <SolidColorBrush x:Key="Z2TabInactiveBrush" Color="#eeeeee" />
             <SolidColorBrush x:Key="Z2SelectionBrush" Color="#20002a88" />
             <SolidColorBrush x:Key="Z2ToolTipBackgroundBrush" Color="#757575" />
+            <SolidColorBrush x:Key="Z2InfoBoxBackgroundBrush" Color="#f3f3f3" />
             <!-- Z2CheckBox -->
             <SolidColorBrush x:Key="Z2CheckBoxForeground" Color="#dd000000" />
             <SolidColorBrush x:Key="Z2CheckBoxAccent" Color="#002a88" />
@@ -68,6 +69,7 @@
             <SolidColorBrush x:Key="Z2TabInactiveBrush" Color="#242424" />
             <SolidColorBrush x:Key="Z2SelectionBrush" Color="#30ffbc33" />
             <SolidColorBrush x:Key="Z2ToolTipBackgroundBrush" Color="#eeeeee" />
+            <SolidColorBrush x:Key="Z2InfoBoxBackgroundBrush" Color="#262626" />
             <!-- Z2CheckBox -->
             <SolidColorBrush x:Key="Z2CheckBoxForeground" Color="White" />
             <SolidColorBrush x:Key="Z2CheckBoxAccent" Color="#ffbc33" />

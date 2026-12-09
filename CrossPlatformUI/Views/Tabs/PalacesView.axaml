@@ -30,8 +30,15 @@
                 <z:Z2ComboBox Flag="RoomPoolOption" />
 
                 <v:FlexColumnOption
+                    IsVisible="{Binding RandomizerViewModel.RoomPoolText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                    <Border BorderBrush="{DynamicResource BorderColorBrush}" BorderThickness="1"
+                            Background="{DynamicResource Z2InfoBoxBackgroundBrush}"
+                            Margin="15 -14 15 4" Padding="8" CornerRadius="0 0 4 4">
+                        <TextBlock Text="{Binding RandomizerViewModel.RoomPoolText}" TextWrapping="Wrap" />
+                    </Border>
+                </v:FlexColumnOption>
+                <v:FlexColumnOption
                     IsVisible="{Binding Config.RoomPoolOption, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static core:RoomPoolOption.CUSTOM}}">
-                    <TextBlock Margin="48 8 0 0" Text="{Binding RandomizerViewModel.CustomRoomPoolText}" TextWrapping="Wrap" />
                     <Button Margin="48 4 0 8" Content="Reload Rooms" Command="{Binding RandomizerViewModel.ReloadRooms}" />
                 </v:FlexColumnOption>
                 <v:FlexColumnOption
@@ -41,6 +48,7 @@
                     <z:Z2CheckBox Flag="Includev5_0Rooms" />
                     <z:Z2CheckBox Flag="RemoveLongDeadEnds" />
                     <z:Z2CheckBox Flag="IncludeExpertRooms" />
+                    <Separator />
                 </v:FlexColumnOption>
             </StackPanel>
             <StackPanel Margin="0">
