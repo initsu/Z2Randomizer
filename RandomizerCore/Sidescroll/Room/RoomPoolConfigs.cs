@@ -6,7 +6,7 @@ public static class RoomPoolConfigs
 {
     public static RoomPoolSpec Vanilla = new()
     {
-        Description = "Only Vanilla rooms",
+        Description = "Original Zelda II rooms only",
         GroupsInclude = ["VANILLA"],
     };
 
