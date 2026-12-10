@@ -1,0 +1,10 @@
+- name: Barba Item Room
+  author: MiRai
+  tags:
+  - LATEST26
+  target_palace_number: 6
+  sideview: "37600F08D20EF55000DA01DAD40B610980C2D200A040F112A342F311A242F312A341D20B610980C2D20E8A05D308A24581C1930F05D40F"
+  enemies: "037B61"
+  connections: "0010"
+  has_item: true
+  boss: BARBA
