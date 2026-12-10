@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
-using NLog;
 using js65;
 using Z2Randomizer.RandomizerCore.Enemy;
 
@@ -12,8 +11,6 @@ using Z2Randomizer.RandomizerCore.Sidescroll.Room;
 
 internal static class PalaceRoomRomWriter
 {
-    private static readonly Logger logger = LogManager.GetCurrentClassLogger();
-
     private const byte OUTSIDE_ROOM_EXIT = 0b11111100;
     private const int ItemPresenceTableLength = 0x20;
 
@@ -229,24 +226,9 @@ internal static class PalaceRoomRomWriter
         int sideviewBank = sideviewNesPtr >= 0xC000 ? 0x7 : 0x1c;
         int sideviewRomPtr = NesPointer.ConvertNesPtrToPrgRomAddr(sideviewBank, sideviewNesPtr);
 
-        byte sideviewLength = rom.GetByte(sideviewRomPtr);
-        int offset = 4;
-
-        do
-        {
-            int yPos = rom.GetByte(sideviewRomPtr + offset++);
-            yPos = (byte)(yPos & 0xF0);
-            yPos = (byte)(yPos >> 4);
-            int byte2 = rom.GetByte(sideviewRomPtr + offset++);
-
-            if (yPos >= 13 || byte2 != 0x0F) continue;
-            int byte3 = rom.GetByte(sideviewRomPtr + offset++);
-
-            if (((Collectable)byte3).IsMinorItem()) continue;
-            rom.Put(sideviewRomPtr + offset - 1, item.GetROMCollectableIndex());
-            return;
-        } while (offset < sideviewLength);
-        logger.Warn($"Could not write Collectable {item} to Item room {room.GetDebuggerDisplay()} in palace {room.FinalPalaceNumber}");
+        byte[] sideview = rom.GetBytes(sideviewRomPtr, rom.GetByte(sideviewRomPtr));
+        int itemOffset = room.GetItemRoomCollectableOffset(sideview);
+        rom.Put(sideviewRomPtr + itemOffset, item.GetROMCollectableIndex());
     }
 
     [Conditional("DEBUG")]

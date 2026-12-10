@@ -20,6 +20,8 @@ namespace Z2Randomizer.RandomizerCore.Sidescroll;
 /// </summary>
 public class SideviewEditable<T> where T : struct, Enum
 {
+    internal const int HeaderSize = 4;
+
     private byte[] Header;
     public List<SideviewMapCommand<T>> Commands { get; set; }
 
@@ -27,14 +29,18 @@ public class SideviewEditable<T> where T : struct, Enum
     /// Create a SideViewEditable from an array of bytes for a side view.
     /// </summary>
     /// <param name="bytes"><see cref="Room.Room.SideView"/> goes here.</param>
-    public SideviewEditable(byte[] bytes)
+    public SideviewEditable(byte[] bytes) : this(bytes, expandBackgroundMap: true)
     {
-        if (bytes.Length < 4) { throw new ArgumentException("Sideview data has no header."); }
-        Header = bytes[0..4];
+    }
+
+    internal SideviewEditable(byte[] bytes, bool expandBackgroundMap)
+    {
+        if (bytes.Length < HeaderSize) { throw new ArgumentException("Sideview data has no header."); }
+        Header = bytes[..HeaderSize];
         if (bytes.Length != Length) { throw new ArgumentException("Sideview data has bad length in header."); }
         var bgMap = BackgroundMap;
         // (bg maps in the overworld are never solid)
-        if (bgMap != 0 && this is SideviewEditable<PalaceObject>)
+        if (expandBackgroundMap && bgMap != 0 && this is SideviewEditable<PalaceObject>)
         {
             byte[] bgMapBytes = [];
             switch (bgMap)
@@ -65,13 +71,13 @@ public class SideviewEditable<T> where T : struct, Enum
                     throw new NotImplementedException();
             }
             byte[] xSkip = [0xE0, 0]; // insert after bgmap to set x cursor back to 0
-            bytes = [(byte)(bytes[0] + bgMapBytes[0] - 2), .. bgMapBytes[1..], .. xSkip, .. bytes[4..]];
-            Header = bytes[0..4];
+            bytes = [(byte)(bytes[0] + bgMapBytes[0] - 2), .. bgMapBytes[1..], .. xSkip, .. bytes[HeaderSize..]];
+            Header = bytes[..HeaderSize];
             if (bytes.Length != Length) { throw new ArgumentException("Sideview background map has bad length in header."); }
             BackgroundMap = 0;
         }
         Commands = new List<SideviewMapCommand<T>>();
-        int i = 4; // start after header
+        int i = HeaderSize;
         int xcursor = 0;
         while (i < bytes.Length)
         {

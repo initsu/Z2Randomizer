@@ -997,6 +997,8 @@ public class Room : IJsonOnDeserialized, IDeterministicHash
         }
     }
 
+    // Writes a unique temporary item before shuffling so identical item rooms get separate
+    // sideview pointers. PalaceRoomRomWriter writes the final shuffled item after linking.
     public void UpdateSideviewItem(Collectable collectable)
     {
         if (FinalPalaceNumber == 7)
@@ -1008,23 +1010,30 @@ public class Room : IJsonOnDeserialized, IDeterministicHash
             throw new Exception("Unable to update item on a room with no set collectable.");
         }
 
-        //TODO: This should just use the sideview parser.
-        byte[] sideView = SideView;
-        for (int sideviewIndex = 4; sideviewIndex < sideView.Length; sideviewIndex += 2)
+        byte[] sideview = SideView;
+        sideview[GetItemRoomCollectableOffset(sideview)] = collectable.GetROMCollectableIndex();
+    }
+
+    internal int GetItemRoomCollectableOffset(byte[] sideview)
+    {
+        // Keep offsets relative to the stored bytes, including when a background map is referenced.
+        var editable = new SideviewEditable<PalaceObject>(sideview, expandBackgroundMap: false);
+        int offset = SideviewEditable<PalaceObject>.HeaderSize;
+        int? itemOffset = null;
+        foreach (var command in editable.Commands)
         {
-            int yPos = sideView[sideviewIndex] & 0xF0;
-            yPos >>= 4;
-            //item
-            if (yPos < 13 && sideView[sideviewIndex + 1] == 0x0F)
+            offset += command.Bytes.Length;
+            if (!command.IsItem() || command.Extra.IsMinorItem()) { continue; }
+            if (itemOffset.HasValue)
             {
-                int collectableId = sideView[sideviewIndex + 2];
-                if (!((Collectable)collectableId).IsMinorItem())
-                {
-                    sideView[sideviewIndex + 2] = collectable.GetROMCollectableIndex();
-                }
-                sideviewIndex++;
+                throw new UserFacingException("Invalid Item Room",
+                    $"Item room \"{Name}\" has more than one major item in its sideview. The shuffle requires exactly one.");
             }
+            itemOffset = offset - 1;
         }
+
+        return itemOffset ?? throw new UserFacingException("Invalid Item Room",
+            $"Item room \"{Name}\" has no major item in its sideview for the shuffle to replace.");
     }
 
     private int FindElevatorScreen<T>() where T : struct, Enum

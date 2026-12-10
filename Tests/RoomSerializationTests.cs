@@ -3,6 +3,7 @@ using System.Text.Json;
 using Z2Randomizer.RandomizerCore;
 using Z2Randomizer.RandomizerCore.Enemy;
 using Z2Randomizer.RandomizerCore.Sidescroll;
+using Z2Randomizer.RandomizerCore.Sidescroll.Palace;
 using Z2Randomizer.RandomizerCore.Sidescroll.Room;
 
 namespace Z2Randomizer.Tests;
@@ -10,6 +11,66 @@ namespace Z2Randomizer.Tests;
 [TestClass]
 public class RoomSerializationTests
 {
+    [TestMethod]
+    [DataRow("07600F08A00F0A", "no major item")]
+    [DataRow("04600F08", "no major item")]
+    [DataRow("0A600F08A00F00A10F01", "more than one major item")]
+    public void BothItemRoomWritesRequireExactlyOneNonMinorItem(string sideview, string expectedMessage)
+    {
+        var room = new Room($$"""
+            {"name":"Test item room","author":"Test","targetPalaceNumber":6,"connections":"1001",
+             "hasItem":true,"sideview":"{{sideview}}","enemies":"01"}
+            """)
+        {
+            Collectable = Collectable.HAMMER,
+            FinalPalaceNumber = 6,
+        };
+        var (rom, sideviewAddress) = CreateLinkedItemRoom(room, sideview);
+
+        var temporaryError = Assert.ThrowsExactly<UserFacingException>(() => room.UpdateSideviewItem(Collectable.HAMMER));
+        var finalError = Assert.ThrowsExactly<UserFacingException>(() =>
+            PalaceRoomRomWriter.WriteItemRoomCollectable(room, Collectable.BOOTS, rom));
+
+        StringAssert.Contains(temporaryError.Message, room.Name);
+        StringAssert.Contains(temporaryError.Message, expectedMessage);
+        Assert.AreEqual(temporaryError.Message, finalError.Message);
+        Assert.AreEqual(sideview, Convert.ToHexString(room.SideView));
+        Assert.AreEqual(sideview, Convert.ToHexString(rom.GetBytes(sideviewAddress, sideview.Length / 2)));
+    }
+
+    [TestMethod]
+    public void ItemRoomWritesPreserveMinorItemsAndBackgroundMap()
+    {
+        var room = new Room("""
+            {"name":"Item room","author":"Test","targetPalaceNumber":6,"connections":"1001",
+             "hasItem":true,"sideview":"0A600F09A00F0AA10F00","enemies":"01"}
+            """)
+        {
+            Collectable = Collectable.HAMMER,
+            FinalPalaceNumber = 6,
+        };
+        const string linkedSideview = "0C600F09E100A00F0AA10F06";
+        var (rom, sideviewAddress) = CreateLinkedItemRoom(room, linkedSideview);
+
+        room.UpdateSideviewItem(Collectable.HAMMER);
+        PalaceRoomRomWriter.WriteItemRoomCollectable(room, Collectable.LARGE_BAG, rom);
+
+        Assert.AreEqual("0A600F09A00F0AA10F06", Convert.ToHexString(room.SideView));
+        Assert.AreEqual("0C600F09E100A00F0AA10F0C",
+            Convert.ToHexString(rom.GetBytes(sideviewAddress, linkedSideview.Length / 2)));
+    }
+
+    private static (ROM Rom, int SideviewAddress) CreateLinkedItemRoom(Room room, string sideview)
+    {
+        var rom = new ROM(new byte[ROM.RomSize]);
+        const int pointer = 0xA000;
+        int sideviewAddress = NesPointer.ConvertNesPtrToPrgRomAddr(0x1C, pointer);
+        int pointerAddress = RomMap.GetPalaceSideviewPointerAddress(PalaceGrouping.Palace346, room.Map);
+        rom.Put(pointerAddress, (byte)(pointer & 0xFF), (byte)(pointer >> 8));
+        rom.Put(sideviewAddress, sideview);
+        return (rom, sideviewAddress);
+    }
+
     [TestMethod]
     public void ElevatorPageFollowsSideviewAndMirroredWidth()
     {
