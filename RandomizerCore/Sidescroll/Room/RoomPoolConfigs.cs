@@ -29,6 +29,22 @@ public static class RoomPoolConfigs
         GroupsInclude = ["VANILLA", "V4_0", "V5_0"],
     };
 
+    public static RoomPoolSpec Royale = new()
+    {
+        Name = "Experimental Room Pool",
+        Description = "Latest & Greatest in need of testing.",
+        GroupsInclude = ["VANILLA", "V4_0"],
+        TagsInclude = ["SGL", "LATEST26"],
+        Rooms =
+        [
+            // Remove doors too close to the entrance.
+            new RoomOverride { Name = "triforceOfCourage M5", ItemPresenceBits = 0b1110 },
+            new RoomOverride { Name = "triforceOfCourage M18", ItemPresenceBits = 0b1110 },
+            // Remove one of the flying enemies.
+            new RoomOverride { Name = "Up elevator block columns right turn", Enemies = "073F843E44028E" },
+        ],
+    };
+
     public static RoomPoolSpec SGL2026 = new()
     {
         Name = "SGL 2026 Room Pool",
@@ -69,6 +85,7 @@ public static class RoomPoolConfigs
             RoomPoolOption.V5_0_NO_EXPERT => Upstarts,
             RoomPoolOption.V5_0 => V5_0,
             RoomPoolOption.V4_0 => V4_0,
+            RoomPoolOption.ROYALE => Royale,
             RoomPoolOption.SGL2026 => SGL2026,
             RoomPoolOption.AARON_PERCENT => AaronPercent,
             _ => throw new ArgumentOutOfRangeException(nameof(roomPoolOption), roomPoolOption, "Expected a built-in room pool."),
@@ -87,6 +104,7 @@ public static class RoomPoolConfigs
                 return 3;
             case RoomPoolOption.V4_0:
                 return 2;
+            case RoomPoolOption.ROYALE:
             case RoomPoolOption.SGL2026:
                 return 2;
             case RoomPoolOption.CUSTOM:

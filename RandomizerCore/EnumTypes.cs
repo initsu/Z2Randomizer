@@ -305,6 +305,8 @@ public enum RoomPoolOption
     V5_0,
     [Description("Vanilla & v4.0")]
     V4_0,
+    [Description("Experimental")]
+    ROYALE,
     [Description("SGL 2026")]
     SGL2026,
     [Description("aaron%")]

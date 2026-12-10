@@ -119,10 +119,11 @@
   author: MiRai
   tags:
   - SGL
+  - LATEST26
   - NoKeyTransform
   target_palace_number: null
   sideview: "29600708D00BF01FA02FE100F01FA02FE200F01FA02FE300F01FA020D300A05371524151910F0BD107"
-  enemies: "075F0C5E0C5D19"
+  enemies: "07618C6F0C6859"
   connections: "1001"
   requirements:
   - JUMP
@@ -324,8 +325,9 @@
   author: Chadbert / MiRai
   tags:
   - SGL
+  - LATEST26
   target_palace_number: null
-  sideview: "2B600F08D70EF05080F1A221D100602B5245410F0033C1542F22002800632772278305D702D2045109D10F"
+  sideview: "2D600F0836B6F150309180F1D200507AA0214345310F0323C1542F22002800632772278305977372715109D10F"
   enemies: "091A597258709830C5"
   connections: "0100"
   has_item: true
@@ -385,13 +387,14 @@
   item_presence_bits: "1111"
 
 - name: benthicKing M38 (Remix)
-  author: benthicKing / MiRai
+  author: bgt / CF207 / MiRai
   overrides: benthicKing M38
   tags:
   - SGL
+  - LATEST26
   target_palace_number: null
-  sideview: "20600E1080F1B071D2089475D90DD5089375D90DA22BF55070F1D9089475DA0E"
-  enemies: "073906384636CE"
+  sideview: "24600E1080F1B071D20984239073D80DD60984239073D80DA22BF55170F1D9099377DB0E"
+  enemies: "0556D97059"
   connections: "1101"
 
 - name: Vanilla P6 M38 (Remix)
@@ -430,13 +433,13 @@
   - JUMP
 
 - name: benthicKing M17 (Edit)
-  author: benthicKing / MiRai
+  author: gtm / CF207 / MiRai
   overrides: benthicKing M17
-  duplicate_group: benthicKing M17
   tags:
   - SGL
+  - LATEST26
   target_palace_number: null
-  sideview: "22600E08F75080F1E1008705D9084001A43394978433749B909B64335493D4060073"
+  sideview: "24600E08F75080F1E1008705D9084001A43394978433749B909B64335493A340D1060073"
   enemies: "0B7384758469845D8441C4"
   connections: "1101"
 
@@ -584,8 +587,9 @@
   duplicate_group: GP Statue Bridge 1
   tags:
   - SGL
+  - LATEST26
   target_palace_number: 7
-  sideview: "30600508D002109FD600F011D202D5031324370A50F2D100F01F708FE200D803300A50F21324159FD302D500F011D202"
+  sideview: "36600508D002109FD600F0118081D202D503802A1324370A50F2D100F01F708FE200D803300A50F21324159FD302D500F0118081D202"
   enemies: "033F5D"
   connections: "1001"
 

@@ -1763,6 +1763,7 @@
   {
     "name": "gtmOldgpRooms M31",
     "author": "gtmOldgpRooms",
+    "duplicateGroup": "gtmOldGpRooms M31",
     "group": "V4_0",
     "targetPalaceNumber": 7,
     "sideview": "22608608349FD280500156F55693729392C3949A9BC372935293329F57F55602D186",
