@@ -2283,7 +2283,6 @@ Test_Link_Hitbox_Continued:
 
     public void FixSideviewTransitions(Assembler asm)
     {
-        CopyVanillaRightExitsToFourthSlot();
         var a = asm.Module();
         a.Code(/* lang=s */"""
 ; Make it possible to have 3-page wide rooms by making it so that you enter
@@ -2330,39 +2329,21 @@ SelectHorizontalExitSlot:
     beq @Right
     jmp $e177                     ; vanilla increments the left-exit page from $ff to $00
 @Right:
-    lda #$03                      ; right exits always read connection slot 3
+    ; Town interiors can reuse the same room on different scroll pages,
+    ; with a separate return connection for each page.
+    ; Lets not mess with patching Town and Overworld sideviews yet.
+    ; (would need quite a bit of testing with encounters etc.)
+    lda WorldNumber
+    ; beq @FixedSlot                ; overworld sideviews (world 0) - for when we want to support the same connection bytes in caves in the future
+    cmp #$03
+    bcc @TakeExit                 ; keep Link's actual page (not in a palace)
+@FixedSlot:
+    lda #$03                      ; palace right exits always use slot 3
     sta LinkXPositionHi
+@TakeExit:
     jmp $e179
 
 """, "FixSideviewTransitions.s");
-    }
-
-    /// <summary>
-    /// Adapts the base ROM's town and overworld rooms to the fixed fourth slot for right-side exits.
-    /// </summary>
-    /// <remarks>
-    /// The vanilla engine uses the connection slot of the room's last page index.
-    /// Simply copy the old right-side connection byte to the 4th byte for short rooms. 
-    /// <see cref="PalaceRoomRomWriter"/> manages palace connections.
-    /// </remarks>
-    private void CopyVanillaRightExitsToFourthSlot()
-    {
-        foreach (var (bank, sideviewPointers, connections, roomCount) in RomMap.NonPalaceConnectionTables)
-        {
-            int sideviewTable = NesPointer.ConvertNesPtrToPrgRomAddr(bank, sideviewPointers);
-            int connectionTable = NesPointer.ConvertNesPtrToPrgRomAddr(bank, connections);
-            for (int map = 0; map < roomCount; map++)
-            {
-                int pointerAddress = sideviewTable + map * 2;
-                int sideviewPointer = GetShort(pointerAddress + 1, pointerAddress);
-                if (sideviewPointer is < 0x8000 or >= 0xC000) { continue; } // Unused pointer table entries.
-
-                int headerAddress = NesPointer.ConvertNesPtrToPrgRomAddr(bank, sideviewPointer);
-                int lastPage = (GetByte(headerAddress + 1) >> 5) & 3;
-                int connectionAddress = connectionTable + map * 4;
-                if (lastPage != 3) { Put(connectionAddress + 3, GetByte(connectionAddress + lastPage)); }
-            }
-        }
     }
 
     public void BuffCarrock(Assembler a)
