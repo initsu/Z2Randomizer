@@ -1,7 +1,7 @@
 # This is an example Custom Room Pool that you can replace with your own
 
 name: Custom Room Pool
-description: Rooms are included according to the rules in the file CustomRoomPool.yaml
+description: Basically Upstarts + A couple of new rooms added for testing
 
 groups:
 - name: VANILLA
@@ -18,7 +18,11 @@ rooms:
 - name: P5 Dripper Entrance
 - name: Royal Pain Item Room
 - name: Outside Rebo Dropzone
+  priority: 1
+- name: Rebo Dropthrough Item Room Better
+  priority: 1
 - name: Intersecting Halves v2
+  priority: 1
 
 rooms_exclude:
 - aaron jam 4_4 P5_M47
