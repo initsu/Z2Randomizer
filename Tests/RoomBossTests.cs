@@ -141,6 +141,55 @@ public class RoomBossTests
     }
 
     [TestMethod]
+    [DataRow(Boss.HORSEHEAD, 1, false)]
+    [DataRow(Boss.HELMETHEAD, 2, false)]
+    [DataRow(Boss.REBONACK, 6, false)]
+    [DataRow(Boss.CAROCK, 4, true)]
+    [DataRow(Boss.GOOMA, 5, false)]
+    [DataRow(Boss.BARBA, 6, true)]
+    [DataRow(Boss.THUNDERBIRD, 7, true)]
+    [DataRow(Boss.DARK_LINK, 7, false)]
+    [DataRow(Boss.PALACE_DEFAULT, 3, false)]
+    [DataRow(Boss.PALACE_DEFAULT, 4, true)]
+    [DataRow(Boss.PALACE_DEFAULT, 6, true)]
+    public void DefeatFlagFollowsTheBossAndDestination(Boss boss, int palaceNumber, bool expected)
+    {
+        Assert.AreEqual(expected, boss.UsesDefeatFlag(palaceNumber));
+    }
+
+    [TestMethod]
+    public void SpecificBossChecksAllowAnOmittedPalaceNumber()
+    {
+        Assert.IsTrue(Boss.BARBA.UsesDefeatFlag());
+        Assert.IsTrue(Boss.BARBA.IsBossEnemy(0x21));
+        Assert.IsTrue(Boss.REBONACK.IsBossEnemy(0x20));
+        Assert.IsFalse(Boss.REBONACK.IsBossEnemy(0x22));
+    }
+
+    [TestMethod]
+    public void DefaultBossChecksRequireAPalaceNumber()
+    {
+        Assert.ThrowsExactly<ArgumentNullException>(() => Boss.PALACE_DEFAULT.UsesDefeatFlag());
+        Assert.ThrowsExactly<ArgumentNullException>(() => Boss.PALACE_DEFAULT.IsBossEnemy(0x22));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => Boss.PALACE_DEFAULT.UsesDefeatFlag(0));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => Boss.PALACE_DEFAULT.IsBossEnemy(0x22, 8));
+    }
+
+    [TestMethod]
+    [DataRow(1, 0x20)]
+    [DataRow(2, 0x21)]
+    [DataRow(3, 0x20)]
+    [DataRow(4, 0x22)]
+    [DataRow(5, 0x21)]
+    [DataRow(6, 0x21)]
+    [DataRow(7, 0x23)]
+    public void DefaultBossMatchesTheDestinationEnemy(int palaceNumber, int enemyId)
+    {
+        Assert.IsTrue(Boss.PALACE_DEFAULT.IsBossEnemy((byte)enemyId, palaceNumber));
+        Assert.IsFalse(Boss.PALACE_DEFAULT.IsBossEnemy(0x1F, palaceNumber));
+    }
+
+    [TestMethod]
     public void FinalBossRoomsKeepTheirExistingPalaceRestrictions()
     {
         var generic = new Room { Boss = Boss.PALACE_DEFAULT, IsBossRoom = true };

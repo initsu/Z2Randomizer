@@ -27,6 +27,60 @@ public class RoomValidatorTests
     }
 
     [TestMethod]
+    [DataRow("07600F08900F08", "037B61", "BossDefeatPageOccupied")]
+    [DataRow("06600F089005", "037B61", "BossDefeatPageOccupied")]
+    [DataRow("04600F08", "057B619005", "BossDefeatPageOccupied")]
+    [DataRow("04600F08", "037B21", "BossOnDefeatPage")]
+    [DataRow("09600F08E200900F08", "037B61", null)]
+    public void BossRoomReservesPageZero(string sideview, string enemies, string? expectedError)
+    {
+        var room = CreateRoom();
+        room.Boss = Boss.BARBA;
+        room.TargetPalaceNumber = 6;
+        room.SideView = Convert.FromHexString(sideview);
+        room.Enemies = Convert.FromHexString(enemies);
+
+        var errors = RoomValidator.Validate([new(room, "barba.json")])
+            .Where(diagnostic => diagnostic.Severity == RoomDiagnosticSeverity.Error)
+            .Select(diagnostic => diagnostic.Id).ToArray();
+        CollectionAssert.AreEqual(expectedError is null ? Array.Empty<string>() : new[] { expectedError }, errors);
+    }
+
+    [TestMethod]
+    [DataRow("01", false)]
+    [DataRow("039022", true)]
+    public void GenericBossRoomValidationChecksItsPossibleDestinations(string enemies, bool expectedBossError)
+    {
+        var room = CreateRoom();
+        room.Boss = Boss.PALACE_DEFAULT;
+        room.IsBossRoom = true;
+        room.Enemies = Convert.FromHexString(enemies);
+
+        var errors = RoomValidator.Validate([new(room, "generic.json")])
+            .Where(diagnostic => diagnostic.Severity == RoomDiagnosticSeverity.Error).ToArray();
+        Assert.AreEqual(expectedBossError ? 1 : 0, errors.Length);
+        if (expectedBossError) { Assert.AreEqual("BossOnDefeatPage", errors[0].Id); }
+    }
+
+    [TestMethod]
+    [DataRow(Boss.BARBA, false, 0b0111, true)]
+    [DataRow(Boss.REBONACK, false, 0b1110, true)]
+    [DataRow(Boss.NONE, true, 0b0111, true)]
+    [DataRow(Boss.NONE, false, 0b0111, false)]
+    [DataRow(Boss.BARBA, false, 0b1111, false)]
+    public void BossRoomRequiresAllFourItemPresenceBits(Boss boss, bool isBossRoom, int itemBits, bool expectedError)
+    {
+        var room = CreateRoom();
+        room.Boss = boss;
+        room.IsBossRoom = isBossRoom;
+        room.ItemPresenceBits = [(byte)itemBits];
+
+        var diagnostics = RoomValidator.Validate([new(room, "rooms.json")]);
+        Assert.AreEqual(expectedError, diagnostics.Any(diagnostic =>
+            diagnostic.Id == "InvalidBossItemPresenceBits" && diagnostic.Severity == RoomDiagnosticSeverity.Error));
+    }
+
+    [TestMethod]
     public void ReportsMalformedRoomsAndContinuesWithValidRooms()
     {
         var badConnections = CreateRoom();

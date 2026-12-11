@@ -563,7 +563,7 @@ LocationByte3TableRamCopy := $6abd
 
 RoomConnectivityRamCopy := $6afc
 
-EnemySizeCodesRamCopy := $6e1d            ; copied from $951d in the current bank
+EnemySizeCodesRamCopy := $6e1d            ; copied from $951d in the current bank / $aa1d in P346
 
 ; LocationNumber will later be changed to the side-scrolling location
 ; index. z2ft needs this, at this specific address.

@@ -838,12 +838,14 @@ public class Room : IJsonOnDeserialized, IDeterministicHash
     private bool HasComplexKeyRequirement => LinkRequirements.ComplexRequirements
         .Any(requirement => requirement.Target == RequirementTarget.KEY);
 
+    
+    internal bool CanGenerateKeys() =>
+        !HasComplexKeyRequirement // Do not create new keys that would inherit requirements.
+        && Boss == Boss.NONE && (LinkedRoom?.Boss is null or Boss.NONE);
+
     public bool TryTransmuteMinorItemToKey(Random r)
     {
-        if (HasComplexKeyRequirement || HasTag("NoKeyTransform"))
-        {
-            return false; // do not create new keys that would inherit requirements
-        }
+        if (!CanGenerateKeys() || HasTag("NoKeyTransform")) { return false; }
 
         SideviewEditable<PalaceObject> sv = new(SideView);
         var minorItems = sv.Commands
@@ -864,10 +866,7 @@ public class Room : IJsonOnDeserialized, IDeterministicHash
 
     public bool TryAddKeyOnFloor()
     {
-        if (HasComplexKeyRequirement || HasTag("NoKeyCreation"))
-        {
-            return false; // do not create new keys that would inherit requirements
-        }
+        if (!CanGenerateKeys() || HasTag("NoKeyCreation")) { return false; }
 
         SideviewEditable<PalaceObject> sv = new(SideView);
         var ee = new EnemiesEditable<EnemiesPalace125>(Enemies);

@@ -148,6 +148,10 @@ public static class RoomValidator
 
             if (room.Connections is not { Length: 4 }) { Error("InvalidConnections", "Room must have four connection bytes."); }
             if (room.ItemPresenceBits is not { Length: 1 } || room.ItemPresenceBits[0] > 0xF) { Error("InvalidBitmask", "Room item bits must fit in four bits."); }
+            else if ((room.IsBossRoom || room.Boss != Boss.NONE) && room.ItemPresenceBits[0] != 0b1111)
+            {
+                Error("InvalidBossItemPresenceBits", "Boss rooms must have all four item-presence bits set (1111).");
+            }
             if (room.LinkRequirements == null) { Error("InvalidRequirements", "Room requirements must be an array."); }
             if (room.LinkedRoomName is { } name)
             {
@@ -274,6 +278,21 @@ public static class RoomValidator
             CheckPageOverflow(sv, ee);
             CheckHeaders(room, sv);
             CheckDoorsAndItems(room, sv, ee);
+            if (room.IsBossRoom && room.TargetPalaceNumber == null)
+            {
+                // Generic final-boss rooms receive the boss of their destination palace.
+                foreach (int palaceNumber in Enumerable.Range(1, 7).Where(room.InPoolForPalace))
+                {
+                    if (Boss.PALACE_DEFAULT.UsesDefeatFlag(palaceNumber))
+                    {
+                        CheckBossDefeatPage(Boss.PALACE_DEFAULT, sv, ee, palaceNumber);
+                    }
+                }
+            }
+            else if (room.Boss.UsesDefeatFlag(room.TargetPalaceNumber))
+            {
+                CheckBossDefeatPage(room.Boss, sv, ee, room.TargetPalaceNumber);
+            }
             if (greatPalace) { CheckDoorsKeyRequirement(room, sv); }
             CheckEnemyPlacements(room, sv, ee);
             CheckForFalseWalls(room, sv);
@@ -447,6 +466,23 @@ public static class RoomValidator
             var lockedDoorCmds = sv.FindAll(o => o.Y < 12 && (int)(object)o.Id == (int)PalaceObjectShared.LOCKED_DOOR);
 
             if (lockedDoorCmds.Count > 0 && !room.LinkRequirements.Contains(RequirementType.KEY)) { Warning("LockedDoorNotInRequirements", $"Locked doors in GP are supposed to be in requirements."); }
+        }
+
+        private void CheckBossDefeatPage<T, U>(Boss boss, SideviewEditable<T> sv, EnemiesEditable<U> ee, int? palaceNumber)
+            where T : struct, Enum where U : struct, Enum
+        {
+            var firstPageEnemies = ee.Enemies.Where(enemy => enemy.Page == 0);
+            if (sv.Commands.Any(cmd => cmd.Page == 0 && (cmd.IsItem() || cmd.IsLockedDoor())) ||
+                firstPageEnemies.Any(enemy => enemy.IdByte is EnemiesRegularPalaceShared.ITEM_IN_PALACE_SPRITE or
+                    EnemiesShared.LOCKED_DOOR or EnemiesRegularPalaceShared.STRIKE_FOR_RED_JAR))
+            {
+                Error("BossDefeatPageOccupied", "Page 0 is reserved for boss defeat. Move its collectable, locked door, or strike-for-jar enemy to another page.");
+            }
+
+            if (firstPageEnemies.Any(enemy => boss.IsBossEnemy(enemy.IdByte, palaceNumber)))
+            {
+                Error("BossOnDefeatPage", "In boss rooms page 0's item-presence bit is reserved for tracking boss defeat.");
+            }
         }
 
         private void CheckEnemyPlacements<T, U>(Room room, SideviewEditable<T> sv, EnemiesEditable<U> ee) where T : struct, Enum where U : struct, Enum

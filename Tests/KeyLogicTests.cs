@@ -531,6 +531,26 @@ public class KeyLogicTests
     }
 
     [TestMethod]
+    public void KeyPlacementSkipsMinibossRooms()
+    {
+        var entrance = MakeKeyPlacementRoom("E", isEntrance: true);
+        var miniboss = MakeKeyPlacementRoom("Miniboss");
+        miniboss.Boss = Boss.HORSEHEAD;
+        miniboss.SideView = [9, 0x60, 0, 0x08, 0xE2, 0, 0x82, 0x0F, (byte)Collectable.BLUE_JAR];
+        Assert.IsFalse(miniboss.TryTransmuteMinorItemToKey(new Random(0)));
+        Assert.IsFalse(miniboss.TryAddKeyOnFloor());
+
+        var door = MakeRoom("Door", lockedDoors: 1);
+        entrance.Right = miniboss;
+        entrance.Up = door;
+        var palace = MakePalace(entrance, miniboss, door);
+
+        Assert.IsTrue(palace.SolveKeyLogic([], bossesDropKeys: false, startingKeys: 0, createKeys: true, r: new Random(0)));
+        Assert.AreEqual(1, entrance.Keys([], false));
+        Assert.AreEqual(0, miniboss.Keys([], false));
+    }
+
+    [TestMethod]
     public void KeyTargetRequirementPreventsBothKindsOfKeyCreation()
     {
         var jars = MakeKeyPlacementRoom("Jars", minorItems: 1);

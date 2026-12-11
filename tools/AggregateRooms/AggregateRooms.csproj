@@ -14,6 +14,8 @@
     <Compile Include="../../RandomizerCore/Sidescroll/Room/RoomYamlReader.cs" Link="RoomYamlReader.cs" />
     <Compile Include="../../RandomizerCore/Sidescroll/Room/RoomGroup.cs" Link="RoomGroup.cs" />
     <Compile Include="../../RandomizerCore/Sidescroll/Room/Boss.cs" Link="Boss.cs" />
+    <Compile Include="../../RandomizerCore/Enemy/Enemies.cs" Link="Enemies.cs" />
+    <Compile Include="../../RandomizerCore/Enemy/GroupedEnemies.cs" Link="GroupedEnemies.cs" />
     <Compile Include="../../RandomizerCore/Sidescroll/Palace/PalaceGrouping.cs" Link="PalaceGrouping.cs" />
   </ItemGroup>
 </Project>
