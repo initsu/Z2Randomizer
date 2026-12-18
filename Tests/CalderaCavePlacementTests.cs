@@ -9,6 +9,26 @@ namespace Z2Randomizer.Tests;
 public class CalderaCavePlacementTests
 {
     [TestMethod]
+    [DataRow(true, 0)]
+    [DataRow(true, 1)]
+    [DataRow(false, 0)]
+    [DataRow(false, 1)]
+    public void SariaRightEntranceIsEastOnHorizontalPassagesAndNorthOnVerticalOnes(bool horizontal, int side)
+    {
+        var (world, center, _, _, _) = Fixture(horizontal, side, depth: 7);
+        var north = new Location(LocationID.WEST_TOWN_SARIA_NORTH, 31, 1, 0, Continent.WEST);
+        var south = new Location(LocationID.WEST_TOWN_SARIA_SOUTH, 31, 2, 0, Continent.WEST);
+        var pair = WestHyrule.OrderCalderaSariaEntrances(horizontal, north, south);
+
+        world.PlaceCalderaPassage(horizontal, side, center, pair.Left, pair.Right).Should().BeTrue();
+
+        if (horizontal)
+            north.Xpos.Should().BeGreaterThan(south.Xpos);
+        else
+            north.Y.Should().BeLessThan(south.Y);
+    }
+
+    [TestMethod]
     [DataRow(false, 0)]
     [DataRow(false, 1)]
     [DataRow(true, 0)]

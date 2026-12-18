@@ -46,7 +46,12 @@ public sealed class WestHyrule : World
     private const int CALDERA_DEAD_ZONE_X = 7;
     private const int CALDERA_DEAD_ZONE_Y = 7;
 
-    private List<(Location Left, Location Right)> caveConnections;
+    // In Vanilla Saria North is... north (but entered from the right)
+    private const Direction CALDERA_SARIA_NORTH_VERTICAL_SIDE = Direction.NORTH;
+    // Saria North enters town from the right
+    private const Direction CALDERA_SARIA_NORTH_HORIZONTAL_SIDE = Direction.EAST;
+
+    private readonly List<(Location Left, Location Right)> calderaConnections;
 
     private List<Location> lostWoods;
 
@@ -118,15 +123,17 @@ public sealed class WestHyrule : World
         longBridgeFirstEntrance = GetLocation(LocationID.WEST_BRIDGE_AFTER_DM_WEST); //0x4644
         longBridgeSecondEntrance = GetLocation(LocationID.WEST_BRIDGE_AFTER_DM_EAST); //0x4645
 
-        caveConnections = []; // left/right (north/south for vertical calderas)
-        caveConnections.Add((parapaCave1, parapaCave2));
-        caveConnections.Add((jumpCave, jumpCave2));
+        calderaConnections = []; // left/right (north/south for vertical calderas)
+        calderaConnections.Add((parapaCave1, parapaCave2));
+        calderaConnections.Add((jumpCave, jumpCave2));
 
         if (props.SaneCaves)
         {
             fairyCave.TerrainType = Terrain.CAVE;
-            caveConnections.Add((fairyCave, fairyCave2));
+            calderaConnections.Add((fairyCave, fairyCave2));
         }
+
+        calderaConnections.Add(OrderCalderaSariaEntrances(isHorizontal, sariaNorth, sariaSouth));
 
         CreateConnections(new()
         {
@@ -216,7 +223,7 @@ public sealed class WestHyrule : World
             northSouthEncounterSeparator = MapRows / 2;
             // TODO: use metadata for num passthrough caves to remove for small continents
             // RemoveLocations([fairyCave, fairyCave2]);
-            // caveConnections.Remove((fairyCave, fairyCave2));
+            // calderaConnections.Remove((fairyCave, fairyCave2));
         }
 
         climate = Climates.CreateForWorld(continentId, props.WestClimate, biome, props.CanWalkOnWaterWithBoots);
@@ -426,7 +433,8 @@ public sealed class WestHyrule : World
     /// <summary>Connects biome regions around cave blockers and hidden locations, retaining West's failure counters.</summary>
     private bool TryConnectGeneratedRegions(RandomizerProperties props, Terrain riverTerrain, Terrain preplacedWater)
     {
-        if (biome == Biome.CALDERA)
+        // Only look for a water crossing if the caldera didn't already use Saria.
+        if (biome == Biome.CALDERA && !sariaNorth.IsEnabled())
         {
             var crossings = PlaceRegionCrossings(new RegionCrossingOptions
             {
@@ -621,13 +629,22 @@ public sealed class WestHyrule : World
         return found;
     }
 
+    /// <summary>Caldera pairs are ordered west to east or north to south.</summary>
+    internal static (Location Left, Location Right) OrderCalderaSariaEntrances(bool horizontal, Location sariaNorth, Location sariaSouth)
+    {
+        var northSide = horizontal ? CALDERA_SARIA_NORTH_HORIZONTAL_SIDE : CALDERA_SARIA_NORTH_VERTICAL_SIDE;
+        return northSide is Direction.WEST or Direction.NORTH
+            ? (sariaNorth, sariaSouth)
+            : (sariaSouth, sariaNorth);
+    }
+
     private bool TryPlaceCalderaLocations()
     {
         // One pair gives the lake a single entrance; two make it a through route.
         int pairCount = RNG.Next(2) + 1;
-        int primaryIndex = RNG.Next(caveConnections.Count);
-        var primaryPair = caveConnections[primaryIndex];
-        ClearCalderaCavePair(primaryPair);
+        int primaryIndex = RNG.Next(calderaConnections.Count);
+        var primaryPair = calderaConnections[primaryIndex];
+        ClearCalderaPair(primaryPair);
 
         (Location Left, Location Right)? secondaryPair = null;
         if (pairCount == 2)
@@ -635,10 +652,10 @@ public sealed class WestHyrule : World
             int secondaryIndex;
             do
             {
-                secondaryIndex = RNG.Next(caveConnections.Count);
+                secondaryIndex = RNG.Next(calderaConnections.Count);
             } while (secondaryIndex == primaryIndex);
-            secondaryPair = caveConnections[secondaryIndex];
-            ClearCalderaCavePair(secondaryPair.Value);
+            secondaryPair = calderaConnections[secondaryIndex];
+            ClearCalderaPair(secondaryPair.Value);
         }
 
         var outward = isHorizontal ? DirectionExtensions.RandomHorizontal(RNG) : DirectionExtensions.RandomVertical(RNG);
@@ -651,29 +668,40 @@ public sealed class WestHyrule : World
         return true;
     }
 
-    /// <summary>Clears selected caves' old tiles where they fit the current map dimensions.</summary>
-    private void ClearCalderaCavePair((Location Left, Location Right) pair)
+    /// <summary>Clears selected entrances' old tiles where they fit the current map dimensions.</summary>
+    private void ClearCalderaPair((Location Left, Location Right) pair)
     {
-        foreach (var cave in new[] { pair.Left, pair.Right })
+        foreach (var entrance in new[] { pair.Left, pair.Right })
         {
-            if (WithinMapBounds(cave.Pos, 0)) map[cave.Pos] = Terrain.MOUNTAIN;
+            if (WithinMapBounds(entrance.Pos, 0)) map[entrance.Pos] = Terrain.MOUNTAIN;
         }
     }
 
-    /// <summary>Places a passage, reserves its caves and paints forest inside and sampled terrain outside.</summary>
+    /// <summary>Places a passage, reserves its entrances and paints forest inside and sampled terrain outside.</summary>
     private bool TryPlaceCalderaConnection((Location Left, Location Right) pair, Direction outward)
     {
         if (!TryPlaceCalderaCavePair(new(calderaCenterX, calderaCenterY), outward, pair)) return false;
         pair.Left.CanShuffle = false;
         pair.Right.CanShuffle = false;
-        Terrain exitTerrain = climate.GetRandomTerrain(RNG, randomTerrainFilter);
 
-        var axis = isHorizontal ? IntVector2.EAST : IntVector2.SOUTH;
         bool towardLeft = outward is Direction.WEST or Direction.NORTH;
-        CalderaTerrain.PaintCaveApproach(map, pair.Left.Pos, -axis,
-            towardLeft ? exitTerrain : Terrain.FOREST);
-        CalderaTerrain.PaintCaveApproach(map, pair.Right.Pos, axis,
-            towardLeft ? Terrain.FOREST : exitTerrain);
+        var inner = towardLeft ? pair.Right : pair.Left;
+        var outer = towardLeft ? pair.Left : pair.Right;
+        var direction = outward.ToIntVector2();
+        var exitTerrains = randomTerrainFilter;
+        if (inner.TerrainType == Terrain.TOWN)
+        {
+            // The forest can wrap around a narrow lake end. Give the inner entrance
+            // the same single approach the passage search already gave the outer one.
+            TerrainLayout.DrawCaveEntrance(map, inner.Pos, direction);
+            map[inner.Pos] = Terrain.TOWN;
+            map[outer.Pos] = Terrain.TOWN;
+            // Towns don't get the later cave exit safety check.
+            exitTerrains = walkableTerrains;
+        }
+        Terrain exitTerrain = climate.GetRandomTerrain(RNG, exitTerrains);
+        CalderaTerrain.PaintCaveApproach(map, inner.Pos, -direction, Terrain.FOREST);
+        CalderaTerrain.PaintCaveApproach(map, outer.Pos, direction, exitTerrain);
         return true;
     }
 
