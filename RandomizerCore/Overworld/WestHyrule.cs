@@ -664,7 +664,7 @@ public sealed class WestHyrule : World
         {
             if (!TryPlaceCalderaConnection(pair, outward.Reverse())) return false;
         }
-        PlaceCalderaPalace(pairCount, outward);
+        PlaceCalderaLandmarks(pairCount, outward);
         return true;
     }
 
@@ -707,29 +707,51 @@ public sealed class WestHyrule : World
 
     /// <summary>
     /// Places Palace 3 in the mountain bank opposite a single passage, or on a
-    /// perpendicular bank when passages occupy both ends of the lake.
+    /// perpendicular bank when passages occupy both ends of the lake. One
+    /// remaining bank may hold a town or an item cave.
     /// </summary>
-    private void PlaceCalderaPalace(int pairCount, Direction primaryOutward)
+    private void PlaceCalderaLandmarks(int pairCount, Direction primaryOutward)
+    {
+        var across = isHorizontal ? IntVector2.SOUTH : IntVector2.EAST;
+        IntVector2 RandomSideBank() => RNG.Next(2) == 0 ? across : -across;
+
+        var palaceBank = pairCount == 1 ? -primaryOutward.ToIntVector2() : RandomSideBank();
+        PlaceCalderaLandmark(locationAtPalace3, palaceBank);
+
+        // Half of the attempts add one single-entrance town or item cave.
+        if (RNG.Next(2) == 0)
+            return;
+        Location[] candidates = [
+            rauru, ruto, mido,
+            trophyCave, medicineCave, heartContainerCave, magicContainerCave, pbagCave
+        ];
+        var available = candidates.Where(location => location.CanShuffle).ToArray();
+        if (available.Length == 0)
+            return;
+
+        // With two passages the palace already occupies one of the side banks.
+        var extraBank = pairCount == 1 ? RandomSideBank() : -palaceBank;
+        PlaceCalderaLandmark(available[RNG.Next(available.Length)], extraBank);
+    }
+
+    private void PlaceCalderaLandmark(Location location, IntVector2 direction)
     {
         var center = new IntVector2(calderaCenterX, calderaCenterY);
-        var axis = isHorizontal ? IntVector2.EAST : IntVector2.SOUTH;
-        var across = isHorizontal ? IntVector2.SOUTH : IntVector2.EAST;
-        IntVector2 direction, offsetAxis;
-        if (pairCount == 1)
+        var offsetAxis = direction.X == 0 ? IntVector2.EAST : IntVector2.SOUTH;
+        var position = center + RNG.Next(-2, 3) * offsetAxis;
+        while (map[position] != Terrain.MOUNTAIN) position += direction;
+
+        if (location.TerrainType == Terrain.CAVE)
         {
-            direction = -primaryOutward.ToIntVector2();
-            offsetAxis = across;
+            PlaceCave(position, direction, Terrain.FOREST);
         }
         else
         {
-            direction = RNG.Next(2) == 0 ? across : -across;
-            offsetAxis = axis;
+            map[position] = location.TerrainType;
+            map[position + direction] = Terrain.MOUNTAIN;
         }
-        var position = center + RNG.Next(-2, 3) * offsetAxis;
-        while (map[position] != Terrain.MOUNTAIN) position += direction;
-        map[position] = Terrain.PALACE;
-        locationAtPalace3.Pos = position;
-        map[position + direction] = Terrain.MOUNTAIN;
+        location.Pos = position;
+        location.CanShuffle = false;
     }
 
     /// <summary>Attempts zero to two cave blockers; a partially filled quota is allowed.</summary>
