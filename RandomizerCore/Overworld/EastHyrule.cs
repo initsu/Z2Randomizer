@@ -37,7 +37,20 @@ public sealed partial class EastHyrule : World
     public Location? hiddenForestTile;
 
     private Terrain? threeEyeRockUnrevealedTerrain;
+
+    /// <summary>
+    /// Both ends of the two Valley of Death passthrough caves and all three lava traps.
+    /// This fixed list includes unused records and excludes Great Palace.
+    /// <see cref="BlockCaves"/> skips these locations when placing cave blockers.
+    /// </summary>
     private readonly List<Location> valleyOfDeathLocations;
+
+    /// <summary>
+    /// Lava traps on each Valley of Death approach before the player enters a cave on the
+    /// way to Great Palace. This will be all traps for a route without a cave. For Volcano
+    /// this will be traps from both routes.
+    /// </summary>
+    private Location[] vodOutsideTraps = [];
 
     public EastHyrule(RandomizerProperties props, Random r, ROM rom) : base(r, RomMap.EAST_MAP_OFFSET)
     {
@@ -215,8 +228,8 @@ public sealed partial class EastHyrule : World
 
     private protected override Action CaptureTerrainScratchState()
     {
-        var state = (threeEyeRock, hiddenForestTile, canyonShort, threeEyeRockUnrevealedTerrain, HiddenLocations);
-        return () => (threeEyeRock, hiddenForestTile, canyonShort, threeEyeRockUnrevealedTerrain, HiddenLocations) = state;
+        var state = (threeEyeRock, hiddenForestTile, canyonShort, threeEyeRockUnrevealedTerrain, HiddenLocations, vodOutsideTraps);
+        return () => (threeEyeRock, hiddenForestTile, canyonShort, threeEyeRockUnrevealedTerrain, HiddenLocations, vodOutsideTraps) = state;
     }
 
     public override bool Terraform(RandomizerProperties props, ROM rom)
@@ -473,13 +486,30 @@ public sealed partial class EastHyrule : World
     }
 
     /// <summary>Places blockers and optional crossings; final routing retains responsibility for acceptance.</summary>
-    private void ConnectGeneratedRegions(RandomizerProperties props, Terrain riverTerrain, Terrain preplacedWater)
+    internal void ConnectGeneratedRegions(RandomizerProperties props, Terrain riverTerrain, Terrain preplacedWater)
     {
         bool riverDevilBlocksCave = props.RiverDevilBlockerOption == RiverDevilBlockerOption.CAVE;
         bool rockBlocksCave = props.EastRocks && !props.EastRockIsPath;
         PlaceHiddenLocations(props.LessImportantLocationsOption);
         BlockCaves(props.BoulderBlockConnections, riverDevilBlocksCave, rockBlocksCave, [threeEyeRock, hiddenForestTile, .. valleyOfDeathLocations]);
-        bool riverDevilBlocksPath = props.RiverDevilBlockerOption == RiverDevilBlockerOption.PATH;
+
+        if (biome == Biome.VOLCANO)
+            return;
+
+        bool riverDevilBlocksCrossing = props.RiverDevilBlockerOption == RiverDevilBlockerOption.PATH;
+        if (riverDevilBlocksCrossing)
+        {
+            // Given that all preconditions are met, roll a
+            // 1/3 chance for river devil blocked path will be in VoD
+            if (RNG.Next(3) == 0)
+            {
+                if (TryReplaceTrapWithRiverDevil())
+                {
+                    riverDevilBlocksCrossing = false;
+                }
+            }
+        }
+
         bool rockBlocksPath = props.EastRocks && props.EastRockIsPath;
         // A shuffled hidden target owns its location record. The optional Darunia
         // encounter pair must not reset or move either record out from under it.
@@ -504,7 +534,7 @@ public sealed partial class EastHyrule : World
                     CrossingTerrain = preplacedWater,
                     Biome = biome,
                     CanWalkOnWaterWithBoots = props.CanWalkOnWaterWithBoots,
-                    RiverDevilBlocker = riverDevilBlocksPath,
+                    RiverDevilBlocker = riverDevilBlocksCrossing,
                     RockBlocker = rockBlocksPath
                 });
                 return;
@@ -519,8 +549,6 @@ public sealed partial class EastHyrule : World
             case Biome.DRY_CANYON:
                 maximumCrossings = 15;
                 break;
-            case Biome.VOLCANO:
-                return;
             default:
                 throw new ArgumentOutOfRangeException(nameof(biome), biome, "Expected a supported generated East biome.");
         }
@@ -532,7 +560,7 @@ public sealed partial class EastHyrule : World
             Biome = biome,
             CanWalkOnWaterWithBoots = props.CanWalkOnWaterWithBoots,
             Features = placeDaruniaEncounters ? CrossingFeatures.DaruniaEncounters : CrossingFeatures.None,
-            RiverDevilBlocker = riverDevilBlocksPath,
+            RiverDevilBlocker = riverDevilBlocksCrossing,
             RockBlocker = rockBlocksPath
         });
     }
@@ -662,6 +690,7 @@ public sealed partial class EastHyrule : World
     /// <remarks>Failure can leave partial edits. The enclosing candidate owns rollback; callers retain their biome-specific rejection policy.</remarks>
     public bool MakeValleyOfDeath()
     {
+        vodOutsideTraps = [];
         bool usesMountainOpening = biome is Biome.CANYON or Biome.DRY_CANYON or Biome.COASTAL_ISLANDS or Biome.VOLCANO;
         List<Location> traps =
         [

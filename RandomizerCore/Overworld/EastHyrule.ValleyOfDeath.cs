@@ -1,10 +1,22 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Z2Randomizer.RandomizerCore.Overworld;
 
 public sealed partial class EastHyrule
 {
+    private bool TryReplaceTrapWithRiverDevil()
+    {
+        if (vodOutsideTraps.Length == 0)
+            return false;
+
+        var trap = vodOutsideTraps[RNG.Next(vodOutsideTraps.Length)];
+        map[trap.Pos] = Terrain.RIVER_DEVIL;
+        trap.Disable();
+        return true;
+    }
+
     /// <summary>Paints a lava opening with a mountain rim and four inset corners, then the palace tile.</summary>
     /// <remarks>The caller supplies a center whose full 9x9 footprint fits in the map.</remarks>
     internal static void DrawValleyOfDeathOpening(OverworldMap map, IntVector2 center)
@@ -45,6 +57,7 @@ public sealed partial class EastHyrule
         private int placedTraps;
         // Keep duplicates: fallback trap sampling has historically used this ordered list.
         private readonly List<IntVector2> lavaPositions = [];
+        private readonly HashSet<IntVector2> approachLava = [];
 
         internal ValleyOfDeathRouteBuilder(EastHyrule world, IntVector2 palacePosition, IReadOnlyList<Location> traps)
         {
@@ -91,11 +104,16 @@ public sealed partial class EastHyrule
             }
 
             PlaceRemainingTraps();
+            world.vodOutsideTraps = [.. traps.Take(placedTraps)
+                .Where(t => approachLava.Contains(t.Pos) && world.map[t.Pos] == Terrain.LAVA)];
             return true;
         }
 
         private bool TryWalkRoute(int route)
         {
+            // We walk outward from Great Palace. The whole route is outside unless
+            // a cave separates the player's approach from the palace.
+            int approachStart = lavaPositions.Count;
             int trapsRemaining = routeCount == 2 ? (route == 0 ? 2 : 1) : 3;
             int minAdjust = -1;
             int maxAdjust = 2;
@@ -139,6 +157,7 @@ public sealed partial class EastHyrule
                 {
                     if (!TryPlaceCavePair(route))
                         return false;
+                    approachStart = lavaPositions.Count;
                 }
                 else
                 {
@@ -147,6 +166,9 @@ public sealed partial class EastHyrule
 
                 AdvanceOrRetreat();
             }
+
+            // Save this route's approach before fallback trap placement removes tiles from lavaPositions.
+            approachLava.UnionWith(lavaPositions.Skip(approachStart));
             return true;
         }
 
