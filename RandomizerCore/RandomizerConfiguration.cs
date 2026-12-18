@@ -491,6 +491,9 @@ public sealed partial class RandomizerConfiguration() : INotifyPropertyChanged
     public bool noDuplicateRoomsByEnemiesIncluded() => palaceStylesAreNotAllVanillaOrShuffled();
 
     [Reactive]
+    private bool aggressiveRebonack = false;
+
+    [Reactive]
     private bool hardBosses = false;
 
     [Reactive]
@@ -1378,6 +1381,7 @@ public sealed partial class RandomizerConfiguration() : INotifyPropertyChanged
         properties.NoDuplicateRooms = noDuplicateRoomsByEnemies;
         properties.NoDuplicateRoomsBySideview = noDuplicateRoomsByLayout;
         properties.GeneratorsAlwaysMatch = generatorsAlwaysMatch;
+        properties.AggressiveRebonack = aggressiveRebonack;
         properties.HardBosses = hardBosses;
         properties.AggressiveTbird = aggressiveTbird;
         properties.RevealWalkthroughWalls = revealWalkthroughWalls;

@@ -192,6 +192,18 @@ CheckIfHorseheadReboshark:
     jmp EnemyFacingDirection
 
 
+; Aggressive Rebonack (author initsu)
+; ===================================
+.if AGGRESSIVE_REBONACK
+.segment "PRG4"
+RebonackCharge := $b08d
+.org $b07a
+    ; Skip pacing between mounted charges. (EnemySuspendTimer handles the fight-start delay.)
+    jmp RebonackCharge
+FREE_UNTIL RebonackCharge
+.endif
+
+
 ; Aggressive Thunderbird
 ; ======================
 .segment "PRG5"

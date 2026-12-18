@@ -142,6 +142,7 @@ public partial class RandomizerProperties
     public partial bool AllowVanillaRooms { get; set; }
     public partial bool AllowV4Rooms { get; set; }
     public partial bool AllowV5_0Rooms { get; set; }
+    public partial bool AggressiveRebonack { get; set; }
     public partial bool HardBosses { get; set; }
     public partial bool AggressiveTbird { get; set; }
     [NotMapped]

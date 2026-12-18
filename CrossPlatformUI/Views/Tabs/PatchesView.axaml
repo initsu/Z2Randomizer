@@ -32,6 +32,7 @@
 
             <StackPanel Margin="0">
                 <TextBlock Text="Enemy Hacks" Classes="SectionHeader" />
+                <z:Z2CheckBox Flag="AggressiveRebonack" />
                 <z:Z2CheckBox Flag="HardBosses" />
                 <z:Z2CheckBox Flag="AggressiveTbird" />
             </StackPanel>

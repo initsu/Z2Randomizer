@@ -1019,6 +1019,9 @@ be reachable the normal way (by going right from another path).
 
 For now this only applies to mini-bosses, including Thunderbird when it is not required.</value>
 	</data>
+	<data name="AggressiveRebonackToolTip" xml:space="preserve">
+<value>Mounted Rebonack charges again after turning, skipping the pacing between charges.</value>
+	</data>
 	<data name="HardBossesToolTip" xml:space="preserve">
 <value>Tired of just ducking in the corner and blocking? This option enables carock shooting
 high/low/wave beams, but he won&apos;t teleport on top of you anymore.</value>
@@ -1279,6 +1282,9 @@ random, at the freqency specified by this flag.</value>
 		<value>Play as Mario from SMB1 using 100% authentic Mario physics and controls!
 
 This is a wildly different gameplay experience, so be warned when setting this flag.</value>
+	</data>
+	<data name="AggressiveRebonack" xml:space="preserve">
+		<value>Aggressive Rebonack</value>
 	</data>
 	<data name="AggressiveTbird" xml:space="preserve">
 		<value>Aggressive Thunderbird</value>

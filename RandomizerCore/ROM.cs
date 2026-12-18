@@ -2437,6 +2437,7 @@ SelectHorizontalExitSlot:
         a.Assign("HelmetRoom", helmetRoom);
         SetBossHpBarDivisors(a, randomizedStats);
         a.Assign("RANDOM_BOSS_ITEM", props.BossItem ? 1 : 0);
+        a.Assign("AGGRESSIVE_REBONACK", props.AggressiveRebonack ? 1 : 0);
         a.Assign("AGGRESSIVE_TBIRD", props.AggressiveTbird ? 1 : 0);
         a.Assign("DARKEN_TBIRD_ROOM", props.DarkenThunderbird ? 1 : 0);
         a.Assign("HORIZONTAL_BOSS_BARS_GP", props.HorizontalBossBarsGP ? 1 : 0);
